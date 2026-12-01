@@ -4,14 +4,14 @@
   "socal_snowpack": "ca8c967f539a",
   "socal_snow": "0.1.0",
   "params": "b47895a842cc",
-  "ingest": "7f6a62314852"
+  "ingest": "d1b5e5bf9856"
  },
  "rules": {
   "flag_index": 0.45,
   "match_days": 1,
   "utc_offset_h": -8,
-  "ice_from_h": 6,
-  "ice_to_h": 12,
+  "ice_from_h": 3,
+  "ice_to_h": 9,
   "ice_min_hours": 3,
   "baseline_storm_mm": 30.0,
   "baseline_window_days": 2,
@@ -50,7 +50,7 @@
     "wet": 744,
     "persistent": 0,
     "any": 781,
-    "ice": 335
+    "ice": 655
    },
    "baseline_peak_days": 168
   },
@@ -77,7 +77,7 @@
     "wet": 326,
     "persistent": 0,
     "any": 333,
-    "ice": 116
+    "ice": 245
    },
    "baseline_peak_days": 73
   },
@@ -104,7 +104,7 @@
     "wet": 78,
     "persistent": 0,
     "any": 83,
-    "ice": 18
+    "ice": 52
    },
    "baseline_peak_days": 19
   },
@@ -131,7 +131,7 @@
     "wet": 737,
     "persistent": 0,
     "any": 782,
-    "ice": 309
+    "ice": 632
    },
    "baseline_peak_days": 171
   },
@@ -158,7 +158,7 @@
     "wet": 1143,
     "persistent": 0,
     "any": 1277,
-    "ice": 613
+    "ice": 1023
    },
    "baseline_peak_days": 332
   },
@@ -185,7 +185,7 @@
     "wet": 80,
     "persistent": 0,
     "any": 89,
-    "ice": 33
+    "ice": 76
    },
    "baseline_peak_days": 18
   },
@@ -212,7 +212,7 @@
     "wet": 314,
     "persistent": 0,
     "any": 350,
-    "ice": 170
+    "ice": 297
    },
    "baseline_peak_days": 86
   },
@@ -239,7 +239,7 @@
     "wet": 217,
     "persistent": 0,
     "any": 235,
-    "ice": 245
+    "ice": 363
    },
    "baseline_peak_days": 48
   },
@@ -266,7 +266,7 @@
     "wet": 69,
     "persistent": 0,
     "any": 70,
-    "ice": 53
+    "ice": 111
    },
    "baseline_peak_days": 16
   },
@@ -293,7 +293,7 @@
     "wet": 0,
     "persistent": 0,
     "any": 0,
-    "ice": 13
+    "ice": 17
    },
    "baseline_peak_days": 0
   },
@@ -320,7 +320,7 @@
     "wet": 170,
     "persistent": 0,
     "any": 184,
-    "ice": 171
+    "ice": 306
    },
    "baseline_peak_days": 51
   },
@@ -347,7 +347,7 @@
     "wet": 443,
     "persistent": 0,
     "any": 478,
-    "ice": 486
+    "ice": 646
    },
    "baseline_peak_days": 81
   },
@@ -374,7 +374,7 @@
     "wet": 4,
     "persistent": 0,
     "any": 4,
-    "ice": 23
+    "ice": 33
    },
    "baseline_peak_days": 3
   },
@@ -401,7 +401,7 @@
     "wet": 91,
     "persistent": 0,
     "any": 96,
-    "ice": 138
+    "ice": 177
    },
    "baseline_peak_days": 24
   },
@@ -428,7 +428,7 @@
     "wet": 704,
     "persistent": 0,
     "any": 773,
-    "ice": 471
+    "ice": 695
    },
    "baseline_peak_days": 226
   },
@@ -455,7 +455,7 @@
     "wet": 299,
     "persistent": 0,
     "any": 324,
-    "ice": 188
+    "ice": 275
    },
    "baseline_peak_days": 79
   },
@@ -482,7 +482,7 @@
     "wet": 81,
     "persistent": 0,
     "any": 87,
-    "ice": 45
+    "ice": 76
    },
    "baseline_peak_days": 24
   },
@@ -509,7 +509,7 @@
     "wet": 761,
     "persistent": 0,
     "any": 815,
-    "ice": 535
+    "ice": 751
    },
    "baseline_peak_days": 228
   },
@@ -536,7 +536,7 @@
     "wet": 904,
     "persistent": 0,
     "any": 1063,
-    "ice": 724
+    "ice": 978
    },
    "baseline_peak_days": 392
   },
@@ -563,7 +563,7 @@
     "wet": 61,
     "persistent": 0,
     "any": 76,
-    "ice": 62
+    "ice": 83
    },
    "baseline_peak_days": 11
   },
@@ -590,7 +590,7 @@
     "wet": 268,
     "persistent": 0,
     "any": 314,
-    "ice": 208
+    "ice": 269
    },
    "baseline_peak_days": 92
   },
@@ -617,7 +617,7 @@
     "wet": 780,
     "persistent": 0,
     "any": 845,
-    "ice": 567
+    "ice": 725
    },
    "baseline_peak_days": 234
   },
@@ -644,7 +644,7 @@
     "wet": 366,
     "persistent": 0,
     "any": 398,
-    "ice": 198
+    "ice": 291
    },
    "baseline_peak_days": 109
   },
@@ -671,7 +671,7 @@
     "wet": 88,
     "persistent": 0,
     "any": 95,
-    "ice": 66
+    "ice": 99
    },
    "baseline_peak_days": 23
   },
@@ -698,7 +698,7 @@
     "wet": 911,
     "persistent": 0,
     "any": 989,
-    "ice": 586
+    "ice": 788
    },
    "baseline_peak_days": 308
   },
@@ -725,7 +725,7 @@
     "wet": 849,
     "persistent": 0,
     "any": 965,
-    "ice": 923
+    "ice": 1168
    },
    "baseline_peak_days": 277
   },
@@ -752,7 +752,7 @@
     "wet": 46,
     "persistent": 0,
     "any": 52,
-    "ice": 75
+    "ice": 100
    },
    "baseline_peak_days": 15
   },
@@ -779,7 +779,7 @@
     "wet": 264,
     "persistent": 0,
     "any": 293,
-    "ice": 261
+    "ice": 317
    },
    "baseline_peak_days": 91
   },
@@ -806,7 +806,7 @@
     "wet": 399,
     "persistent": 0,
     "any": 448,
-    "ice": 466
+    "ice": 627
    },
    "baseline_peak_days": 120
   },
@@ -833,7 +833,7 @@
     "wet": 155,
     "persistent": 0,
     "any": 172,
-    "ice": 152
+    "ice": 215
    },
    "baseline_peak_days": 54
   },
@@ -860,7 +860,7 @@
     "wet": 43,
     "persistent": 0,
     "any": 49,
-    "ice": 29
+    "ice": 44
    },
    "baseline_peak_days": 15
   },
@@ -887,7 +887,7 @@
     "wet": 323,
     "persistent": 0,
     "any": 382,
-    "ice": 375
+    "ice": 510
    },
    "baseline_peak_days": 112
   },
@@ -914,7 +914,7 @@
     "wet": 602,
     "persistent": 0,
     "any": 699,
-    "ice": 938
+    "ice": 1147
    },
    "baseline_peak_days": 214
   },
@@ -941,7 +941,7 @@
     "wet": 28,
     "persistent": 0,
     "any": 33,
-    "ice": 67
+    "ice": 90
    },
    "baseline_peak_days": 6
   },
@@ -968,7 +968,7 @@
     "wet": 155,
     "persistent": 0,
     "any": 180,
-    "ice": 262
+    "ice": 316
    },
    "baseline_peak_days": 57
   },
@@ -995,7 +995,7 @@
     "wet": 608,
     "persistent": 0,
     "any": 629,
-    "ice": 476
+    "ice": 643
    },
    "baseline_peak_days": 123
   },
@@ -1022,7 +1022,7 @@
     "wet": 253,
     "persistent": 0,
     "any": 261,
-    "ice": 190
+    "ice": 267
    },
    "baseline_peak_days": 57
   },
@@ -1049,7 +1049,7 @@
     "wet": 67,
     "persistent": 0,
     "any": 71,
-    "ice": 49
+    "ice": 76
    },
    "baseline_peak_days": 13
   },
@@ -1076,7 +1076,7 @@
     "wet": 625,
     "persistent": 0,
     "any": 649,
-    "ice": 487
+    "ice": 680
    },
    "baseline_peak_days": 143
   },
@@ -1103,7 +1103,7 @@
     "wet": 772,
     "persistent": 0,
     "any": 867,
-    "ice": 833
+    "ice": 1047
    },
    "baseline_peak_days": 155
   },
@@ -1130,7 +1130,7 @@
     "wet": 36,
     "persistent": 0,
     "any": 44,
-    "ice": 62
+    "ice": 78
    },
    "baseline_peak_days": 9
   },
@@ -1157,7 +1157,7 @@
     "wet": 202,
     "persistent": 0,
     "any": 224,
-    "ice": 226
+    "ice": 282
    },
    "baseline_peak_days": 49
   },
@@ -1184,7 +1184,7 @@
     "wet": 647,
     "persistent": 0,
     "any": 719,
-    "ice": 628
+    "ice": 753
    },
    "baseline_peak_days": 339
   },
@@ -1211,7 +1211,7 @@
     "wet": 287,
     "persistent": 0,
     "any": 314,
-    "ice": 272
+    "ice": 318
    },
    "baseline_peak_days": 140
   },
@@ -1238,7 +1238,7 @@
     "wet": 90,
     "persistent": 0,
     "any": 95,
-    "ice": 79
+    "ice": 104
    },
    "baseline_peak_days": 38
   },
@@ -1265,7 +1265,7 @@
     "wet": 782,
     "persistent": 0,
     "any": 857,
-    "ice": 689
+    "ice": 863
    },
    "baseline_peak_days": 354
   },
@@ -1292,7 +1292,7 @@
     "wet": 872,
     "persistent": 0,
     "any": 1090,
-    "ice": 881
+    "ice": 1136
    },
    "baseline_peak_days": 516
   },
@@ -1319,7 +1319,7 @@
     "wet": 70,
     "persistent": 0,
     "any": 89,
-    "ice": 91
+    "ice": 112
    },
    "baseline_peak_days": 30
   },
@@ -1346,7 +1346,7 @@
     "wet": 234,
     "persistent": 8,
     "any": 286,
-    "ice": 268
+    "ice": 342
    },
    "baseline_peak_days": 130
   },
@@ -1373,7 +1373,7 @@
     "wet": 572,
     "persistent": 0,
     "any": 628,
-    "ice": 427
+    "ice": 590
    },
    "baseline_peak_days": 148
   },
@@ -1400,7 +1400,7 @@
     "wet": 267,
     "persistent": 0,
     "any": 288,
-    "ice": 177
+    "ice": 247
    },
    "baseline_peak_days": 77
   },
@@ -1427,7 +1427,7 @@
     "wet": 63,
     "persistent": 0,
     "any": 66,
-    "ice": 36
+    "ice": 64
    },
    "baseline_peak_days": 17
   },
@@ -1454,7 +1454,7 @@
     "wet": 654,
     "persistent": 0,
     "any": 710,
-    "ice": 407
+    "ice": 628
    },
    "baseline_peak_days": 181
   },
@@ -1481,7 +1481,7 @@
     "wet": 663,
     "persistent": 0,
     "any": 744,
-    "ice": 863
+    "ice": 1088
    },
    "baseline_peak_days": 211
   },
@@ -1508,7 +1508,7 @@
     "wet": 39,
     "persistent": 0,
     "any": 46,
-    "ice": 46
+    "ice": 61
    },
    "baseline_peak_days": 9
   },
@@ -1535,7 +1535,7 @@
     "wet": 134,
     "persistent": 0,
     "any": 153,
-    "ice": 184
+    "ice": 248
    },
    "baseline_peak_days": 49
   },
@@ -1562,7 +1562,7 @@
     "wet": 255,
     "persistent": 0,
     "any": 284,
-    "ice": 326
+    "ice": 449
    },
    "baseline_peak_days": 77
   },
@@ -1589,7 +1589,7 @@
     "wet": 117,
     "persistent": 0,
     "any": 133,
-    "ice": 87
+    "ice": 141
    },
    "baseline_peak_days": 33
   },
@@ -1616,7 +1616,7 @@
     "wet": 26,
     "persistent": 0,
     "any": 31,
-    "ice": 32
+    "ice": 44
    },
    "baseline_peak_days": 11
   },
@@ -1643,7 +1643,7 @@
     "wet": 276,
     "persistent": 0,
     "any": 313,
-    "ice": 236
+    "ice": 367
    },
    "baseline_peak_days": 70
   },
@@ -1670,7 +1670,7 @@
     "wet": 469,
     "persistent": 0,
     "any": 562,
-    "ice": 351
+    "ice": 554
    },
    "baseline_peak_days": 143
   },
@@ -1697,7 +1697,7 @@
     "wet": 27,
     "persistent": 0,
     "any": 32,
-    "ice": 42
+    "ice": 53
    },
    "baseline_peak_days": 8
   },
@@ -1724,7 +1724,7 @@
     "wet": 86,
     "persistent": 0,
     "any": 96,
-    "ice": 61
+    "ice": 97
    },
    "baseline_peak_days": 33
   },
@@ -1751,7 +1751,7 @@
     "wet": 765,
     "persistent": 0,
     "any": 824,
-    "ice": 460
+    "ice": 709
    },
    "baseline_peak_days": 194
   },
@@ -1778,7 +1778,7 @@
     "wet": 314,
     "persistent": 0,
     "any": 339,
-    "ice": 194
+    "ice": 264
    },
    "baseline_peak_days": 78
   },
@@ -1805,7 +1805,7 @@
     "wet": 60,
     "persistent": 0,
     "any": 63,
-    "ice": 43
+    "ice": 68
    },
    "baseline_peak_days": 13
   },
@@ -1832,7 +1832,7 @@
     "wet": 697,
     "persistent": 0,
     "any": 739,
-    "ice": 415
+    "ice": 645
    },
    "baseline_peak_days": 180
   },
@@ -1859,7 +1859,7 @@
     "wet": 990,
     "persistent": 0,
     "any": 1100,
-    "ice": 829
+    "ice": 1271
    },
    "baseline_peak_days": 194
   },
@@ -1886,7 +1886,7 @@
     "wet": 30,
     "persistent": 0,
     "any": 36,
-    "ice": 56
+    "ice": 76
    },
    "baseline_peak_days": 10
   },
@@ -1913,7 +1913,7 @@
     "wet": 194,
     "persistent": 0,
     "any": 214,
-    "ice": 212
+    "ice": 288
    },
    "baseline_peak_days": 50
   }
@@ -2345,12 +2345,12 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
-    "chance": 0.6171875,
+    "chance": 0.7734375,
     "values": [
      0.0,
      0.0,
      1.0,
-     0.0,
+     1.0,
      0.0
     ]
    },
@@ -2376,11 +2376,11 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
-    "chance": 0.7960381511371973,
+    "chance": 0.917094644167278,
     "values": [
      1.0,
-     0.0,
-     0.0,
+     1.0,
+     1.0,
      1.0,
      0.0
     ]
@@ -2410,7 +2410,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
-    "chance": 0.673134328358209,
+    "chance": 0.823134328358209,
     "values": [
      0.0,
      0.0,
@@ -2444,11 +2444,11 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
-    "chance": 0.7822064056939502,
+    "chance": 0.8832740213523131,
     "values": [
      1.0,
      1.0,
-     0.0,
+     1.0,
      1.0,
      1.0
     ]
@@ -2475,7 +2475,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
-    "chance": 0.6383822363203806,
+    "chance": 0.8223632038065027,
     "values": [
      1.0,
      1.0,
@@ -2506,7 +2506,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
-    "chance": 0.7829181494661922,
+    "chance": 0.8839857651245552,
     "values": [
      1.0,
      1.0,
@@ -2537,7 +2537,7 @@
     "why": null,
     "peak_hit": false,
     "zone_hit": null,
-    "chance": 0.6383822363203806,
+    "chance": 0.8223632038065027,
     "values": [
      0.0,
      0.0,
@@ -2568,7 +2568,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
-    "chance": 0.7676107480029049,
+    "chance": 0.8874364560639071,
     "values": [
      1.0,
      1.0,
@@ -2599,7 +2599,7 @@
     "why": null,
     "peak_hit": false,
     "zone_hit": null,
-    "chance": 0.7064973861090366,
+    "chance": 0.8513816280806572,
     "values": [
      0.0,
      0.0,
@@ -2630,7 +2630,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
-    "chance": 0.7064973861090366,
+    "chance": 0.8513816280806572,
     "values": [
      0.0,
      0.0,
@@ -2662,7 +2662,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
-    "chance": 0.7064973861090366,
+    "chance": 0.8513816280806572,
     "values": [
      0.0,
      0.0,
@@ -2696,7 +2696,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
-    "chance": 0.7064973861090366,
+    "chance": 0.8513816280806572,
     "values": [
      1.0,
      1.0,
@@ -2727,7 +2727,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
-    "chance": 0.6206618240516546,
+    "chance": 0.8103309120258273,
     "values": [
      1.0,
      1.0,
@@ -2761,9 +2761,9 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
-    "chance": 0.7494163424124514,
+    "chance": 0.8653696498054475,
     "values": [
-     0.0,
+     1.0,
      1.0,
      1.0,
      1.0,
@@ -2793,7 +2793,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
-    "chance": 0.7676107480029049,
+    "chance": 0.8874364560639071,
     "values": [
      1.0,
      1.0,
@@ -2824,7 +2824,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
-    "chance": 0.6206618240516546,
+    "chance": 0.8103309120258273,
     "values": [
      1.0,
      1.0,
@@ -2860,7 +2860,7 @@
     "why": null,
     "peak_hit": false,
     "zone_hit": false,
-    "chance": 0.6652078774617067,
+    "chance": 0.8088986141502553,
     "values": [
      0.0,
      0.0,
@@ -3018,10 +3018,10 @@
    "model": {
     "events": 17,
     "hits": 14,
-    "expected": 11.945407915715734,
-    "expected_any_date": 9.309124795693089,
-    "skill": 0.12085835789907448,
-    "skill_any_date": 0.27593383554746537
+    "expected": 14.40098217907316,
+    "expected_any_date": 11.313134497962345,
+    "skill": -0.02358718700430357,
+    "skill_any_date": 0.15805091188456794
    },
    "baseline": null
   }
