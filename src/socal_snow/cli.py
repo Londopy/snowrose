@@ -1,13 +1,17 @@
 """Command line: build the static tables and run the hourly model."""
 
 import argparse
+import json
 import os
 import sys
 from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 
+from socal_snowpack.params import load_params
+
 from . import config, hrrr, points, run, zones
-from .hindcast import archive
+from .hindcast import archive, events, report
+from .files import write_atomic
 from .times import parse_time
 
 # the zone and cell tables ship inside the package so an installed copy has them
@@ -105,6 +109,14 @@ def cmd_archive(args, cfg):
     )
 
 
+def cmd_report(args, cfg):
+    tables = {area: load_tables(area, cfg) for area in config.area_names(cfg)}
+    result = report.build(args.data, cfg, load_params(), tables, events.load_events(cfg=cfg), config.model_stamp())
+    write_atomic(os.path.join(args.out, "hindcast.md"), report.to_markdown(result))
+    write_atomic(os.path.join(args.out, "hindcast.json"), json.dumps(result, indent=1) + "\n")
+    print(f"wrote hindcast.md and hindcast.json to {args.out}")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="socal-snow", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -126,6 +138,10 @@ def main(argv=None):
     p.add_argument("--to", dest="end", required=True, help="last hour, inclusive")
     p.add_argument("--area", action="append", help="an area to archive; repeat for more (default: all)")
     p.set_defaults(run=cmd_archive)
+    p = sub.add_parser("report", help="replay the archived winters and write the hindcast report")
+    p.add_argument("--data", required=True, help="a checkout of the hindcast branch")
+    p.add_argument("--out", required=True, help="folder to write hindcast.md and hindcast.json into")
+    p.set_defaults(run=cmd_report)
     args = parser.parse_args(argv)
     try:
         return args.run(args, config.load_config()) or 0

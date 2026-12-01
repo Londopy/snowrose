@@ -46,6 +46,7 @@ baseline_storm_mm = 30.0     # the storm baseline: 12 inches of snow at 10 to 1 
 baseline_window_days = 2     # ... within this many days at a peak and band ...
 baseline_flag_days = 2       # ... flags that day and this many after it
 match_days = 1               # a flag this many days either side of an incident counts
+min_events = 10              # with fewer incidents than this, a verdict is marked as too few to rely on
 
 [run]
 max_hours = 72               # most hours one run will catch up
