@@ -81,3 +81,28 @@ newest modelled hour is more than 6 hours old, or the season has started and the
 
 A run that fails still writes its status first. A run that is stale and added nothing exits
 non-zero, so the scheduled job shows red instead of falling behind unnoticed.
+
+## The hindcast branch's snow cover
+
+The `hindcast` branch holds the same `points/` files for ten past winters, and beside them what
+the Sentinel-2 satellites saw on each zone:
+
+```
+snowcover/<area>/<winter>.json      one file per area and winter; the winter is the year it starts in
+```
+
+```json
+{"notice": "...", "source": "Contains modified Copernicus Sentinel data, processed by ESA.",
+ "area": "baldy", "winter": 2022, "slugs": ["baldy", "harwood"], "cells": [[[0, 12, 40]]],
+ "scenes": [{"id": "S2A_11SMT_20230222_0_L2A", "time": "2023-02-22T18:44Z", "tile": "11SMT",
+             "valid": [[[0, 9, 31]]], "snow": [[[0, 9, 30]]]}]}
+```
+
+`cells`, `valid` and `snow` are indexed peak, elevation band, aspect, in the order of `slugs`,
+the model's five bands and N, NE, E, SE, S, SW, W, NW. `cells` is how many steep terrain cells
+the zone has. For each scene, `valid` is how many of them the scene's classification called snow
+or clear ground, and `snow` how many it called snow; the rest were cloud, shadow, missing or
+unclassified. A scene that saw none of the area has `null` for both. Scenes run from 1 November
+to 30 June. These are observations, not model output, but they are a satellite product's own
+classification and it makes mistakes: snow under trees reads as vegetation, and bright cloud and
+snow are sometimes confused.
