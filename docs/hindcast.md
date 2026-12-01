@@ -5,15 +5,16 @@
 This replays the snowpack model over archived HRRR weather and sets its flags beside documented incidents.
 It tests 7 avalanche incidents and 17 ice falls.
 That is far too few to show the model is right, or wrong. Read the incidents one by one; treat the scores as a sketch.
-Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, socal_snow 0.1.0, params b47895a842cc, ingest 7de6c1e5786c.
+Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, socal_snow 0.1.0, params b47895a842cc, ingest 7f6a62314852.
 
 ## How to read this
 
 - A day is a local day (UTC-8). The model flags a zone on a day when a problem index reaches 0.45, its own elevated line.
 - An ice morning is a zone whose surface reads ice for at least 3 of the hours from 6:00 to 12:00.
-- An incident is a hit when any steep terrain on its peak is flagged within 1 day of its date (more if the date is uncertain). Where sources give an aspect or elevation, the report also says whether the flag was there.
-- The storm baseline flags a peak and band, on every aspect, when 30 mm of snow water (about 12 inches of snow) falls within 2 days, that day and the next 2.
-- Skill is the share of incidents flagged minus the share of quiet peak-days flagged. An avalanche nobody reported counts as a false alarm, so the second share is overstated for both methods.
+- An incident is a hit when any steep terrain on its peak is flagged within 1 day of its date (more if the date is uncertain). An incident with no named peak is matched on every peak of its area, which is easier to hit. Where sources give an aspect or elevation, the report also says whether the flag was there.
+- The storm baseline flags a peak and band when 30 mm of snow water (about 12 inches of snow) falls within 2 days, that day and the next 2. It flags every aspect, so it cannot miss on aspect.
+- A method that flags often hits often, whatever it knows. So each incident's check is repeated, on the same peaks and with the same window, on every date of the ten winters that had snow on those peaks (at least 20 mm of water somewhere on them, the least the model raises a concern on). Expected by chance is the hits that dates picked at random from those would score. Skill is hits minus expected, per incident; flagging at random earns zero, however often it flags.
+- An avalanche nobody reported makes a flag on its date look like luck, so expected by chance is somewhat overstated for both methods.
 
 ## Incidents
 
@@ -25,8 +26,8 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 - Source: <https://www.nbclosangeles.com/news/avalanche-mount-baldy-devils-punchbowl-snow-rescue/21906/>
 - Source: <https://patch.com/california/glendora/mount-baldy-bowl-avalanche-one-hiker-missing>
 - Source: <https://www.cbsnews.com/losangeles/news/hiker-injured-in-reported-avalanche-on-mt-baldy/>
-- Model: **hit, on the right aspect and elevation**
-- Storm baseline: hit, on the right aspect and elevation
+- Model: **hit, on the stated aspect and elevation**. On a date picked at random with snow there, the same check is a hit 81% of the time.
+- Storm baseline: hit, on the stated aspect and elevation. On a date picked at random with snow there, the same check is a hit 25% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -38,8 +39,8 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2020-04-24, san_jacinto. Two people on the Snow Creek route on San Jacinto's north face were struck by large loose wet avalanches in the afternoon and airlifted unhurt. They were at about 7,000 ft, below the terrain the model covers; the slides came down the face above them.
 
 - Source: <https://rmru.org/2020-020/>
-- Model: **hit, on the right aspect and elevation**
-- Storm baseline: miss
+- Model: **hit, on the stated aspect**. On a date picked at random with snow there, the same check is a hit 80% of the time.
+- Storm baseline: miss. On a date picked at random with snow there, the same check is a hit 21% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -53,8 +54,8 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 - Source: <https://nixle.us/CLF9S>
 - Source: <https://www.cbsnews.com/losangeles/news/6-hikers-including-1-injured-avalanche-rescued-mt-baldy>
 - Source: <https://snowbrains.com/hikers-caught-avalanche-mount-baldy-california/>
-- Model: **hit, on the right aspect and elevation**
-- Storm baseline: hit, on the right aspect and elevation
+- Model: **hit, on the stated aspect and elevation**. On a date picked at random with snow there, the same check is a hit 81% of the time.
+- Storm baseline: hit, on the stated aspect and elevation. On a date picked at random with snow there, the same check is a hit 25% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -67,8 +68,8 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 
 - Source: <https://ca.news.yahoo.com/photo-shows-rare-avalanche-southern-144150201.html>
 - Source: <https://abc7.com/post/avalanche-san-jacinto-mountains-video-captured/12904319/>
-- Model: **hit, on the right aspect and elevation**
-- Storm baseline: hit, on the right aspect and elevation
+- Model: **hit, on the stated aspect**. On a date picked at random with snow there, the same check is a hit 80% of the time.
+- Storm baseline: hit, on the stated aspect. On a date picked at random with snow there, the same check is a hit 21% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -81,8 +82,8 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 
 - Source: <https://www.nbclosangeles.com/news/local/avalanches-reported-on-mount-baldy-after-cold-storm-drops-several-feet-of-snow/3105443/>
 - Source: <https://laist.com/news/climate-environment/mount-baldy-road-remains-closed-due-to-avalanches>
-- Model: **hit (area level)**
-- Storm baseline: hit (area level)
+- Model: **hit (area level)**. On a date picked at random with snow there, the same check is a hit 88% of the time.
+- Storm baseline: hit (area level). On a date picked at random with snow there, the same check is a hit 27% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -94,8 +95,8 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2023-03-02, baldy. At about 5:30 a.m. the next day another avalanche covered the Bowling Alley section of Mt. Baldy Road. Also below the lowest elevation the model covers, and checked against the whole area.
 
 - Source: <https://laist.com/news/climate-environment/mount-baldy-road-remains-closed-due-to-avalanches>
-- Model: **hit (area level)**
-- Storm baseline: hit (area level)
+- Model: **hit (area level)**. On a date picked at random with snow there, the same check is a hit 88% of the time.
+- Storm baseline: hit (area level). On a date picked at random with snow there, the same check is a hit 27% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -107,13 +108,13 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2024-02-06, give or take 2 days, baldy. During a record-setting storm the sheriff's office received about a dozen reports of avalanches in the Mt. Baldy area between Monday 5 and Thursday 8 February. None is dated or placed singly.
 
 - Source: <https://laist.com/news/missing-hiker-mt-baldy-record-setting-storm>
-- Model: **hit (area level)**
-- Storm baseline: hit (area level)
+- Model: **hit (area level)**. On a date picked at random with snow there, the same check is a hit 93% of the time.
+- Storm baseline: hit (area level). On a date picked at random with snow there, the same check is a hit 37% of the time.
 
-| day | -2 | -1 | the day | +1 | +2 |
-|---|---|---|---|---|---|
-| model, highest index | 1.20 | 1.20 | 1.20 | 1.20 | 1.20 |
-| baseline flag | yes | yes | yes | yes | yes |
+| day | -3 | -2 | -1 | the day | +1 | +2 | +3 |
+|---|---|---|---|---|---|---|---|
+| model, highest index | 1.10 | 1.20 | 1.20 | 1.20 | 1.20 | 1.20 | 1.20 |
+| baseline flag | yes | yes | yes | yes | yes | yes | yes |
 
 ### 2017-02-04-islip-saddle
 
@@ -121,7 +122,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 
 - Source: <https://www.cbsnews.com/amp/losangeles/news/1-hiker-dead-several-hurt-in-falls-in-angeles-national-forest>
 - Source: <https://www.cbsnews.com/amp/news/angeles-national-forest-hikers-rescued-after-deadly-mountain-ice-disaster>
-- Model: **hit, on the right aspect and elevation**
+- Model: **hit, on the stated elevation**. On a date picked at random with snow there, the same check is a hit 62% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -132,7 +133,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2017-02-04, give or take 1 day, harwood. A hiker missing since Saturday was found dead four days later, having apparently fallen from the Devil's Backbone to the Lytle Creek side; the ridge was slick with ice and snow. Nobody saw the fall, so its day is not certain. The Backbone runs along Mt. Harwood, which is why it is placed there.
 
 - Source: <https://www.nbclosangeles.com/news/body-found-on-mount-baldy-after-apparent-hiking-fall/30394/>
-- Model: **hit (peak level)**
+- Model: **hit (peak level)**. On a date picked at random with snow there, the same check is a hit 80% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -143,7 +144,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2018-03-25, san_gorgonio. A hiker on the High Creek Trail on San Gorgonio lost his footing in the late afternoon and fell about 100 ft down a steep, ice-covered slope at about 9,500 ft; he was hoisted out injured.
 
 - Source: <https://local.nixle.com/alert/6479973/>
-- Model: **hit, on the right aspect and elevation**
+- Model: **hit, on the stated elevation**. On a date picked at random with snow there, the same check is a hit 67% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -154,7 +155,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2019-01-21, gorgonio. A hiker slid about 150 ft on a trail covered with snow and ice at the 7,800 ft level on San Gorgonio in the afternoon and was hoisted out injured. The report does not name the trail.
 
 - Source: <https://nixle.us/APK8N>
-- Model: **hit, on the right aspect and elevation**
+- Model: **hit, on the stated elevation**. On a date picked at random with snow there, the same check is a hit 78% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -165,7 +166,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2019-01-22, baden_powell. A solo hiker descending Mt. Baden-Powell slid down a steep, icy slope into trees about a mile below the summit and was airlifted. Known from his own account.
 
 - Source: <https://socialhiker.net/?p=38275>
-- Model: **hit (peak level)**
+- Model: **hit (peak level)**. On a date picked at random with snow there, the same check is a hit 64% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -176,7 +177,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2019-01-26, gorgonio. A man slid down an ice chute on the South Fork Trail near Jenks Lake in the afternoon and was found dead that night.
 
 - Source: <https://nixle.us/APYDQ>
-- Model: **hit (area level)**
+- Model: **hit (area level)**. On a date picked at random with snow there, the same check is a hit 78% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -187,7 +188,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2019-02-17, baden_powell. A woman slipped about 150 ft near the summit of Mt. Baden-Powell and was found toward the bottom of an icy slope; she was rescued by helicopter.
 
 - Source: <https://www.nbclosangeles.com/news/watch-rescuers-save-woman-after-150-foot-plummet/6576/>
-- Model: **miss**
+- Model: **miss**. On a date picked at random with snow there, the same check is a hit 64% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -198,7 +199,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2019-12-14, baldy. A search-and-rescue volunteer looking for a missing hiker on Mt. Baldy became separated from his partner on Saturday afternoon and was found dead on ice and snow, believed to have fallen. The report does not say where on the mountain.
 
 - Source: <https://www.cbsnews.com/news/missing-hiker-tim-staples-beloved-community-member-dies-missing-hiker-california-2019-12-15>
-- Model: **hit (area level)**
+- Model: **hit (area level)**. On a date picked at random with snow there, the same check is a hit 77% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -209,7 +210,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2021-12-16, cucamonga. A hiker slid more than 100 ft down an ice chute in Icehouse Canyon, the first of four such rescues there in a week.
 
 - Source: <https://cbsnews.com/losangeles/news/helicopter-crews-rescue-4-hikers-1-week-treacherous-ice-house-canyon>
-- Model: **miss**
+- Model: **miss**. On a date picked at random with snow there, the same check is a hit 71% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -220,7 +221,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2021-12-18, cucamonga. A hiker fell about 100 ft in icy conditions in Icehouse Canyon, the second rescue of that week.
 
 - Source: <https://cbsnews.com/losangeles/news/helicopter-crews-rescue-4-hikers-1-week-treacherous-ice-house-canyon>
-- Model: **hit (area level)**
+- Model: **hit (area level)**. On a date picked at random with snow there, the same check is a hit 71% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -232,7 +233,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 
 - Source: <https://cbsnews.com/losangeles/news/helicopter-crews-rescue-4-hikers-1-week-treacherous-ice-house-canyon>
 - Source: <https://www.cbsnews.com/losangeles/news/authorities-rescue-hiker-who-fell-over-300-yards-down-ice-house-canyon/>
-- Model: **hit (area level)**
+- Model: **hit (area level)**. On a date picked at random with snow there, the same check is a hit 71% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -243,7 +244,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2021-12-21, cucamonga. A hiker slid about 150 ft on a thick patch of ice on Icehouse Saddle and was hoisted from about 7,600 ft, the fourth rescue of that week.
 
 - Source: <https://cbsnews.com/losangeles/news/helicopter-crews-rescue-4-hikers-1-week-treacherous-ice-house-canyon>
-- Model: **hit, on the right aspect and elevation**
+- Model: **hit, on the stated elevation**. On a date picked at random with snow there, the same check is a hit 71% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -254,7 +255,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2022-01-23, cucamonga. A hiker on the way to Cucamonga Peak fell or slid about 20 ft on steep, icy terrain at Cucamonga Saddle around midday and was hoisted out.
 
 - Source: <https://nixle.us/DDA5X>
-- Model: **hit (peak level)**
+- Model: **hit (peak level)**. On a date picked at random with snow there, the same check is a hit 62% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -265,7 +266,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2022-01-27, san_jacinto. A state park ranger on a rescue on the Skyline Trail on San Jacinto slipped on ice in the evening and fell about 100 ft, just below 8,000 ft.
 
 - Source: <https://www.yahoo.com/news/chopper-comes-aid-state-park-163938845.html>
-- Model: **hit, on the right aspect and elevation**
+- Model: **hit, on the stated elevation**. On a date picked at random with snow there, the same check is a hit 75% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -277,7 +278,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 
 - Source: <https://www.ibtimes.com/hikers-dogs-stuck-mt-baldys-steep-icy-terrain-california-rescued-choppers-3648772>
 - Source: <https://cbsnews.com/losangeles/news/rescue-crews-save-four-hikers-their-dogs-after-getting-trapped-in-icy-terrain-of-mt-baldy>
-- Model: **hit (area level)**
+- Model: **hit (area level)**. On a date picked at random with snow there, the same check is a hit 77% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -288,7 +289,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2022-12-24, cucamonga. A hiker descending Cucamonga Peak on Christmas Eve slipped on ice and fell about 200 ft; he was rescued.
 
 - Source: <https://www.cbsnews.com/losangeles/news/hiker-recovering-after-200-foot-fall-while-hiking-near-cucamonga-peak>
-- Model: **hit (peak level)**
+- Model: **hit (peak level)**. On a date picked at random with snow there, the same check is a hit 62% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -300,7 +301,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 
 - Source: <https://www.pressdemocrat.com/2023/01/13/hiker-dies-after-700-foot-slide-down-icy-southern-california-mountain/>
 - Source: <https://abc7.com/post/mount-baldy-hiking-deaths-safety/12699102/>
-- Model: **miss**
+- Model: **miss**. On a date picked at random with snow there, the same check is a hit 67% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
@@ -331,14 +332,25 @@ Flagged peak-days per winter, driest first. Snowfall is the mean over areas at 8
 
 ## Skill against the baseline
 
-| concern | incidents | model hits | model: quiet days flagged | model skill | baseline hits | baseline: quiet days flagged | baseline skill | verdict |
+| concern | incidents | model hits | model, expected by chance | model skill | baseline hits | baseline, expected by chance | baseline skill | verdict |
 |---|---|---|---|---|---|---|---|---|
-| any | 7 | 7 | 45% | +0.55 | 6 | 12% | +0.73 | behind the baseline, on only 7 incidents, too few to rely on |
-| storm | 0 | 0 | 15% | no data | 0 | 13% | no data | no events of this type |
-| wind | 1 | 0 | 9% | -0.09 | 1 | 12% | +0.88 | behind the baseline, on only 1 incident, too few to rely on |
-| wet | 1 | 1 | 40% | +0.60 | 0 | 13% | -0.13 | ahead of the baseline, on only 1 incident, too few to rely on |
-| persistent | 0 | 0 | 0% | no data | 0 | 13% | no data | no events of this type |
-| ice | 17 | 14 | 34% | +0.49 | - | - | - | no baseline to compare |
+| any | 7 | 7 | 5.9 | +0.16 | 6 | 1.8 | +0.59 | behind the baseline, on only 7 incidents, too few to rely on |
+| storm | 0 | 0 | no data | no data | - | - | - | no events of this type |
+| wind | 1 | 0 | 0.2 | -0.22 | - | - | - | no baseline to compare, on only 1 incident, too few to rely on |
+| wet | 1 | 1 | 0.8 | +0.23 | - | - | - | no baseline to compare, on only 1 incident, too few to rely on |
+| persistent | 0 | 0 | no data | no data | - | - | - | no events of this type |
+| ice | 17 | 14 | 11.9 | +0.12 | - | - | - | no baseline to compare |
+
+The same with every winter date counted, snow or not, which is kinder to both methods:
+
+| concern | incidents | model hits | model, expected by chance | model skill | baseline hits | baseline, expected by chance | baseline skill | verdict |
+|---|---|---|---|---|---|---|---|---|
+| any | 7 | 7 | 4.6 | +0.35 | 6 | 1.4 | +0.65 | behind the baseline, on only 7 incidents, too few to rely on |
+| storm | 0 | 0 | no data | no data | - | - | - | no events of this type |
+| wind | 1 | 0 | 0.2 | -0.17 | - | - | - | no baseline to compare, on only 1 incident, too few to rely on |
+| wet | 1 | 1 | 0.6 | +0.44 | - | - | - | no baseline to compare, on only 1 incident, too few to rely on |
+| persistent | 0 | 0 | no data | no data | - | - | - | no events of this type |
+| ice | 17 | 14 | 9.3 | +0.28 | - | - | - | no baseline to compare |
 
 ## Coverage
 

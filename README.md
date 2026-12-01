@@ -49,11 +49,19 @@ uncertain the snow level is) are named in [`src/socal_snow/config.toml`](src/soc
 
 ## How it did on past winters
 
-[docs/hindcast.md](docs/hindcast.md) replays ten winters and lists 24 documented incidents one
-by one. The model flagged all 7 avalanche incidents, but it also flagged 45% of the peak-days
-on which nothing was reported, so a plain rule that flags two days after a big storm scored
-better. Its ice mornings covered 14 of 17 falls on ice and 34% of the other peak-days. Both
-counts are too small to settle anything, and nothing was tuned to them.
+[docs/hindcast.md](docs/hindcast.md) replays ten winters and sets the model beside 24 documented
+incidents, one by one. So far the model flags too often for its hits to mean much:
+
+- Its avalanche flags covered all 7 avalanche incidents, but the same check on dates picked at
+  random from those with snow would have covered about 6.
+- A plain rule did better: flag the day a big storm total is reached and the two days after. It
+  covered 6 of the 7, against about 2 by chance.
+- Its ice mornings covered 14 of 17 falls on ice, against about 12 by chance.
+
+The counts are too small to settle anything, and nothing was tuned to them.
+
+To rebuild the report, check out the `hindcast` branch into a folder and run
+`socal-snow report --data <that folder> --out docs`. It takes about ten minutes.
 
 ## Run it
 

@@ -4,7 +4,7 @@
   "socal_snowpack": "ca8c967f539a",
   "socal_snow": "0.1.0",
   "params": "b47895a842cc",
-  "ingest": "7de6c1e5786c"
+  "ingest": "7f6a62314852"
  },
  "rules": {
   "flag_index": 0.45,
@@ -16,7 +16,7 @@
   "baseline_storm_mm": 30.0,
   "baseline_window_days": 2,
   "baseline_flag_days": 2,
-  "around_days": 2,
+  "snow_mm": 20.0,
   "min_events": 10
  },
  "bands": [
@@ -1927,6 +1927,8 @@
    "area": "baldy",
    "peak": "baldy",
    "level": "peak",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "A large slab avalanche in Baldy Bowl in February 2005, known from a photo dated 26 February; the day it released is not recorded.",
    "sources": [
@@ -1937,6 +1939,7 @@
     "why": "before November 2016, when usable HRRR weather starts",
     "peak_hit": null,
     "zone_hit": null,
+    "chance": null,
     "values": []
    },
    "baseline": {
@@ -1944,6 +1947,7 @@
     "why": "before November 2016, when usable HRRR weather starts",
     "peak_hit": null,
     "zone_hit": null,
+    "chance": null,
     "values": []
    }
   },
@@ -1955,6 +1959,8 @@
    "area": "wrightwood",
    "peak": null,
    "level": "area",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "Fatal avalanches in Sawmill Canyon and Government Canyon outside the Mountain High ski area, after a cold storm on a hard melt-freeze crust.",
    "sources": [
@@ -1966,6 +1972,7 @@
     "why": "before November 2016, when usable HRRR weather starts",
     "peak_hit": null,
     "zone_hit": null,
+    "chance": null,
     "values": []
    },
    "baseline": {
@@ -1973,6 +1980,7 @@
     "why": "before November 2016, when usable HRRR weather starts",
     "peak_hit": null,
     "zone_hit": null,
+    "chance": null,
     "values": []
    }
   },
@@ -1984,6 +1992,15 @@
    "area": "baldy",
    "peak": "baldy",
    "level": "zone",
+   "aspects": [
+    "SE",
+    "S",
+    "SW"
+   ],
+   "elev_m": [
+    2740.0,
+    3000.0
+   ],
    "problem": null,
    "summary": "Hikers near the top of Baldy Bowl were carried down by an avalanche around midday and came to rest at about 9,000 ft; two or three were injured. No source says what set it off. The bowl's aspect is from the map, not the sources.",
    "sources": [
@@ -1997,6 +2014,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
+    "chance": 0.8059810357403355,
     "values": [
      1.2,
      1.2,
@@ -2010,6 +2028,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
+    "chance": 0.25309992706053974,
     "values": [
      1.0,
      1.0,
@@ -2027,6 +2046,10 @@
    "area": "jacinto",
    "peak": "san_jacinto",
    "level": "zone",
+   "aspects": [
+    "N"
+   ],
+   "elev_m": null,
    "problem": "wet",
    "summary": "Two people on the Snow Creek route on San Jacinto's north face were struck by large loose wet avalanches in the afternoon and airlifted unhurt. They were at about 7,000 ft, below the terrain the model covers; the slides came down the face above them.",
    "sources": [
@@ -2037,6 +2060,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
+    "chance": 0.7961089494163424,
     "values": [
      0.6,
      0.6,
@@ -2050,6 +2074,7 @@
     "why": null,
     "peak_hit": false,
     "zone_hit": false,
+    "chance": 0.21478599221789882,
     "values": [
      0.0,
      0.0,
@@ -2067,6 +2092,15 @@
    "area": "baldy",
    "peak": "baldy",
    "level": "zone",
+   "aspects": [
+    "SE",
+    "S",
+    "SW"
+   ],
+   "elev_m": [
+    2490.0,
+    2690.0
+   ],
    "problem": "wind",
    "summary": "A hiker off-trail in Baldy Bowl at about 8,500 ft was caught in an avalanche on Saturday morning; six hikers were rescued. One report describes a human-triggered wind slab that stepped down to a dry loose slide. The bowl's aspect is from the map, not the sources.",
    "sources": [
@@ -2079,6 +2113,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
+    "chance": 0.8059810357403355,
     "values": [
      0.79,
      0.7,
@@ -2092,6 +2127,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
+    "chance": 0.25309992706053974,
     "values": [
      1.0,
      1.0,
@@ -2109,6 +2145,10 @@
    "area": "jacinto",
    "peak": "san_jacinto",
    "level": "zone",
+   "aspects": [
+    "N"
+   ],
+   "elev_m": null,
    "problem": null,
    "summary": "A natural avalanche down San Jacinto's north face, photographed from Interstate 10 on a Sunday morning during a weekend of blizzard warnings. Nobody is believed to have been on the slope.",
    "sources": [
@@ -2120,6 +2160,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
+    "chance": 0.7961089494163424,
     "values": [
      1.2,
      1.2,
@@ -2133,6 +2174,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
+    "chance": 0.21478599221789882,
     "values": [
      1.0,
      1.0,
@@ -2150,6 +2192,8 @@
    "area": "baldy",
    "peak": null,
    "level": "area",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "Avalanches in the Movie Slope area below the ski area parking lot blocked Mt. Baldy Road after a storm that left several feet of new snow. The road is below the lowest elevation the model covers, so this is checked against the whole area.",
    "sources": [
@@ -2161,6 +2205,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
+    "chance": 0.8765432098765432,
     "values": [
      1.2,
      1.2,
@@ -2174,6 +2219,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
+    "chance": 0.26870007262164125,
     "values": [
      1.0,
      1.0,
@@ -2191,6 +2237,8 @@
    "area": "baldy",
    "peak": null,
    "level": "area",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "At about 5:30 a.m. the next day another avalanche covered the Bowling Alley section of Mt. Baldy Road. Also below the lowest elevation the model covers, and checked against the whole area.",
    "sources": [
@@ -2201,6 +2249,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
+    "chance": 0.8765432098765432,
     "values": [
      1.2,
      1.2,
@@ -2214,6 +2263,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
+    "chance": 0.26870007262164125,
     "values": [
      1.0,
      1.0,
@@ -2231,6 +2281,8 @@
    "area": "baldy",
    "peak": null,
    "level": "area",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "During a record-setting storm the sheriff's office received about a dozen reports of avalanches in the Mt. Baldy area between Monday 5 and Thursday 8 February. None is dated or placed singly.",
    "sources": [
@@ -2241,7 +2293,10 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
+    "chance": 0.9306062819576333,
     "values": [
+     1.1,
+     1.2,
      1.2,
      1.2,
      1.2,
@@ -2254,7 +2309,10 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
+    "chance": 0.3718042366691015,
     "values": [
+     1.0,
+     1.0,
      1.0,
      1.0,
      1.0,
@@ -2271,6 +2329,11 @@
    "area": "crest",
    "peak": "islip",
    "level": "zone",
+   "aspects": [],
+   "elev_m": [
+    2030.0,
+    2230.0
+   ],
    "problem": null,
    "summary": "Hikers slid down a long, steep, icy slope at an ice chute near Islip Saddle, at about 7,000 ft; one man died and four people were hurt. One sheriff's statement calls it an apparent avalanche; the other reports describe falls on ice.",
    "sources": [
@@ -2282,6 +2345,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
+    "chance": 0.6171875,
     "values": [
      0.0,
      0.0,
@@ -2300,6 +2364,8 @@
    "area": "baldy",
    "peak": "harwood",
    "level": "peak",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "A hiker missing since Saturday was found dead four days later, having apparently fallen from the Devil's Backbone to the Lytle Creek side; the ridge was slick with ice and snow. Nobody saw the fall, so its day is not certain. The Backbone runs along Mt. Harwood, which is why it is placed there.",
    "sources": [
@@ -2310,6 +2376,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
+    "chance": 0.7960381511371973,
     "values": [
      1.0,
      0.0,
@@ -2328,6 +2395,11 @@
    "area": "gorgonio",
    "peak": "san_gorgonio",
    "level": "zone",
+   "aspects": [],
+   "elev_m": [
+    2800.0,
+    3000.0
+   ],
    "problem": null,
    "summary": "A hiker on the High Creek Trail on San Gorgonio lost his footing in the late afternoon and fell about 100 ft down a steep, ice-covered slope at about 9,500 ft; he was hoisted out injured.",
    "sources": [
@@ -2338,6 +2410,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
+    "chance": 0.673134328358209,
     "values": [
      0.0,
      0.0,
@@ -2356,6 +2429,11 @@
    "area": "gorgonio",
    "peak": null,
    "level": "zone",
+   "aspects": [],
+   "elev_m": [
+    2280.0,
+    2480.0
+   ],
    "problem": null,
    "summary": "A hiker slid about 150 ft on a trail covered with snow and ice at the 7,800 ft level on San Gorgonio in the afternoon and was hoisted out injured. The report does not name the trail.",
    "sources": [
@@ -2366,6 +2444,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
+    "chance": 0.7822064056939502,
     "values": [
      1.0,
      1.0,
@@ -2384,6 +2463,8 @@
    "area": "crest",
    "peak": "baden_powell",
    "level": "peak",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "A solo hiker descending Mt. Baden-Powell slid down a steep, icy slope into trees about a mile below the summit and was airlifted. Known from his own account.",
    "sources": [
@@ -2394,6 +2475,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
+    "chance": 0.6383822363203806,
     "values": [
      1.0,
      1.0,
@@ -2412,6 +2494,8 @@
    "area": "gorgonio",
    "peak": null,
    "level": "area",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "A man slid down an ice chute on the South Fork Trail near Jenks Lake in the afternoon and was found dead that night.",
    "sources": [
@@ -2422,6 +2506,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
+    "chance": 0.7829181494661922,
     "values": [
      1.0,
      1.0,
@@ -2440,6 +2525,8 @@
    "area": "crest",
    "peak": "baden_powell",
    "level": "peak",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "A woman slipped about 150 ft near the summit of Mt. Baden-Powell and was found toward the bottom of an icy slope; she was rescued by helicopter.",
    "sources": [
@@ -2450,6 +2537,7 @@
     "why": null,
     "peak_hit": false,
     "zone_hit": null,
+    "chance": 0.6383822363203806,
     "values": [
      0.0,
      0.0,
@@ -2468,6 +2556,8 @@
    "area": "baldy",
    "peak": null,
    "level": "area",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "A search-and-rescue volunteer looking for a missing hiker on Mt. Baldy became separated from his partner on Saturday afternoon and was found dead on ice and snow, believed to have fallen. The report does not say where on the mountain.",
    "sources": [
@@ -2478,6 +2568,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
+    "chance": 0.7676107480029049,
     "values": [
      1.0,
      1.0,
@@ -2496,6 +2587,8 @@
    "area": "cucamonga",
    "peak": null,
    "level": "area",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "A hiker slid more than 100 ft down an ice chute in Icehouse Canyon, the first of four such rescues there in a week.",
    "sources": [
@@ -2506,6 +2599,7 @@
     "why": null,
     "peak_hit": false,
     "zone_hit": null,
+    "chance": 0.7064973861090366,
     "values": [
      0.0,
      0.0,
@@ -2524,6 +2618,8 @@
    "area": "cucamonga",
    "peak": null,
    "level": "area",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "A hiker fell about 100 ft in icy conditions in Icehouse Canyon, the second rescue of that week.",
    "sources": [
@@ -2534,6 +2630,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
+    "chance": 0.7064973861090366,
     "values": [
      0.0,
      0.0,
@@ -2552,6 +2649,8 @@
    "area": "cucamonga",
    "peak": null,
    "level": "area",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "A hiker slipped on ice near Icehouse Saddle and slid about 300 yards, the third rescue of that week.",
    "sources": [
@@ -2563,6 +2662,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
+    "chance": 0.7064973861090366,
     "values": [
      0.0,
      0.0,
@@ -2581,6 +2681,11 @@
    "area": "cucamonga",
    "peak": null,
    "level": "zone",
+   "aspects": [],
+   "elev_m": [
+    2220.0,
+    2420.0
+   ],
    "problem": null,
    "summary": "A hiker slid about 150 ft on a thick patch of ice on Icehouse Saddle and was hoisted from about 7,600 ft, the fourth rescue of that week.",
    "sources": [
@@ -2591,6 +2696,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
+    "chance": 0.7064973861090366,
     "values": [
      1.0,
      1.0,
@@ -2609,6 +2715,8 @@
    "area": "cucamonga",
    "peak": "cucamonga",
    "level": "peak",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "A hiker on the way to Cucamonga Peak fell or slid about 20 ft on steep, icy terrain at Cucamonga Saddle around midday and was hoisted out.",
    "sources": [
@@ -2619,6 +2727,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
+    "chance": 0.6206618240516546,
     "values": [
      1.0,
      1.0,
@@ -2637,6 +2746,11 @@
    "area": "jacinto",
    "peak": "san_jacinto",
    "level": "zone",
+   "aspects": [],
+   "elev_m": [
+    2340.0,
+    2440.0
+   ],
    "problem": null,
    "summary": "A state park ranger on a rescue on the Skyline Trail on San Jacinto slipped on ice in the evening and fell about 100 ft, just below 8,000 ft.",
    "sources": [
@@ -2647,6 +2761,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
+    "chance": 0.7494163424124514,
     "values": [
      0.0,
      1.0,
@@ -2665,6 +2780,8 @@
    "area": "baldy",
    "peak": null,
    "level": "area",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "Two hikers slid about 20 ft on steep, icy terrain on Mt. Baldy on a Saturday morning; four hikers and their dogs were hoisted out. The reports do not say where on the mountain.",
    "sources": [
@@ -2676,6 +2793,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
+    "chance": 0.7676107480029049,
     "values": [
      1.0,
      1.0,
@@ -2694,6 +2812,8 @@
    "area": "cucamonga",
    "peak": "cucamonga",
    "level": "peak",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "A hiker descending Cucamonga Peak on Christmas Eve slipped on ice and fell about 200 ft; he was rescued.",
    "sources": [
@@ -2704,6 +2824,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
+    "chance": 0.6206618240516546,
     "values": [
      1.0,
      1.0,
@@ -2722,6 +2843,12 @@
    "area": "baldy",
    "peak": "baldy",
    "level": "zone",
+   "aspects": [
+    "SE",
+    "S",
+    "SW"
+   ],
+   "elev_m": null,
    "problem": null,
    "summary": "A hiker slid 500 to 700 ft down the steep, icy Baldy Bowl on a Sunday and died. The sheriff said it was the second such slide on ice on Mt. Baldy in two weeks; the earlier one could not be traced. The bowl's aspect is from the map, not the sources.",
    "sources": [
@@ -2733,6 +2860,7 @@
     "why": null,
     "peak_hit": false,
     "zone_hit": false,
+    "chance": 0.6652078774617067,
     "values": [
      0.0,
      0.0,
@@ -2751,6 +2879,8 @@
    "area": "baldy",
    "peak": "harwood",
    "level": "peak",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "A hiker fell about 300 ft from the Devil's Backbone on a Saturday morning and died; a second hiker was injured.",
    "sources": [
@@ -2762,6 +2892,7 @@
     "why": "no source says the surface was ice or hard snow; one says the snow was starting to melt",
     "peak_hit": null,
     "zone_hit": null,
+    "chance": null,
     "values": []
    },
    "baseline": null
@@ -2774,6 +2905,8 @@
    "area": "none",
    "peak": null,
    "level": "area",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "A hiker fell to his death on the South Ridge Trail near Tahquitz Peak on a Sunday afternoon; officials said snow and ice played a role.",
    "sources": [
@@ -2784,6 +2917,7 @@
     "why": "Tahquitz Peak is not one of the modelled peaks",
     "peak_hit": null,
     "zone_hit": null,
+    "chance": null,
     "values": []
    },
    "baseline": null
@@ -2796,6 +2930,8 @@
    "area": "baldy",
    "peak": "harwood",
    "level": "peak",
+   "aspects": [],
+   "elev_m": null,
    "problem": null,
    "summary": "A 19-year-old fell about 500 ft from the Devil's Backbone late in the morning, and two more hikers were found dead nearby; investigators believe they fell the same day.",
    "sources": [
@@ -2809,6 +2945,7 @@
     "why": "no source reports ice or hard snow where they fell that day; the reports give high wind and a storm the week before",
     "peak_hit": null,
     "zone_hit": null,
+    "chance": null,
     "values": []
    },
    "baseline": null
@@ -2819,122 +2956,72 @@
    "model": {
     "events": 7,
     "hits": 7,
-    "event_days": 89,
-    "flagged_quiet_days": 27322,
-    "quiet_days": 61179,
-    "pod": 1.0,
-    "pofd": 0.4465911505581981,
-    "tss": 0.5534088494418019
+    "expected": 5.887872672024075,
+    "expected_any_date": 4.579949900845423,
+    "skill": 0.15887533256798925,
+    "skill_any_date": 0.3457214427363681
    },
    "baseline": {
     "events": 7,
     "hits": 6,
-    "event_days": 89,
-    "flagged_quiet_days": 7575,
-    "quiet_days": 61179,
-    "pod": 0.8571428571428571,
-    "pofd": 0.12381699602804884,
-    "tss": 0.7333258611148082
+    "expected": 1.844976220469261,
+    "expected_any_date": 1.4440172873008694,
+    "skill": 0.5935748256472484,
+    "skill_any_date": 0.6508546732427328
    }
   },
   "storm": {
    "model": {
     "events": 0,
     "hits": 0,
-    "event_days": 0,
-    "flagged_quiet_days": 9190,
-    "quiet_days": 61268,
-    "pod": null,
-    "pofd": 0.1499967356531958,
-    "tss": null
+    "expected": null,
+    "expected_any_date": null,
+    "skill": null,
+    "skill_any_date": null
    },
-   "baseline": {
-    "events": 0,
-    "hits": 0,
-    "event_days": 0,
-    "flagged_quiet_days": 7659,
-    "quiet_days": 61268,
-    "pod": null,
-    "pofd": 0.1250081608670105,
-    "tss": null
-   }
+   "baseline": null
   },
   "wind": {
    "model": {
     "events": 1,
     "hits": 0,
-    "event_days": 3,
-    "flagged_quiet_days": 5752,
-    "quiet_days": 61265,
-    "pod": 0.0,
-    "pofd": 0.09388721129519301,
-    "tss": -0.09388721129519301
+    "expected": 0.22027716994894236,
+    "expected_any_date": 0.17115600448933782,
+    "skill": -0.22027716994894236,
+    "skill_any_date": -0.17115600448933782
    },
-   "baseline": {
-    "events": 1,
-    "hits": 1,
-    "event_days": 3,
-    "flagged_quiet_days": 7657,
-    "quiet_days": 61265,
-    "pod": 1.0,
-    "pofd": 0.12498163715008569,
-    "tss": 0.8750183628499143
-   }
+   "baseline": null
   },
   "wet": {
    "model": {
     "events": 1,
     "hits": 1,
-    "event_days": 3,
-    "flagged_quiet_days": 24743,
-    "quiet_days": 61265,
-    "pod": 1.0,
-    "pofd": 0.4038684403819473,
-    "tss": 0.5961315596180528
+    "expected": 0.7673151750972763,
+    "expected_any_date": 0.5634118967452301,
+    "skill": 0.23268482490272369,
+    "skill_any_date": 0.43658810325476993
    },
-   "baseline": {
-    "events": 1,
-    "hits": 0,
-    "event_days": 3,
-    "flagged_quiet_days": 7659,
-    "quiet_days": 61265,
-    "pod": 0.0,
-    "pofd": 0.12501428221660002,
-    "tss": -0.12501428221660002
-   }
+   "baseline": null
   },
   "persistent": {
    "model": {
     "events": 0,
     "hits": 0,
-    "event_days": 0,
-    "flagged_quiet_days": 8,
-    "quiet_days": 61268,
-    "pod": null,
-    "pofd": 0.00013057387216817913,
-    "tss": null
+    "expected": null,
+    "expected_any_date": null,
+    "skill": null,
+    "skill_any_date": null
    },
-   "baseline": {
-    "events": 0,
-    "hits": 0,
-    "event_days": 0,
-    "flagged_quiet_days": 7659,
-    "quiet_days": 61268,
-    "pod": null,
-    "pofd": 0.1250081608670105,
-    "tss": null
-   }
+   "baseline": null
   },
   "ice": {
    "model": {
     "events": 17,
     "hits": 14,
-    "event_days": 161,
-    "flagged_quiet_days": 20521,
-    "quiet_days": 61107,
-    "pod": 0.8235294117647058,
-    "pofd": 0.3358207733974831,
-    "tss": 0.4877086383672227
+    "expected": 11.945407915715734,
+    "expected_any_date": 9.309124795693089,
+    "skill": 0.12085835789907448,
+    "skill_any_date": 0.27593383554746537
    },
    "baseline": null
   }
