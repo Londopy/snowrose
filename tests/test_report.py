@@ -242,6 +242,12 @@ def test_the_report_owns_up_to_the_changed_ice_rule(result):
     assert "6:00 to 12:00" in text and "after the first results" in text
 
 
+def test_the_report_says_the_model_changed_after_first_results(result):
+    text = report.to_markdown(result)
+    assert "The model itself was changed once after the first results" in text
+    assert "not from these incidents" in text
+
+
 def test_json_round_trips(result):
     assert json.loads(json.dumps(result)) == result
 
