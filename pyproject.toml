@@ -14,7 +14,7 @@ dependencies = [
     "numpy",
     "eccodes>=2.50",
     # pinned to a commit until socal-snowpack-sim tags a release with the hourly model
-    "socal-snowpack[terrain] @ git+https://github.com/Londopy/socal-snowpack-sim@0002a4a7791533f5ab463a9cc8622625de86e76e",
+    "socal-snowpack[terrain] @ git+https://github.com/Londopy/socal-snowpack-sim@ca8c967f539a9e12371c7fadb1e466a6e1716232",
 ]
 
 [project.optional-dependencies]
