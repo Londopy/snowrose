@@ -8,7 +8,7 @@ from socal_snowpack.grid import BAND_NAMES, PROBLEMS
 from .. import config, points
 from .archive import HOUR, winter_bounds
 from .replay import daily, replay
-from .score import AROUND_DAYS, Outcome, Run, baseline_flags, match, model_flags, skill
+from .score import Run, baseline_flags, chance, match, model_flags, skill, untested
 
 CONCERNS = ("any", *PROBLEMS)
 
@@ -67,30 +67,34 @@ def _match(event, winters, key, cfg, use_baseline=False):
     """One incident against one concern's flags, in whichever replayed winter holds its date."""
     home = next((w for w in winters if w.area == event.area and event.date in w.days.dates), None)
     if home is None:
-        why = event.why_not if not event.tested else "its date is outside the archived winters"
-        return Outcome(event, event.level, "untested", why, None, None, [])
+        return untested(event, event.why_not or f"the hindcast has no full day for {event.area} on that date")
     if use_baseline:
         return match(event, home.days, home.baseline, home.baseline.astype(np.float32), home.zones, cfg)
     values = home.days.ice.astype(np.float32) if key == "ice" else home.days.index[key]
     return match(event, home.days, home.flags[key], values, home.zones, cfg)
 
 
-def _plain(outcome):
-    return {"status": outcome.status, "why": outcome.why, "peak_hit": outcome.peak_hit,
-            "zone_hit": outcome.zone_hit, "values": [None if v is None else round(v, 2) for v in outcome.values]}  # fmt: skip
+def _plain(outcome, runs, cfg):
+    return {"status": outcome.status, "why": outcome.why, "peak_hit": outcome.peak_hit, "zone_hit": outcome.zone_hit,
+            "chance": None if outcome.status == "untested" else chance(outcome, runs, cfg)[0],
+            "values": [None if v is None else round(v, 2) for v in outcome.values]}  # fmt: skip
 
 
-def _runs(winters, flag_of):
+def _runs(winters, flag_of, params):
+    def per_peak(w, zone_flag):
+        return (zone_flag & (w.zones.cells > 0)).any(axis=(2, 3))
+
     return [
-        Run(w.area, w.zones.slugs, w.days.dates, (flag_of(w) & (w.zones.cells > 0)).any(axis=(2, 3))) for w in winters
-    ]
+        Run(w.area, w.zones.slugs, w.days.dates, per_peak(w, flag_of(w)),
+            per_peak(w, w.days.swe_mm >= params.daily.problem_min_swe_mm))
+        for w in winters
+    ]  # fmt: skip
 
 
-def _skill(events, winters, key, cfg, with_baseline):
-    model = skill([_match(e, winters, key, cfg) for e in events], _runs(winters, lambda w: w.flags[key]), cfg)
-    out = {"model": asdict(model), "baseline": None}
+def _skill(events, winters, key, runs, cfg, with_baseline):
+    out = {"model": asdict(skill([_match(e, winters, key, cfg) for e in events], runs[key], cfg)), "baseline": None}
     if with_baseline:
-        base = skill([_match(e, winters, key, cfg, True) for e in events], _runs(winters, lambda w: w.baseline), cfg)
+        base = skill([_match(e, winters, key, cfg, True) for e in events], runs["baseline"], cfg)
         out["baseline"] = asdict(base)
     return out
 
@@ -106,6 +110,8 @@ def build(data_dir, cfg, params, tables_by_area, events, stamp):
                 winters.append(winter)
     avalanches = [e for e in events if e.kind == "avalanche"]
     ice = [e for e in events if e.kind == "ice"]
+    runs = {k: _runs(winters, lambda w, k=k: w.flags[k], params) for k in (*CONCERNS, "ice")}
+    runs["baseline"] = _runs(winters, lambda w: w.baseline, params)
     outcomes = []
     for e in events:
         key = "ice" if e.kind == "ice" else "any"
@@ -113,18 +119,22 @@ def build(data_dir, cfg, params, tables_by_area, events, stamp):
         base = _match(e, winters, key, cfg, True) if e.kind == "avalanche" else None
         outcomes.append({
             "id": e.id, "kind": e.kind, "date": e.date.isoformat(), "date_slack_days": e.date_slack_days,
-            "area": e.area, "peak": e.peak, "level": e.level, "problem": e.problem, "summary": e.summary,
-            "sources": list(e.sources), "model": _plain(model), "baseline": base and _plain(base),
+            "area": e.area, "peak": e.peak, "level": e.level, "aspects": list(e.aspects),
+            "elev_m": e.elev_m and list(e.elev_m), "problem": e.problem, "summary": e.summary,
+            "sources": list(e.sources), "model": _plain(model, runs[key], cfg),
+            "baseline": base and _plain(base, runs["baseline"], cfg),
         })  # fmt: skip
-    scores = {"any": _skill(avalanches, winters, "any", cfg, True)}
+    scores = {"any": _skill(avalanches, winters, "any", runs, cfg, True)}
+    # the baseline names no problem, so only the any-concern row can be set against it
     for k in PROBLEMS:
-        scores[k] = _skill([e for e in avalanches if e.problem == k], winters, k, cfg, True)
-    scores["ice"] = _skill(ice, winters, "ice", cfg, False)
+        scores[k] = _skill([e for e in avalanches if e.problem == k], winters, k, runs, cfg, False)
+    scores["ice"] = _skill(ice, winters, "ice", runs, cfg, False)
     h = cfg.hindcast
     rules = {"flag_index": params.levels.considerable, "match_days": h.match_days, "utc_offset_h": h.utc_offset_h,
              "ice_from_h": h.ice_from_h, "ice_to_h": h.ice_to_h, "ice_min_hours": h.ice_min_hours,
              "baseline_storm_mm": h.baseline_storm_mm, "baseline_window_days": h.baseline_window_days,
-             "baseline_flag_days": h.baseline_flag_days, "around_days": AROUND_DAYS, "min_events": h.min_events}  # fmt: skip
+             "baseline_flag_days": h.baseline_flag_days, "snow_mm": params.daily.problem_min_swe_mm,
+             "min_events": h.min_events}  # fmt: skip
     return {"notice": config.NOTICE, "model": stamp, "rules": rules, "bands": BAND_NAMES,
             "winters": covers, "outcomes": outcomes, "skill": scores}  # fmt: skip
 
@@ -141,27 +151,33 @@ def _signed(x):
     return "no data" if x is None else f"{x:+.2f}"
 
 
-def _status(side, level):
+def _hits(x):
+    return "no data" if x is None else f"{x:.1f}"
+
+
+def _status(side, o):
     if side["status"] == "untested":
         return "not tested"
-    if level == "zone" and side["status"] == "hit":
-        return (
-            "hit, on the right aspect and elevation"
-            if side["zone_hit"]
-            else "hit on the peak, but not on the stated aspect and elevation"
-        )
-    return {"hit": f"hit ({level} level)", "miss": "miss"}[side["status"]]
+    if o["level"] == "zone" and side["status"] == "hit":
+        stated = " and ".join(name for name, given in (("aspect", o["aspects"]), ("elevation", o["elev_m"])) if given)
+        return f"hit, on the stated {stated}" if side["zone_hit"] else f"hit on the peak, but not on the stated {stated}"
+    return {"hit": f"hit ({o['level']} level)", "miss": "miss"}[side["status"]]
 
 
-def _incident(o, around):
+def _at_random(side):
+    return f" On a date picked at random with snow there, the same check is a hit {_share(side['chance'])} of the time."
+
+
+def _incident(o):
     place = o["peak"] or o["area"]
     slack = f", give or take {_count(o['date_slack_days'], 'day', 'days')}" if o["date_slack_days"] else ""
     lines = [f"### {o['id']}", "", f"{o['date']}{slack}, {place}. {o['summary']}", ""]
     lines += [f"- Source: <{s}>" for s in o["sources"]]
-    lines.append(f"- Model: **{_status(o['model'], o['level'])}**")
+    lines.append(f"- Model: **{_status(o['model'], o)}**.{_at_random(o['model'])}")
     if o["baseline"]:
-        lines.append(f"- Storm baseline: {_status(o['baseline'], o['level'])}")
+        lines.append(f"- Storm baseline: {_status(o['baseline'], o)}.{_at_random(o['baseline'])}")
     if o["model"]["values"]:
+        around = len(o["model"]["values"]) // 2
         offsets = range(-around, around + 1)
         what = "ice morning" if o["kind"] == "ice" else "highest index"
         lines += [
@@ -197,19 +213,33 @@ def _by_winter(covers):
     return out
 
 
-def _verdict(s, min_events):
+def _verdict(s, min_events, which):
     m, b = s["model"], s["baseline"]
     if m["events"] == 0:
         return "no events of this type"
-    if b is None or m["tss"] is None or b["tss"] is None:
+    if b is None:
         verdict = "no baseline to compare"
-    elif m["tss"] > b["tss"]:
+    elif m[which] > b[which]:
         verdict = "ahead of the baseline"
     else:
-        verdict = "level with the baseline" if m["tss"] == b["tss"] else "behind the baseline"
+        verdict = "level with the baseline" if m[which] == b[which] else "behind the baseline"
     if m["events"] < min_events:
         verdict += f", on only {_count(m['events'], 'incident', 'incidents')}, too few to rely on"
     return verdict
+
+
+def _skill_table(scores, min_events, suffix=""):
+    """The skill rows, on dates with snow (no suffix) or on every date ("_any_date")."""
+    lines = [
+        "| concern | incidents | model hits | model, expected by chance | model skill | baseline hits | baseline, expected by chance | baseline skill | verdict |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]  # fmt: skip
+    for key, s in scores.items():
+        cells = []
+        for side in (s["model"], s["baseline"]):
+            cells += [str(side["hits"]), _hits(side["expected" + suffix]), _signed(side["skill" + suffix])] if side else ["-"] * 3
+        lines.append(f"| {key} | {s['model']['events']} | {' | '.join(cells)} | {_verdict(s, min_events, 'skill' + suffix)} |")
+    return lines
 
 
 def to_markdown(r):
@@ -233,16 +263,17 @@ def to_markdown(r):
         "",
         f"- A day is a local day (UTC{rules['utc_offset_h']:+d}). The model flags a zone on a day when a problem index reaches {rules['flag_index']}, its own elevated line.",
         f"- An ice morning is a zone whose surface reads ice for at least {rules['ice_min_hours']} of the hours from {rules['ice_from_h']}:00 to {rules['ice_to_h']}:00.",
-        f"- An incident is a hit when any steep terrain on its peak is flagged within {_count(rules['match_days'], 'day', 'days')} of its date (more if the date is uncertain). Where sources give an aspect or elevation, the report also says whether the flag was there.",
-        f"- The storm baseline flags a peak and band, on every aspect, when {rules['baseline_storm_mm']:.0f} mm of snow water (about 12 inches of snow) falls within {_count(rules['baseline_window_days'], 'day', 'days')}, that day and the next {rules['baseline_flag_days']}.",
-        "- Skill is the share of incidents flagged minus the share of quiet peak-days flagged. An avalanche nobody reported counts as a false alarm, so the second share is overstated for both methods.",
+        f"- An incident is a hit when any steep terrain on its peak is flagged within {_count(rules['match_days'], 'day', 'days')} of its date (more if the date is uncertain). An incident with no named peak is matched on every peak of its area, which is easier to hit. Where sources give an aspect or elevation, the report also says whether the flag was there.",
+        f"- The storm baseline flags a peak and band when {rules['baseline_storm_mm']:.0f} mm of snow water (about 12 inches of snow) falls within {_count(rules['baseline_window_days'], 'day', 'days')}, that day and the next {rules['baseline_flag_days']}. It flags every aspect, so it cannot miss on aspect.",
+        f"- A method that flags often hits often, whatever it knows. So each incident's check is repeated, on the same peaks and with the same window, on every date of the ten winters that had snow on those peaks (at least {rules['snow_mm']:.0f} mm of water somewhere on them, the least the model raises a concern on). Expected by chance is the hits that dates picked at random from those would score. Skill is hits minus expected, per incident; flagging at random earns zero, however often it flags.",
+        "- An avalanche nobody reported makes a flag on its date look like luck, so expected by chance is somewhat overstated for both methods.",
         "",
         "## Incidents",
         "",
     ]  # fmt: skip
     for o in outs:
         if o["model"]["status"] != "untested":
-            lines += _incident(o, rules["around_days"])
+            lines += _incident(o)
     lines += ["## Misses", ""]
     misses = [o for o in tested if o["model"]["status"] == "miss"]
     lines += [f"- {o['id']} ({o['date']}): {o['summary']}" for o in misses] or [
@@ -256,15 +287,10 @@ def to_markdown(r):
         lines.append(
             f"| {year}-{(year + 1) % 100:02d} | {np.mean(w['snow']):.0f} | {w['peak_days']} | {w['any']} | {w['baseline']} | {w['ice']} |"
         )
-    lines += ["", "## Skill against the baseline", "",
-              "| concern | incidents | model hits | model: quiet days flagged | model skill | baseline hits | baseline: quiet days flagged | baseline skill | verdict |",
-              "|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
-    for key, s in r["skill"].items():
-        m, b = s["model"], s["baseline"]
-        base = [str(b["hits"]), _share(b["pofd"]), _signed(b["tss"])] if b else ["-", "-", "-"]
-        lines.append(
-            f"| {key} | {m['events']} | {m['hits']} | {_share(m['pofd'])} | {_signed(m['tss'])} | {' | '.join(base)} | {_verdict(s, rules['min_events'])} |"
-        )
+    lines += ["", "## Skill against the baseline", ""]
+    lines += _skill_table(r["skill"], rules["min_events"])
+    lines += ["", "The same with every winter date counted, snow or not, which is kinder to both methods:", ""]
+    lines += _skill_table(r["skill"], rules["min_events"], "_any_date")
     lines += [
         "",
         "## Coverage",

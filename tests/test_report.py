@@ -2,6 +2,7 @@ import dataclasses
 import json
 from datetime import date, datetime, timedelta, timezone
 
+import numpy as np
 import pytest
 from socal_snowpack.params import load_params
 
@@ -9,6 +10,7 @@ from socal_snow import cli, config, points
 from socal_snow.cli import Tables
 from socal_snow.hindcast import report
 from socal_snow.hindcast.events import Event
+from socal_snow.hindcast.replay import Days
 from tests.rows import row
 from tests.test_run import GROUND, ZONES
 
@@ -89,9 +91,10 @@ def test_an_ice_event_is_scored_on_the_ice_flag_and_has_no_baseline(result):
 def test_skill_is_given_for_model_and_baseline(result):
     s = result["skill"]["any"]
     assert s["model"]["events"] == 2 and s["model"]["hits"] == 1 and s["baseline"]["hits"] == 1
-    assert s["model"]["pod"] == 0.5 and 0 <= s["model"]["pofd"] < 0.5
+    assert 0 < s["model"]["expected"] <= 2
+    assert s["model"]["skill"] == pytest.approx((1 - s["model"]["expected"]) / 2)
     assert result["skill"]["storm"]["model"]["events"] == 1
-    assert result["skill"]["wet"]["model"]["events"] == 0 and result["skill"]["wet"]["model"]["pod"] is None
+    assert result["skill"]["wet"]["model"]["events"] == 0 and result["skill"]["wet"]["model"]["skill"] is None
     assert result["skill"]["ice"]["model"]["events"] == 1
 
 
@@ -107,7 +110,8 @@ def test_coverage_counts_hours_per_winter(result):
 def test_a_winter_with_no_archive_is_reported_not_fatal(tmp_path):
     out = report.build(tmp_path, CFG, load_params(), TABLES, EVENTS, {"socal_snow": "test"})
     assert all(w["hours"] == 0 and "no archive" in w["problem"] for w in out["winters"])
-    assert outcome(out, "storm-day")["model"]["status"] == "untested"
+    lost = outcome(out, "storm-day")["model"]
+    assert lost["status"] == "untested" and "no full day" in lost["why"]
 
 
 def test_markdown_says_everything_plainly(result):
@@ -125,6 +129,111 @@ def test_markdown_says_everything_plainly(result):
     assert "https://example.test/storm-day" in text
     assert "nan" not in text.lower().replace("unannounced", "") and "None" not in text
     assert "2 avalanche incidents" in text and "1 ice fall" in text
+
+
+def test_only_the_any_row_is_set_against_the_baseline(result):
+    # the baseline names no problem, so a row for one problem has nothing to be compared with
+    assert result["skill"]["any"]["baseline"] is not None
+    assert result["skill"]["storm"]["baseline"] is None and result["skill"]["ice"]["baseline"] is None
+
+
+def test_each_incident_says_how_often_a_random_date_would_hit(result):
+    o = outcome(result, "storm-day")
+    assert 0 < o["model"]["chance"] <= 1 and 0 < o["baseline"]["chance"] <= 1
+    assert "date picked at random" in report.to_markdown(result)
+
+
+KEYS = ("storm", "wind", "wet", "persistent", "any")
+FIRST = date(2023, 1, 1)
+NORTH, SOUTH = 0, 4
+
+
+class Zoned:
+    def __init__(self, slugs, cells):
+        self.slugs, self.cells = slugs, cells
+
+
+def handmade(area, slugs, cells, n_days=20):
+    """A replayed winter with nothing flagged, to set flags on by hand."""
+    shape = (n_days, len(slugs), 5, 8)
+    days = Days(
+        dates=[FIRST + timedelta(days=d) for d in range(n_days)],
+        index={k: np.zeros(shape, np.float32) for k in KEYS},
+        ice=np.zeros(shape, bool),
+        snowfall_mm=np.zeros(shape[:3], np.float32),
+        swe_mm=np.full(shape, 100.0, np.float32),
+        filled_hours=np.zeros(n_days, int),
+    )
+    flags = {k: np.zeros(shape, bool) for k in KEYS} | {"ice": days.ice}
+    return report.Winter(2022, area, Zoned(slugs, cells), days, flags, np.zeros(shape, bool))
+
+
+def raise_flag(winter, key, day, peak, band, aspect):
+    winter.flags[key][day, peak, band, aspect] = True
+    if key != "ice":
+        winter.flags["any"][day, peak, band, aspect] = True
+        winter.days.index[key][day, peak, band, aspect] = winter.days.index["any"][day, peak, band, aspect] = 0.9
+
+
+@pytest.fixture
+def two_areas(monkeypatch):
+    """Baldy and Cucamonga, where the model and the baseline disagree and some flags sit off any terrain."""
+    baldy = handmade("baldy", ["baldy", "harwood"], np.ones((2, 5, 8), np.int32))
+    cells = np.ones((2, 5, 8), np.int32)
+    cells[1, 4] = 0  # ontario has no terrain in the top band
+    cuca = handmade("cucamonga", ["cucamonga", "ontario"], cells)
+    raise_flag(cuca, "wind", 5, 0, 2, NORTH)
+    raise_flag(cuca, "wet", 10, 1, 1, SOUTH)
+    raise_flag(cuca, "wet", 17, 1, 4, NORTH)  # no terrain under it
+    raise_flag(cuca, "ice", 12, 1, 2, SOUTH)
+    raise_flag(cuca, "ice", 3, 1, 4, NORTH)  # no terrain under it
+    raise_flag(baldy, "storm", 15, 0, 2, SOUTH)
+    baldy.baseline[5] = True  # a storm on Baldy only, on the day of the Cucamonga avalanche
+    baldy.baseline[[10, 15], 0] = True
+    winters = {"baldy": baldy, "cucamonga": cuca}
+    monkeypatch.setattr(report, "_replay_winter", lambda d, c, p, year, area, t: (report._coverage(year, area, 0, []), winters[area]))
+    cfg = dataclasses.replace(BASE, hindcast=dataclasses.replace(BASE.hindcast, winters=[2022]))
+    events = [
+        event("cuca-wind", FIRST + timedelta(days=5), area="cucamonga", peak=None, problem="wind"),
+        event("ontario-ice", FIRST + timedelta(days=12), area="cucamonga", peak="ontario", kind="ice"),
+        event("baldy-slide", FIRST + timedelta(days=15), aspects=("S",)),
+        event("ontario-ice-off-terrain", FIRST + timedelta(days=3), area="cucamonga", peak="ontario", kind="ice"),
+        event("north-side", FIRST + timedelta(days=15), aspects=("N",), elev_m=(2700.0, 2800.0)),
+    ]
+    return report.build(None, cfg, load_params(), {"baldy": None, "cucamonga": None}, events, {})
+
+
+def test_model_and_baseline_areas_and_terrain_are_kept_apart(two_areas):
+    out = {o["id"]: o for o in two_areas["outcomes"]}
+    assert (out["cuca-wind"]["model"]["status"], out["cuca-wind"]["baseline"]["status"]) == ("hit", "miss")
+    assert (out["baldy-slide"]["model"]["status"], out["baldy-slide"]["baseline"]["status"]) == ("hit", "hit")
+    assert out["baldy-slide"]["model"]["values"] == pytest.approx([0, 0, 0.9, 0, 0])
+    assert out["baldy-slide"]["baseline"]["values"] == [0, 0, 1, 0, 0]
+    assert out["ontario-ice"]["model"]["status"] == "hit" and out["ontario-ice"]["model"]["values"] == [0, 0, 1, 0, 0]
+    assert out["ontario-ice-off-terrain"]["model"]["status"] == "miss"
+
+
+def test_chance_is_worked_out_on_each_methods_own_flags_over_terrain(two_areas):
+    # 20 days hold 18 three-day windows; one flagged day puts a hit in 3 of them
+    out = {o["id"]: o for o in two_areas["outcomes"]}
+    assert out["cuca-wind"]["model"]["chance"] == pytest.approx(6 / 18)  # days 5 and 10, not the one off terrain
+    assert out["cuca-wind"]["baseline"]["chance"] == 0
+    assert out["baldy-slide"]["model"]["chance"] == pytest.approx(3 / 18)
+    assert out["baldy-slide"]["baseline"]["chance"] == pytest.approx(9 / 18)
+    assert out["ontario-ice"]["model"]["chance"] == pytest.approx(3 / 18)
+    skill = two_areas["skill"]
+    assert skill["any"]["model"]["hits"] == 3 and skill["any"]["model"]["expected"] == pytest.approx(12 / 18)
+    assert skill["any"]["baseline"]["hits"] == 2 and skill["any"]["baseline"]["expected"] == pytest.approx(18 / 18)
+    assert skill["wind"]["model"]["expected"] == pytest.approx(3 / 18)  # the wind flag alone, not any concern
+    assert skill["ice"]["model"]["hits"] == 1 and skill["ice"]["model"]["expected"] == pytest.approx(6 / 18)
+
+
+def test_a_zone_hit_names_only_what_the_sources_gave(two_areas):
+    text = report.to_markdown(two_areas)
+    slide = text[text.index("### baldy-slide") : text.index("### ontario-ice-off-terrain")]
+    assert "Model: **hit, on the stated aspect**" in slide
+    north = text[text.index("### north-side") : text.index("## Misses")]
+    assert "Model: **hit on the peak, but not on the stated aspect and elevation**" in north
 
 
 def test_json_round_trips(result):

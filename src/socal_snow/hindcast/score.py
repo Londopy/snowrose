@@ -8,7 +8,7 @@ from socal_snowpack.grid import PROBLEMS
 
 from .events import zone_mask
 
-AROUND_DAYS = 2  # an outcome shows the value on the incident's day and this many days either side
+AROUND_DAYS = 2  # an outcome shows the value on the incident's day and at least this many days either side
 
 
 @dataclass(frozen=True)
@@ -17,6 +17,7 @@ class Outcome:
     level: str  # "zone", "peak" or "area": how finely the sources place the incident
     status: str  # "hit", "miss" or "untested"
     why: str | None  # for untested
+    peaks: np.ndarray | None  # (P,) the peaks a flag could have been on to count
     peak_hit: bool | None
     zone_hit: bool | None  # only for zone-level incidents
     values: list  # the highest value in the incident's zones on each of the days around it; None off the record
@@ -24,24 +25,23 @@ class Outcome:
 
 @dataclass(frozen=True)
 class Run:
-    """One area over one winter, reduced to which peak-days were flagged."""
+    """One area over one winter, reduced to peak-days."""
 
     area: str
     slugs: list
     dates: list
     peak_flagged: np.ndarray  # (D, P)
+    peak_snow: np.ndarray  # (D, P) enough snow somewhere on the peak for the model to raise a concern
 
 
 @dataclass(frozen=True)
 class Skill:
     events: int
     hits: int
-    event_days: int  # peak-days inside an incident's window
-    flagged_quiet_days: int
-    quiet_days: int
-    pod: float | None  # share of incidents flagged
-    pofd: float | None  # share of quiet peak-days flagged
-    tss: float | None  # pod - pofd
+    expected: float | None  # hits the same checks would score on dates picked at random from those with snow
+    expected_any_date: float | None  # the same, from every winter date
+    skill: float | None  # hits above expected, per incident
+    skill_any_date: float | None
 
 
 def model_flags(days, params):
@@ -66,59 +66,66 @@ def baseline_flags(days, cfg):
     return np.repeat(flagged[..., None], 8, axis=-1)
 
 
+def _reach(event, cfg):
+    return event.date_slack_days + cfg.hindcast.match_days
+
+
 def _window(event, dates, cfg):
-    reach = event.date_slack_days + cfg.hindcast.match_days
-    return np.array([abs((d - event.date).days) <= reach for d in dates])
+    return np.array([abs((d - event.date).days) <= _reach(event, cfg) for d in dates])
+
+
+def untested(event, why):
+    return Outcome(event, event.level, "untested", why, None, None, None, [])
 
 
 def match(event, days, flag, values, zones, cfg):
     """Whether a flag array caught one incident. values is the quantity behind the flag (an
     index, or the ice flag), shown for the days around the incident."""
-
-    def untested(why):
-        return Outcome(event, event.level, "untested", why, None, None, [])
-
     if not event.tested:
-        return untested(event.why_not)
+        return untested(event, event.why_not)
     if event.date not in days.dates:
-        return untested("its date is outside the hindcast days")
+        return untested(event, "its date is outside the hindcast days")
     mask = zone_mask(event, zones)
     if not mask.any():
-        return untested("the model has no terrain at that place and elevation")
+        return untested(event, "the model has no terrain at that place and elevation")
     window = _window(event, days.dates, cfg)
     peaks = mask.any(axis=(1, 2))
     terrain = zones.cells > 0
     peak_hit = bool((flag[window] & terrain & peaks[:, None, None]).any())
     zone_hit = bool((flag[window] & mask).any()) if event.level == "zone" else None
     by_date = dict(zip(days.dates, values))
-    around = [event.date + timedelta(days=k) for k in range(-AROUND_DAYS, AROUND_DAYS + 1)]
-    shown = [float(by_date[d][mask].max()) if d in by_date else None for d in around]
-    return Outcome(event, event.level, "hit" if peak_hit else "miss", None, peak_hit, zone_hit, shown)
+    around = max(AROUND_DAYS, _reach(event, cfg))
+    shown = [
+        float(by_date[d][mask].max()) if d in by_date else None
+        for d in (event.date + timedelta(days=k) for k in range(-around, around + 1))
+    ]
+    return Outcome(event, event.level, "hit" if peak_hit else "miss", None, peaks, peak_hit, zone_hit, shown)
 
 
-def _event_days(outcomes, run, cfg):
-    """(D, P) mask of the peak-days inside a tested incident's window in this run."""
-    inside = np.zeros(run.peak_flagged.shape, bool)
-    for o in outcomes:
-        e = o.event
-        if o.status == "untested" or e.area != run.area or e.date not in run.dates:
+def chance(outcome, runs, cfg):
+    """How often an incident's own check, on the same peaks with the same window, is a hit on
+    another date in its area: over dates with snow on those peaks, and over every date. A
+    method that flags often scores well here too, which is what a hit has to be set against."""
+    event = outcome.event
+    reach = _reach(event, cfg)
+    hit, snow = [np.zeros(0, bool)], [np.zeros(0, bool)]
+    for run in runs:
+        if run.area != event.area or len(run.dates) <= 2 * reach:
             continue
-        peaks = np.array([e.peak in (None, slug) for slug in run.slugs])
-        inside |= _window(e, run.dates, cfg)[:, None] & peaks[None, :]
-    return inside
+        flagged = run.peak_flagged[:, outcome.peaks].any(axis=1)
+        hit.append(np.lib.stride_tricks.sliding_window_view(flagged, 2 * reach + 1).any(axis=1))
+        snow.append(run.peak_snow[reach : len(flagged) - reach][:, outcome.peaks].any(axis=1))
+    hit, snow = np.concatenate(hit), np.concatenate(snow)
+    return (float(hit[snow].mean()) if snow.any() else 0.0), (float(hit.mean()) if len(hit) else 0.0)
 
 
 def skill(outcomes, runs, cfg):
-    """Hit rate against how often quiet peak-days were flagged, over every run."""
+    """Hits set against the hits the same checks would score on random dates."""
     tested = [o for o in outcomes if o.status != "untested"]
     hits = sum(o.status == "hit" for o in tested)
-    event_days = flagged_quiet = quiet = 0
-    for run in runs:
-        inside = _event_days(tested, run, cfg)
-        event_days += int(inside.sum())
-        quiet += int((~inside).sum())
-        flagged_quiet += int((run.peak_flagged & ~inside).sum())
-    pod = hits / len(tested) if tested else None
-    pofd = flagged_quiet / quiet if quiet else None
-    tss = None if pod is None or pofd is None else pod - pofd
-    return Skill(len(tested), hits, event_days, flagged_quiet, quiet, pod, pofd, tss)
+    if not tested:
+        return Skill(0, 0, None, None, None, None)
+    chances = [chance(o, runs, cfg) for o in tested]
+    expected, expected_any = (sum(c[k] for c in chances) for k in (0, 1))
+    n = len(tested)
+    return Skill(n, hits, expected, expected_any, (hits - expected) / n, (hits - expected_any) / n)

@@ -154,42 +154,93 @@ def test_empty_mask_is_untested():
     assert out.status == "untested" and "terrain" in out.why
 
 
-def a_run(flag):
-    return Run(area="baldy", slugs=SLUGS, dates=days().dates, peak_flagged=flag.any(axis=(2, 3)))
+def test_values_cover_the_whole_window_when_the_date_is_loose():
+    flag = flag_at((8, 0, 2, N))
+    out = run_match(event(5, slack=2), flag)
+    assert out.status == "hit" and out.values == [0, 0, 0, 0, 0, 0, 1]
 
 
-def test_skill_counts():
-    # three events on three peaks; two are flagged on their day; 11 flagged peak-days fall on quiet days
-    events = [event(5, "baldy"), event(15, "harwood"), event(25, "dawson")]
-    cells = [(5, 0, 2, N), (15, 1, 2, N)] + [(d, 0, 2, N) for d in range(27, 36)] + [(8, 2, 2, N), (9, 2, 2, N)]
-    flag = flag_at(*cells)
-    outcomes = [run_match(e, flag) for e in events]
-    s = skill(outcomes, [a_run(flag)], CFG)
-    assert (s.events, s.hits) == (3, 2)
-    assert s.quiet_days == 36 * 3 - 9 and s.flagged_quiet_days == 11
-    assert s.pod == pytest.approx(2 / 3) and s.pofd == pytest.approx(11 / 99)
-    assert s.tss == pytest.approx(2 / 3 - 11 / 99)
+def test_zone_hit_only_counts_inside_the_window():
+    flag = flag_at((10, 0, 2, N), (16, 0, 2, S))
+    out = run_match(event(10, aspects=["S"]), flag)
+    assert out.status == "hit" and out.zone_hit is False
+
+
+def test_baseline_at_the_edges_of_the_winter():
+    d = days(10, 1)
+    d.snowfall_mm[0, 0, 2] = 30.0  # exactly the threshold, on the first day
+    d.snowfall_mm[0, 0, 3] = 10.0
+    d.snowfall_mm[9, 0, 3] = 25.0  # the last day must not wrap round into the first
+    b = baseline_flags(d, CFG)
+    assert b[:4, 0, 2].all() and not b[4:, 0, 2].any()
+    assert not b[:, 0, 3].any()
+
+
+def a_run(flag, snow=None, area="baldy"):
+    flagged = flag.any(axis=(2, 3))
+    return Run(area, SLUGS, days().dates, flagged, np.ones(flagged.shape, bool) if snow is None else snow)
+
+
+def test_skill_is_hits_above_what_random_dates_would_score():
+    # one flag on the day; of the 34 three-day windows that fit in 36 days, 3 hold it
+    flag = flag_at((5, 0, 2, N))
+    s = skill([run_match(event(5), flag)], [a_run(flag)], CFG)
+    assert (s.events, s.hits) == (1, 1)
+    assert s.expected == pytest.approx(3 / 34) and s.skill == pytest.approx(1 - 3 / 34)
+
+
+def test_flagging_every_third_day_earns_nothing():
+    flag = np.zeros((36, 3, 5, 8), bool)
+    flag[::3, 0, 2, N] = True
+    s = skill([run_match(event(6), flag), run_match(event(20), flag)], [a_run(flag)], CFG)
+    assert s.hits == 2 and s.expected == pytest.approx(2.0) and s.skill == pytest.approx(0.0)
+
+
+def test_chance_uses_each_incidents_own_peaks_and_window():
+    flag = flag_at((5, 1, 2, N))  # harwood only
+    events = (event(5), event(5, peak=None), event(5, peak="harwood", slack=1))
+    s = skill([run_match(e, flag) for e in events], [a_run(flag)], CFG)
+    # baldy: never; any peak: 3 of 34 windows; harwood with a day of slack: 5 of the 32 five-day windows
+    assert s.hits == 2 and s.expected == pytest.approx(3 / 34 + 5 / 32)
+
+
+def test_dates_without_snow_are_left_out_of_the_main_figure():
+    flag = flag_at((5, 0, 2, N))
+    snow = np.zeros((36, 3), bool)
+    snow[:12, 0] = True
+    snow[:, 1] = True  # snow on another peak says nothing about this one
+    s = skill([run_match(event(5), flag)], [a_run(flag, snow)], CFG)
+    # snow on baldy on days 0 to 11, so only the windows centred on days 1 to 11
+    assert s.expected == pytest.approx(3 / 11) and s.expected_any_date == pytest.approx(3 / 34)
+    assert s.skill == pytest.approx(1 - 3 / 11) and s.skill_any_date == pytest.approx(1 - 3 / 34)
+
+
+def test_peaks_with_no_snow_all_winter_expect_nothing():
+    flag = flag_at((5, 0, 2, N))
+    s = skill([run_match(event(5), flag)], [a_run(flag, np.zeros((36, 3), bool))], CFG)
+    assert s.expected == 0.0 and s.expected_any_date == pytest.approx(3 / 34)
+
+
+def test_another_areas_runs_do_not_enter_the_chance():
+    flag = flag_at((5, 0, 2, N))
+    elsewhere = a_run(np.ones((36, 3, 5, 8), bool), area="cucamonga")
+    s = skill([run_match(event(5), flag)], [a_run(flag), elsewhere], CFG)
+    assert s.expected == pytest.approx(3 / 34)
 
 
 def test_untested_events_do_not_count():
     flag = flag_at((5, 0, 2, N))
-    outcomes = [run_match(event(5), flag), run_match(event(15, tested=False), flag)]
+    outcomes = [run_match(event(5), flag), run_match(event(9, tested=False), flag)]
     s = skill(outcomes, [a_run(flag)], CFG)
-    assert (s.events, s.hits) == (1, 1) and s.quiet_days == 36 * 3 - 3
+    assert (s.events, s.hits) == (1, 1) and s.expected == pytest.approx(3 / 34)
 
 
 def test_no_events_gives_no_score():
     s = skill([], [a_run(flag_at((3, 0, 2, N)))], CFG)
-    assert s.events == 0 and s.pod is None and s.tss is None
-    assert s.pofd == pytest.approx(1 / 108)
+    assert (s.events, s.hits, s.expected, s.skill, s.skill_any_date) == (0, 0, None, None, None)
 
 
 def test_never_flagged_scores_zero_not_an_error():
     flag = flag_at()
     s = skill([run_match(event(5), flag)], [a_run(flag)], CFG)
-    assert (s.pod, s.pofd, s.tss) == (0.0, 0.0, 0.0)
-
-
-def test_no_runs_at_all_gives_no_rates():
-    s = skill([], [], CFG)
-    assert (s.pod, s.pofd, s.tss, s.quiet_days) == (None, None, None, 0)
+    assert (s.hits, s.expected, s.skill) == (0, 0.0, 0.0)

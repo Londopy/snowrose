@@ -122,6 +122,19 @@ def test_any_is_the_highest_of_the_four():
     assert set(days.index) == {"storm", "wind", "wet", "persistent", "any"}
 
 
+def test_any_includes_wet():
+    series = blank_series(LOCAL_MIDNIGHT_END, 24)
+    series.wet[4, 1, 2, N] = 0.7
+    assert daily(series, CFG).index["any"][0, 1, 2, N] == pytest.approx(0.7)
+
+
+def test_the_ice_morning_runs_from_six_up_to_noon():
+    series = blank_series(LOCAL_MIDNIGHT_END, 24)
+    series.surface[5:8, 0, 2, N] = ICE  # 05:00 is before it
+    series.surface[10:13, 0, 2, S] = ICE  # 12:00 is after it
+    assert not daily(series, CFG).ice.any()
+
+
 def test_ice_needs_three_morning_hours():
     series = blank_series(LOCAL_MIDNIGHT_END, 24)
     series.surface[6:8, 0, 2, N] = ICE  # 06:00 and 07:00 only
