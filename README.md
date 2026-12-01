@@ -20,7 +20,8 @@ Early work. There is no site yet, only the hourly model run behind it.
 
 - [x] The snowpack model as a library with an hourly step ([socal-snowpack-sim#4](https://github.com/Londopy/socal-snowpack-sim/pull/4))
 - [x] Hourly HRRR ingest and model runs for the Baldy area
-- [ ] Hindcasts of past winters, checked against documented avalanches and ice accidents
+- [x] Ten past winters replayed and set beside documented avalanches and ice accidents ([report](docs/hindcast.md))
+- [ ] Modelled snow cover and snow level checked against satellite images and stations
 - [ ] A private peak page with refreeze and softening times by aspect
 - [ ] All seven areas, an ensemble and confidence labels
 - [ ] An observation form
@@ -45,6 +46,14 @@ Every hour a GitHub Actions job:
 
 The numbers that are judgement calls (how far below the freezing level snow survives, how
 uncertain the snow level is) are named in [`src/socal_snow/config.toml`](src/socal_snow/config.toml).
+
+## How it did on past winters
+
+[docs/hindcast.md](docs/hindcast.md) replays ten winters and lists 24 documented incidents one
+by one. The model flagged all 7 avalanche incidents, but it also flagged 45% of the peak-days
+on which nothing was reported, so a plain rule that flags two days after a big storm scored
+better. Its ice mornings covered 14 of 17 falls on ice and 34% of the other peak-days. Both
+counts are too small to settle anything, and nothing was tuned to them.
 
 ## Run it
 

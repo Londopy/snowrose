@@ -10,5 +10,9 @@ All notable changes to socal-snow are listed here. The format follows
 
 - Hourly HRRR ingest for the Baldy area: weather at each peak is archived, turned into forcing
   for the socal-snowpack-sim hourly model, and the model's output is written as labelled JSON.
+- All seven areas configured, with their zone and HRRR cell tables.
+- An archive of HRRR values at every peak for the ten winters from 2016-17, on the `hindcast` branch.
+- A hindcast report that replays those winters and sets the model's flags beside documented
+  avalanches and falls on ice, with a storm-total rule as the baseline to beat.
 
 [Unreleased]: https://github.com/Londopy/socal-snow/commits/main
