@@ -236,6 +236,12 @@ def test_a_zone_hit_names_only_what_the_sources_gave(two_areas):
     assert "Model: **hit on the peak, but not on the stated aspect and elevation**" in north
 
 
+def test_the_report_owns_up_to_the_changed_ice_rule(result):
+    text = report.to_markdown(result)
+    assert "from 3:00 to 9:00" in text
+    assert "6:00 to 12:00" in text and "after the first results" in text
+
+
 def test_json_round_trips(result):
     assert json.loads(json.dumps(result)) == result
 
