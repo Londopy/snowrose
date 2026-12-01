@@ -38,6 +38,10 @@ psychrometer_per_c = 0.00066
 winters = [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]   # the year each winter starts
 winter_start = "11-01"
 winter_end = "05-01"         # the first day after the winter
+utc_offset_h = -8            # incidents are dated in local standard time
+ice_from_h = 6               # an ice day: the surface reads ice for at least
+ice_to_h = 12                # ice_min_hours of the local hours from ice_from_h
+ice_min_hours = 3            # up to, not including, ice_to_h
 
 [run]
 max_hours = 72               # most hours one run will catch up
