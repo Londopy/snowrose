@@ -5,6 +5,7 @@ from socal_snowpack import terrain
 from socal_snow import config
 from socal_snow.hindcast import zonecells
 from socal_snow.hindcast.utm import to_utm
+from socal_snow.zones import steep_cells
 from tests.test_zones import PEAKS, north_wall, zones
 
 CFG = config.load_config()
@@ -88,3 +89,22 @@ def test_a_summit_that_does_not_match_the_terrain_is_refused():
 
     with pytest.raises(ValueError, match="wall.*2799.*2800"):
         zonecells.build_cells(PEAKS, "unused", CFG, build=north_wall, locate=elsewhere)
+
+
+def test_a_map_pixel_turns_into_the_position_of_its_centre():
+    rows, cols = np.array([104500, 104501, 104777]), np.array([45000, 45001, 45333])
+    lat, lon = zonecells._lat_lon(rows, cols, ZOOM)
+    for la, lo, r, c in zip(lat, lon, rows, cols):
+        x, y = terrain.tile_xy(la, lo, ZOOM)
+        assert y * 256 == pytest.approx(r + 0.5, abs=1e-6) and x * 256 == pytest.approx(c + 0.5, abs=1e-6)
+
+
+def test_each_cell_is_placed_at_the_centre_of_its_own_map_pixel():
+    c = zonecells.build_cells(PEAKS[:1], "unused", CFG, build=north_wall, locate=listed_pixel)
+    _, _, down, right, _ = steep_cells(PEAKS[0][3], PEAKS[0][4], "unused", CFG, north_wall)
+    row, col, _ = listed_pixel(PEAKS[0][3], PEAKS[0][4], "unused", ZOOM)
+    n = 256.0 * 2**ZOOM
+    y, x = (row + down + 0.5) / n, (col + right + 0.5) / n
+    lat = np.degrees(2 * np.arctan(np.exp(np.pi * (1 - 2 * y))) - np.pi / 2)
+    east, north = to_utm(lat, x * 360.0 - 180.0, 11)
+    assert np.abs(c.easting - east).max() < 0.01 and np.abs(c.northing - north).max() < 0.01

@@ -85,3 +85,21 @@ def test_window_outside_the_image_is_refused(rows, cols):
     layout = cog.read_layout(http, URL)
     with pytest.raises(ValueError, match="window"):
         cog.read_window(http, URL, layout, rows, cols)
+
+
+@pytest.mark.parametrize("tile, pad", [((48, 80), 0), ((80, 48), 0), ((65, 60), 0), (64, 20000)])
+def test_tiles_of_any_shape_read_back_exactly(tile, pad):
+    # tall, wide and odd tiles, and offset arrays past the part of the file read as its header
+    a = source(np.uint16)
+    http = Served({URL: make_tiff(a, tile, pad=pad)})
+    layout = cog.read_layout(http, URL)
+    for rows, cols in [((0, 300), (0, 260)), ((79, 81), (47, 49)), ((299, 300), (259, 260))]:
+        got = cog.read_window(http, URL, layout, rows, cols)
+        assert np.array_equal(got, a[rows[0] : rows[1], cols[0] : cols[1]])
+
+
+def test_a_tile_the_writer_left_out_reads_as_nodata():
+    a = source(np.uint8, (128, 128), top=12) + 1
+    got, _ = window(a, (0, 128), (0, 128), sparse={2})
+    assert (got[64:, :64] == 0).all()
+    assert np.array_equal(got[:64], a[:64]) and np.array_equal(got[64:, 64:], a[64:, 64:])
