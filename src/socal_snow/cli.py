@@ -7,6 +7,8 @@ from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 
 from . import config, hrrr, points, run, zones
+from .hindcast import archive
+from .times import parse_time
 
 # the zone and cell tables ship inside the package so an installed copy has them
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
@@ -78,6 +80,31 @@ def cmd_run(args, cfg):
     return 0
 
 
+def _time(text, option):
+    try:
+        return parse_time(text)
+    except ValueError:
+        raise ValueError(f"{option} {text!r} is not a time like 2017-01-20T00:00Z") from None
+
+
+def cmd_archive(args, cfg):
+    start, end = _time(args.start, "--from"), _time(args.end, "--to")
+    tables = {area: load_tables(area, cfg) for area in args.area or config.area_names(cfg)}
+    cells = {area: t.cells for area, t in tables.items()}
+    north = {area: t.grid_north for area, t in tables.items()}
+    http = hrrr.Http(cfg.hrrr.timeout_s, cfg.hrrr.retries)
+
+    def fetch_rows(valid):
+        return points.fetch_rows(valid, cells, north, http, cfg)
+
+    slugs = {area: t.zones.slugs for area, t in tables.items()}
+    c = archive.archive_range(args.data, slugs, start, end, fetch_rows)
+    print(
+        f"{args.start} to {args.end}: {c['added']} added, {c['filled']} filled, "
+        f"{c['present']} already there, {c['open_gap_h']} left unfilled"
+    )
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="socal-snow", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -93,6 +120,12 @@ def main(argv=None):
     p.add_argument("--data", required=True, help="folder holding points/, state/, out/ and status.json")
     p.add_argument("--max-hours", type=int, help="most hours to catch up in this run")
     p.set_defaults(run=cmd_run)
+    p = sub.add_parser("archive", help="archive HRRR values for a stretch of past hours, for every area at once")
+    p.add_argument("--data", required=True, help="folder holding points/")
+    p.add_argument("--from", dest="start", required=True, help="first hour, like 2017-01-20T00:00Z")
+    p.add_argument("--to", dest="end", required=True, help="last hour, inclusive")
+    p.add_argument("--area", action="append", help="an area to archive; repeat for more (default: all)")
+    p.set_defaults(run=cmd_archive)
     args = parser.parse_args(argv)
     try:
         return args.run(args, config.load_config()) or 0

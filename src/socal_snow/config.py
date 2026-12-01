@@ -55,7 +55,8 @@ def _ingest_files():
     here = os.path.dirname(os.path.abspath(__file__))
     found = []
     for folder, folders, names in os.walk(here):
-        folders[:] = [f for f in folders if f != "__pycache__"]
+        # hindcast/ checks past winters and has no part in what the hourly job publishes
+        folders[:] = [f for f in folders if f not in ("__pycache__", "hindcast")]
         found += [os.path.join(folder, n) for n in names]
     found.remove(DEFAULT)
     # the same order on every platform, so the stamp is too

@@ -46,3 +46,25 @@ def test_a_backfill_that_is_still_far_behind_exits_zero(tmp_path, monkeypatch):
 
     monkeypatch.setattr(run, "run_area", fake_run_area)
     assert cli.main(["run", "--area", "baldy", "--data", str(tmp_path)]) == 0
+
+
+def test_archive_with_a_bad_time_says_what_a_time_looks_like(tmp_path, capsys):
+    assert cli.main(["archive", "--data", str(tmp_path), "--from", "20 Jan 2017", "--to", "2017-01-20T05:00Z"]) == 1
+    err = capsys.readouterr().err
+    assert "--from" in err and "2017-01-20T00:00Z" in err
+
+
+def test_archive_covers_every_area_by_default(tmp_path, capsys, monkeypatch):
+    seen = {}
+
+    def fake_archive_range(data_dir, slugs_by_area, start, end, fetch_rows):
+        seen.update(areas=list(slugs_by_area), peaks=sum(len(s) for s in slugs_by_area.values()), hours=(end - start))
+        return {"added": 6, "filled": 0, "present": 0, "open_gap_h": 0}
+
+    monkeypatch.setattr(cli.archive, "archive_range", fake_archive_range)
+    args = ["archive", "--data", str(tmp_path), "--from", "2017-01-20T00:00Z", "--to", "2017-01-20T05:00Z"]
+    assert cli.main(args) == 0
+    assert seen["areas"][0] == "baldy" and len(seen["areas"]) == 7 and seen["peaks"] == 34
+    assert "6 added" in capsys.readouterr().out
+    assert cli.main(args + ["--area", "jacinto"]) == 0
+    assert seen["areas"] == ["jacinto"]

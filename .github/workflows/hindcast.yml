@@ -1,0 +1,70 @@
+name: Hindcast archive
+
+# Fills the hindcast branch with what HRRR said at every peak, hour by hour,
+# for past winters. Started by hand; one job per winter, about 90 minutes each.
+# Safe to run again: hours already archived are skipped.
+on:
+  workflow_dispatch:
+    inputs:
+      winters:
+        description: Winters to archive, as a JSON list of the years they start in
+        default: "[2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]"
+
+permissions:
+  contents: write   # pushes the hindcast branch
+
+jobs:
+  archive:
+    name: winter ${{ matrix.winter }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      # a winter with a bad stretch of HRRR should not stop the others
+      fail-fast: false
+      matrix:
+        winter: ${{ fromJSON(inputs.winters) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: hindcast
+          path: hindcast
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install .
+      # A month at a time, pushing after each, so a job that dies keeps what it
+      # finished. The months are November to April, the same winter that
+      # [hindcast] in config.toml describes.
+      - name: Archive the winter
+        env:
+          WINTER: ${{ matrix.winter }}
+        run: |
+          git -C hindcast config user.name "github-actions[bot]"
+          git -C hindcast config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for m in 0 1 2 3 4 5; do
+            from=$(date -u -d "$WINTER-11-01 +$m month" +%Y-%m-%dT00:00Z)
+            to=$(date -u -d "$WINTER-11-01 +$((m + 1)) month -1 hour" +%Y-%m-%dT%H:00Z)
+            status=0
+            socal-snow archive --data hindcast --from "$from" --to "$to" || status=$?
+            git -C hindcast add -A
+            if ! git -C hindcast diff --cached --quiet; then
+              git -C hindcast commit -q -m "winter $WINTER: ${from:0:7}"
+              # ten jobs push to this one branch, never the same files, so a rebase always applies
+              pushed=0
+              for try in 1 2 3 4 5 6; do
+                if git -C hindcast pull -q --rebase origin hindcast && git -C hindcast push -q; then
+                  pushed=1
+                  break
+                fi
+                sleep $((RANDOM % 20 + 5))
+              done
+              if [ "$pushed" != 1 ]; then
+                echo "could not push $from to the hindcast branch after 6 tries" >&2
+                exit 1
+              fi
+            fi
+            if [ "$status" != 0 ]; then
+              exit "$status"
+            fi
+          done
