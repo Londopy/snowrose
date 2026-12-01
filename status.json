@@ -1,0 +1,20 @@
+{
+ "areas": {
+  "baldy": {
+   "area": "baldy",
+   "error": null,
+   "hours_added": 722,
+   "lag_h": 0.4,
+   "last_valid": "2026-12-01T02:00Z",
+   "model": {
+    "ingest": "0f486230bb22",
+    "params": "b47895a842cc",
+    "socal_snow": "0.1.0",
+    "socal_snowpack": "ca8c967f539a"
+   },
+   "ran_at": "2026-12-01T02:26Z",
+   "stale": false
+  }
+ },
+ "notice": "Experimental model run. Not validated against field observations. Not an avalanche forecast."
+}
