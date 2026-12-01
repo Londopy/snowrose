@@ -56,7 +56,8 @@ incidents, one by one. So far the model flags too often for its hits to mean muc
   random from those with snow would have covered about 6.
 - A plain rule did better: flag the day a big storm total is reached and the two days after. It
   covered 6 of the 7, against about 2 by chance.
-- Its ice mornings covered 14 of 17 falls on ice, against about 12 by chance.
+- Its ice mornings covered 14 of 17 falls on ice, which is what chance gives (about 14): ice
+  somewhere on a peak is the normal state between storms, so the flag says little.
 
 The counts are too small to settle anything, and nothing was tuned to them.
 

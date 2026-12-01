@@ -128,10 +128,16 @@ def test_any_includes_wet():
     assert daily(series, CFG).index["any"][0, 1, 2, N] == pytest.approx(0.7)
 
 
-def test_the_ice_morning_runs_from_six_up_to_noon():
+def test_a_slope_the_sun_softens_by_eight_still_has_an_ice_morning():
     series = blank_series(LOCAL_MIDNIGHT_END, 24)
-    series.surface[5:8, 0, 2, N] = ICE  # 05:00 is before it
-    series.surface[10:13, 0, 2, S] = ICE  # 12:00 is after it
+    series.surface[0:8, 0, 2, S] = ICE  # frozen all night, soft from 08:00
+    assert daily(series, CFG).ice[0, 0, 2, S]
+
+
+def test_the_ice_morning_runs_from_three_up_to_nine():
+    series = blank_series(LOCAL_MIDNIGHT_END, 24)
+    series.surface[0:5, 0, 2, N] = ICE  # only 03:00 and 04:00 fall inside it
+    series.surface[7:14, 0, 2, S] = ICE  # only 07:00 and 08:00 do
     assert not daily(series, CFG).ice.any()
 
 
