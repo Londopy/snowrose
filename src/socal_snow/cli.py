@@ -1,0 +1,93 @@
+"""Command line: build the static tables and run the hourly model."""
+
+import argparse
+import os
+import sys
+from datetime import datetime, timedelta, timezone
+
+from . import config, hrrr, points, run, zones
+
+# the zone and cell tables ship inside the package so an installed copy has them
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+CELLS = os.path.join(DATA, "hrrr_cells.json")
+
+
+def zones_path(area):
+    return os.path.join(DATA, "zones", area + ".npz")
+
+
+def cmd_zones(args, cfg):
+    z = zones.build_zones(config.area_peaks(cfg, args.area), args.cache, cfg)
+    zones.save_zones(z, zones_path(args.area))
+    for slug, cells in zip(z.slugs, z.cells):
+        print(f"{slug}: {int((cells > 0).sum())} of {cells.size} zones have steep terrain")
+
+
+def cmd_cells(args, cfg):
+    http = hrrr.Http(cfg.hrrr.timeout_s, cfg.hrrr.retries)
+    newest = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    for back in range(2, 8):
+        try:
+            found = points.locate_cells(config.area_peaks(cfg, args.area), newest - timedelta(hours=back), http, cfg)
+        except hrrr.NotPublished:
+            continue
+        points.save_cells(CELLS, args.area, found)
+        for slug, c in found.items():
+            print(f"{slug}: cell {c['cell']} at {c['lat']}, {c['lon']}, ground {c['ground_m']:.0f} m")
+        return
+    raise OSError("no HRRR cycle from 2 to 7 hours ago is published")
+
+
+def cmd_run(args, cfg):
+    config.area_peaks(cfg, args.area)
+    z = zones.load_zones(zones_path(args.area))
+    cells, ground, grid_north = points.load_cells(CELLS, args.area, z.slugs)
+    http = hrrr.Http(cfg.hrrr.timeout_s, cfg.hrrr.retries)
+
+    def fetch_row(valid):
+        return points.fetch_row(valid, cells, grid_north, http, cfg)
+
+    status = run.run_area(
+        args.area,
+        args.data,
+        datetime.now(timezone.utc),
+        cfg,
+        z,
+        ground,
+        fetch_row,
+        config.model_stamp(),
+        args.max_hours or cfg.run.max_hours,
+    )
+    if status["stale"] and status["hours_added"] == 0:
+        # exit non-zero so the scheduled job goes red instead of idling quietly behind
+        print(f"socal-snow: {args.area} is stuck at {status['last_valid']}, lag {status['lag_h']} h", file=sys.stderr)
+        return 1
+    if status["last_valid"] is None:
+        print(f"{args.area}: the season has not started")
+    else:
+        print(f"{args.area}: {status['last_valid']}, +{status['hours_added']} h, lag {status['lag_h']} h")
+    return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="socal-snow", description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("zones", help="build an area's zone tables from terrain tiles")
+    p.add_argument("--area", required=True)
+    p.add_argument("--cache", default=os.path.join("data-local", "tiles"), help="where to keep downloaded tiles")
+    p.set_defaults(run=cmd_zones)
+    p = sub.add_parser("cells", help="find the HRRR grid cell nearest each of an area's peaks")
+    p.add_argument("--area", required=True)
+    p.set_defaults(run=cmd_cells)
+    p = sub.add_parser("run", help="bring an area's archive, model state and published hours up to now")
+    p.add_argument("--area", required=True)
+    p.add_argument("--data", required=True, help="folder holding points/, state/, out/ and status.json")
+    p.add_argument("--max-hours", type=int, help="most hours to catch up in this run")
+    p.set_defaults(run=cmd_run)
+    args = parser.parse_args(argv)
+    try:
+        return args.run(args, config.load_config()) or 0
+    except (ValueError, OSError, hrrr.GridChanged) as e:
+        print(f"socal-snow: {e}", file=sys.stderr)
+        return 1
+    return 0

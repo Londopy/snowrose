@@ -1,0 +1,33 @@
+# Every hand-set number in the ingest. The snowpack model's own numbers are in
+# socal_snowpack's params.toml.
+
+[season]
+start = "2026-11-01T00:00Z"
+
+[areas]
+baldy = "Baldy area"
+
+[hrrr]
+base_url = "https://noaa-hrrr-bdp-pds.s3.amazonaws.com"
+timeout_s = 30
+retries = 3
+parallel = 6                 # range requests in flight at once for one file
+max_lead_h = 18              # every cycle forecasts this far; the fallback when a cycle is missing
+max_long_lead_h = 48         # the 00, 06, 12 and 18Z cycles run on to here
+grid = [1059, 1799]          # Ny, Nx of the CONUS grid the stored cell indices belong to
+
+[zones]
+zoom = 14                    # about 8 m per pixel
+half_width_m = 4600.0        # zone radius plus the horizon search distance
+
+[forcing]
+lapse_min_c_per_km = 3.0
+lapse_max_c_per_km = 9.5
+wet_bulb_lapse_c_per_km = 6.0
+melt_depth_m = 250.0         # how far below the wet-bulb zero level snow survives
+snow_level_sd_m = 150.0      # about 500 ft
+psychrometer_per_c = 0.00066
+
+[run]
+max_hours = 72               # most hours one run will catch up
+stale_after_h = 6

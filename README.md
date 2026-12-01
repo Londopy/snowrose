@@ -16,10 +16,10 @@ likely ice, soft or wet, how much new and wind-moved snow has landed recently, a
 
 ## Status
 
-Early work. Nothing here is usable yet.
+Early work. There is no site yet, only the hourly model run behind it.
 
 - [x] The snowpack model as a library with an hourly step ([socal-snowpack-sim#4](https://github.com/Londopy/socal-snowpack-sim/pull/4))
-- [ ] Hourly HRRR ingest and model runs for the Baldy area
+- [x] Hourly HRRR ingest and model runs for the Baldy area
 - [ ] Hindcasts of past winters, checked against documented avalanches and ice accidents
 - [ ] A private peak page with refreeze and softening times by aspect
 - [ ] All seven areas, an ensemble and confidence labels
@@ -27,6 +27,35 @@ Early work. Nothing here is usable yet.
 
 Nothing will be presented as more than a model run until it has been checked against past winters,
 a full season of field observations and a review by an avalanche professional.
+
+## How it works
+
+Every hour a GitHub Actions job:
+
+1. reads a dozen HRRR fields at the grid cell nearest each peak, straight from NOAA's files on AWS
+   (one small range request per field);
+2. archives those values. The archive is the record everything else can be rebuilt from;
+3. turns them into forcing for each elevation band: temperature moved up and down the mountain
+   along the lapse rate aloft, a snow level from the freezing level and the humidity there, ridge
+   wind from 700 mb, and measured sunlight;
+4. steps the snowpack model one hour for every peak, aspect and band, with each zone shaded by
+   the terrain around it;
+5. publishes the hour to the [`data` branch](https://github.com/Londopy/socal-snow/tree/data).
+   [docs/data.md](docs/data.md) describes the files.
+
+The numbers that are judgement calls (how far below the freezing level snow survives, how
+uncertain the snow level is) are named in [`src/socal_snow/config.toml`](src/socal_snow/config.toml).
+
+## Run it
+
+```
+pip install -e .[dev]
+pytest -q                                           # offline
+socal-snow run --area baldy --data data-local/run --max-hours 3
+```
+
+The last line downloads about 50 MB from AWS and writes three modelled hours, starting at the
+season start in `config.toml`. Run it again and it carries on from where it stopped.
 
 ## Data
 

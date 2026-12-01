@@ -1,0 +1,311 @@
+import dataclasses
+import json
+import math
+import os
+import shutil
+from datetime import timedelta
+
+import numpy as np
+import pytest
+
+from socal_snow import config, points, store
+from socal_snow.run import run_area
+from socal_snow.zones import Zones
+from tests.rows import row
+
+CFG = config.load_config()
+START = config.season_start(CFG)
+STAMP = {"socal_snowpack": "aaaa", "socal_snow": "0.1.0", "params": "bbbb"}
+GROUND = np.array([2563.0, 2230.0])
+
+
+def make_zones():
+    cells = np.ones((2, 5, 8), np.int32)
+    cells[1, 4] = 0
+    horizon = np.zeros((2, 5, 8, 36), np.float32)
+    horizon[cells == 0] = np.nan
+    return Zones(
+        slugs=["baldy", "thunder"],
+        lat=np.array([34.29, 34.27]),
+        lon=np.array([-117.65, -117.61]),
+        summit_m=np.array([3068.0, 2616.0]),
+        cells=cells,
+        horizon=horizon,
+    )
+
+
+ZONES = make_zones()
+
+
+def weather(valid):
+    """A cold storm in hours 6 to 17 of the season, then clear days with a warm afternoon."""
+    h = (valid - START) / timedelta(hours=1)
+    storm = 6 <= h < 18
+    warm = math.cos(2 * math.pi * (valid.hour - 23) / 24)
+    return row(
+        valid,
+        n=2,
+        t2m_c=-6.0 if storm else -1.0 + 5.0 * warm,
+        precip_mm=2.0 if storm else 0.0,
+        z0c_m=1800.0 if storm else 3300.0,
+        rh0c_pct=95.0,
+        u700_ms=12.0 if storm else 3.0,
+        cloud_pct=90.0 if storm else 0.0,
+        sw_wm2=40.0 if storm else max(0.0, 500.0 * warm),
+    )
+
+
+class Feed:
+    """A fetch_row that answers from the formula above and remembers what it was asked for."""
+
+    def __init__(self, none_from=None, fail_at=None):
+        self.calls = []
+        self.none_from = none_from
+        self.fail_at = fail_at
+
+    def __call__(self, valid):
+        self.calls.append(valid)
+        if self.fail_at is not None and valid == self.fail_at:
+            raise OSError("example.test: got 2 of 4 bytes, after 3 tries")
+        if self.none_from is not None and valid >= self.none_from:
+            return None
+        return weather(valid)
+
+
+def go(data_dir, hours, feed=None, stamp=STAMP, max_hours=1000, now=None):
+    now = now or START + timedelta(hours=hours)
+    return run_area("baldy", data_dir, now, CFG, ZONES, GROUND, feed or Feed(), stamp, max_hours)
+
+
+def tree(data_dir, *tops):
+    out = {}
+    for top in tops:
+        for folder, _, names in os.walk(os.path.join(data_dir, top)):
+            for name in names:
+                path = os.path.join(folder, name)
+                with open(path, "rb") as f:
+                    out[os.path.relpath(path, data_dir)] = f.read()
+    return out
+
+
+def hour_file(data_dir, h):
+    return store.hour_path(data_dir, "baldy", START + timedelta(hours=h))
+
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def test_first_run_starts_at_the_season_start(tmp_path):
+    status = go(tmp_path, 5)
+    assert [os.path.exists(hour_file(tmp_path, h)) for h in range(1, 7)] == [True] * 5 + [False]
+    assert read(tmp_path / "out" / "baldy" / "latest.json") == read(hour_file(tmp_path, 5))
+    assert status["hours_added"] == 5 and status["stale"] is False and status["lag_h"] == 0
+    assert status["last_valid"] == "2026-11-01T05:00Z"
+    assert read(tmp_path / "status.json")["areas"]["baldy"] == status
+    assert len(points.load_rows(tmp_path, "baldy", START, START + timedelta(days=1))) == 6
+
+
+def test_split_runs_equal_one_run(tmp_path):
+    one, three = tmp_path / "one", tmp_path / "three"
+    go(one, 30)
+    for hours in (10, 20, 30):
+        go(three, hours)
+    assert tree(one, "out", "points") == tree(three, "out", "points")
+    a, b = (store.load_snapshot(d, "baldy", STAMP) for d in (one, three))
+    assert a[0] == b[0]
+    np.testing.assert_array_equal(a[1].swe_mm, b[1].swe_mm)
+
+
+def test_rerun_with_nothing_new_changes_only_the_status(tmp_path):
+    go(tmp_path, 8)
+    before = tree(tmp_path, "out", "points", "state")
+    feed = Feed()
+    status = go(tmp_path, 8, feed, now=START + timedelta(hours=8, minutes=40))
+    assert tree(tmp_path, "out", "points", "state") == before
+    assert status["hours_added"] == 0 and feed.calls == []
+
+
+def test_late_hrrr_stops_cleanly(tmp_path):
+    status = go(tmp_path, 5, Feed(none_from=START + timedelta(hours=4)))
+    assert status["hours_added"] == 3 and status["last_valid"] == "2026-11-01T03:00Z"
+    assert status["lag_h"] == 2 and status["stale"] is False
+    assert sorted(os.listdir(os.path.dirname(hour_file(tmp_path, 1)))) == ["01.json", "02.json", "03.json"]
+    later = go(tmp_path, 10, Feed(none_from=START + timedelta(hours=4)))
+    assert later["lag_h"] == 7 and later["stale"] is True
+
+
+def test_nothing_published_at_all_is_stale_and_writes_no_hours(tmp_path):
+    status = go(tmp_path, 5, Feed(none_from=START))
+    assert status["last_valid"] is None and status["stale"] is True and status["hours_added"] == 0
+    assert not os.path.exists(tmp_path / "out")
+
+
+def test_cap_limits_a_catch_up(tmp_path):
+    status = go(tmp_path, 100, max_hours=72)
+    assert status["hours_added"] == 72 and status["last_valid"] == "2026-11-04T00:00Z"
+    assert go(tmp_path, 100, max_hours=72)["hours_added"] == 28
+
+
+def test_fetch_failure_keeps_finished_hours(tmp_path):
+    with pytest.raises(OSError, match="example.test"):
+        go(tmp_path, 8, Feed(fail_at=START + timedelta(hours=5)))
+    assert [os.path.exists(hour_file(tmp_path, h)) for h in range(1, 6)] == [True] * 4 + [False]
+    assert len(points.load_rows(tmp_path, "baldy", START, START + timedelta(days=1))) == 5
+    feed = Feed()
+    go(tmp_path, 8, feed)
+    assert feed.calls[0] == START + timedelta(hours=5)
+    clean = tmp_path / "clean"
+    go(clean, 8)
+    assert tree(tmp_path, "out", "points") == tree(clean, "out", "points")
+
+
+def test_an_hour_archived_but_not_published_is_finished_next_run(tmp_path):
+    go(tmp_path, 6)
+    clean = tree(tmp_path, "out")
+    os.remove(hour_file(tmp_path, 6))
+    os.remove(tmp_path / "out" / "baldy" / "latest.json")
+    feed = Feed()
+    go(tmp_path, 6, feed)
+    assert feed.calls == [] and tree(tmp_path, "out") == clean
+
+
+def test_new_model_stamp_replays_the_archive(tmp_path):
+    go(tmp_path, 30)
+    before = tree(tmp_path, "out")
+    newer = {**STAMP, "params": "cccc"}
+    feed = Feed()
+    go(tmp_path, 31, feed, stamp=newer)
+    assert feed.calls == [START + timedelta(hours=31)]
+    assert read(hour_file(tmp_path, 31))["model"] == newer
+    after = tree(tmp_path, "out")
+    latest = os.path.join("out", "baldy", "latest.json")
+    assert {k: v for k, v in after.items() if k in before and k != latest} == {
+        k: v for k, v in before.items() if k != latest
+    }
+    assert read(tmp_path / "state" / "baldy" / "latest.json")["model"] == newer
+    assert store.load_snapshot(tmp_path, "baldy", STAMP) is None
+
+
+def test_lost_snapshot_gives_the_same_answer(tmp_path):
+    kept, lost = tmp_path / "kept", tmp_path / "lost"
+    go(kept, 30)
+    shutil.copytree(kept, lost)
+    shutil.rmtree(lost / "state")
+    go(kept, 31)
+    go(lost, 31)
+    with open(hour_file(kept, 31), "rb") as a, open(hour_file(lost, 31), "rb") as b:
+        assert a.read() == b.read()
+
+
+def test_snapshot_is_written_at_00z(tmp_path):
+    go(tmp_path, 30)
+    pointer = read(tmp_path / "state" / "baldy" / "latest.json")
+    assert pointer["valid"] == "2026-11-02T00:00Z" and pointer["file"] == "2026-11-02.npz"
+    assert os.path.exists(tmp_path / "state" / "baldy" / "2026-11-02.npz")
+    valid, state = store.load_snapshot(tmp_path, "baldy", STAMP)
+    assert valid == START + timedelta(hours=24) and state.hour_index == 24
+
+
+def test_a_gap_in_the_archive_is_refused(tmp_path):
+    go(tmp_path, 6)
+    day = tmp_path / "points" / "baldy" / "2026-11-01.json"
+    doc = read(day)
+    del doc["hours"]["2026-11-01T03:00Z"]
+    day.write_text(json.dumps(doc), encoding="utf-8")
+    with pytest.raises(ValueError, match="2026-11-01T03:00Z"):
+        go(tmp_path, 7, stamp={**STAMP, "params": "dddd"})
+
+
+def test_record_is_labelled(tmp_path):
+    go(tmp_path, 20)
+    for h in (1, 12, 20):
+        rec = read(hour_file(tmp_path, h))
+        assert rec["notice"] == config.NOTICE and rec["schema"] == 1 and rec["model"] == STAMP
+        assert rec["peaks"]["baldy"]["has_terrain"] == [1] * 40
+        assert rec["peaks"]["thunder"]["has_terrain"] == [1] * 32 + [0] * 8
+
+
+def test_record_shows_the_storm(tmp_path):
+    go(tmp_path, 20)
+    rec = read(hour_file(tmp_path, 17))
+    assert rec["valid"] == "2026-11-01T17:00Z" and rec["source"] == {
+        "model": "HRRR",
+        "cycle": "2026-11-01T16:00Z",
+        "lead_h": 1,
+    }
+    assert rec["index_scale"] == 100 and len(rec["aspects"]) == 8 and len(rec["band_edges_m"]) == 6
+    peak = rec["peaks"]["baldy"]
+    assert peak["weather"]["precip_mm"] == 2.0 and len(peak["weather"]["t_c"]) == 5
+    assert peak["weather"]["wind_from_deg"] == 270 and peak["weather"]["cloud_pct"] == 90
+    for key in ("storm", "wind", "wet", "persistent", "surface", "swe_mm", "snow_mm"):
+        assert len(peak[key]) == 40, key
+    assert all(isinstance(v, int) for v in peak["storm"] + peak["surface"])
+    assert min(peak["storm"]) >= 45  # 22 mm of new snow on every aspect
+    assert min(peak["snow_mm"]) == 2.0
+    assert rec["surface_names"][peak["surface"][0]] in ("powder", "wind-affected")
+
+
+def test_a_failed_run_still_reports_the_lag(tmp_path):
+    go(tmp_path, 8)
+    with pytest.raises(OSError):
+        go(tmp_path, 20, Feed(fail_at=START + timedelta(hours=9)))
+    status = read(tmp_path / "status.json")["areas"]["baldy"]
+    assert status["last_valid"] == "2026-11-01T08:00Z" and status["lag_h"] == 12 and status["stale"] is True
+    assert "example.test" in status["error"]
+
+
+def test_a_peak_publishes_what_a_run_of_it_alone_gives(tmp_path):
+    go(tmp_path / "both", 40)
+    # one solar clock per area, so the lone peak keeps the pair's mean longitude
+    alone = Zones(slugs=["thunder"], lat=ZONES.lat[1:], lon=np.array([ZONES.lon.mean()]), summit_m=ZONES.summit_m[1:],
+                  cells=ZONES.cells[1:], horizon=ZONES.horizon[1:])
+
+    class One(Feed):
+        def __call__(self, valid):
+            r = super().__call__(valid)
+            return dataclasses.replace(r, **{f: getattr(r, f)[1:] for f in points.SOURCES})
+
+    run_area("baldy", tmp_path / "one", START + timedelta(hours=40), CFG, alone, GROUND[1:], One(), STAMP, 1000)
+    for h in (3, 20, 40):
+        both = read(hour_file(tmp_path / "both", h))["peaks"]["thunder"]
+        assert both == read(hour_file(tmp_path / "one", h))["peaks"]["thunder"], h
+
+
+def test_a_failure_while_replaying_is_reported_too(tmp_path):
+    go(tmp_path, 6)
+    day = tmp_path / "points" / "baldy" / "2026-11-01.json"
+    doc = read(day)
+    del doc["hours"]["2026-11-01T03:00Z"]
+    day.write_text(json.dumps(doc), encoding="utf-8")
+    with pytest.raises(ValueError):
+        go(tmp_path, 7)
+    status = read(tmp_path / "status.json")["areas"]["baldy"]
+    assert "2026-11-01T03:00Z" in status["error"] and status["stale"] is True
+
+
+def test_a_good_run_reports_no_error(tmp_path):
+    assert go(tmp_path, 3)["error"] is None
+
+
+def test_before_the_season_nothing_is_fetched(tmp_path):
+    feed = Feed()
+    status = go(tmp_path, 0, feed, now=START - timedelta(hours=5))
+    assert feed.calls == [] and not os.path.exists(tmp_path / "points")
+    assert status["last_valid"] is None and status["stale"] is False and status["hours_added"] == 0
+
+
+def test_status_and_snapshot_pointer_carry_the_notice(tmp_path):
+    go(tmp_path, 30)
+    assert read(tmp_path / "status.json")["notice"] == config.NOTICE
+    assert read(tmp_path / "state" / "baldy" / "latest.json")["notice"] == config.NOTICE
+
+
+def test_an_older_hour_never_replaces_latest(tmp_path):
+    go(tmp_path, 6)
+    newest = read(tmp_path / "out" / "baldy" / "latest.json")
+    old = read(hour_file(tmp_path, 2))
+    os.remove(hour_file(tmp_path, 2))
+    assert store.write_hour(tmp_path, "baldy", old) is True
+    assert read(tmp_path / "out" / "baldy" / "latest.json") == newest

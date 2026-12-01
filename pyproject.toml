@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "socal-snow"
+version = "0.1.0"
+description = "Hourly snowpack model runs on real weather for Southern California touring peaks"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Londopy" }]
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "eccodes>=2.50",
+    # pinned to a commit until socal-snowpack-sim tags a release with the hourly model
+    "socal-snowpack[terrain] @ git+https://github.com/Londopy/socal-snowpack-sim@ca8c967f539a9e12371c7fadb1e466a6e1716232",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+socal-snow = "socal_snow.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Londopy/socal-snow"
+Repository = "https://github.com/Londopy/socal-snow"
+"Bug Tracker" = "https://github.com/Londopy/socal-snow/issues"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/socal_snow"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+# Pinned explicitly rather than inherited: ruff's default selection grows over
+# time, and an unpinned CI ruff could turn a green build red without a commit.
+select = ["E4", "E7", "E9", "F"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["live: hits the real HRRR bucket"]
+addopts = "-m 'not live'"
