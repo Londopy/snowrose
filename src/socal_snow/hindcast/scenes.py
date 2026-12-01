@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from urllib.parse import urlencode
 
+from .ndsi import offset_for
+
 EPSG = 32611  # UTM zone 11 north, the grid every modelled peak is on
 PAGE = 100
 
@@ -17,7 +19,10 @@ class Scene:
     origin: tuple  # easting and northing of the upper-left corner of the 20 m grid
     pixel_m: float
     shape: tuple  # rows, columns
-    scl_url: str  # the scene classification file
+    scl_url: str  # the scene classification file, 20 m
+    green_url: str  # band 3, 10 m
+    swir_url: str  # band 11, 20 m
+    offset: int  # what to add to band values before they are reflectance times 10000
 
 
 def _scene(item):
@@ -31,6 +36,9 @@ def _scene(item):
         pixel_m=float(dx),
         shape=tuple(scl["proj:shape"]),
         scl_url=scl["href"],
+        green_url=item["assets"]["green"]["href"],
+        swir_url=item["assets"]["swir16"]["href"],
+        offset=offset_for(item["properties"]),
     )
 
 

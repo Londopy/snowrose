@@ -7,11 +7,13 @@ Anything else is refused by name.
 
 import struct
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 import numpy as np
 
 HEAD_BYTES = 16384
+PARALLEL = 6  # tiles fetched at once; the wait is all network
 SHORT, LONG = 3, 4
 TAGS = {256: "width", 257: "height", 258: "bits", 259: "compression", 277: "samples", 317: "predictor",
         322: "tile_w", 323: "tile_h", 324: "offsets", 325: "counts", 339: "sample_format"}  # fmt: skip
@@ -96,11 +98,12 @@ def read_window(http, url, layout, rows, cols):
     th, tw = layout.tile_h, layout.tile_w
     across = -(-layout.width // tw)
     out = np.empty((r1 - r0, c1 - c0), layout.dtype)
-    for tr in range(r0 // th, (r1 - 1) // th + 1):
-        for tc in range(c0 // tw, (c1 - 1) // tw + 1):
-            block = _tile(http, url, layout, tr * across + tc)
-            top, left = tr * th, tc * tw
-            ra, rb = max(r0, top), min(r1, top + th)
-            ca, cb = max(c0, left), min(c1, left + tw)
-            out[ra - r0 : rb - r0, ca - c0 : cb - c0] = block[ra - top : rb - top, ca - left : cb - left]
+    wanted = [(tr, tc) for tr in range(r0 // th, (r1 - 1) // th + 1) for tc in range(c0 // tw, (c1 - 1) // tw + 1)]
+    with ThreadPoolExecutor(max_workers=min(len(wanted), PARALLEL)) as pool:
+        blocks = list(pool.map(lambda t: _tile(http, url, layout, t[0] * across + t[1]), wanted))
+    for (tr, tc), block in zip(wanted, blocks):
+        top, left = tr * th, tc * tw
+        ra, rb = max(r0, top), min(r1, top + th)
+        ca, cb = max(c0, left), min(c1, left + tw)
+        out[ra - r0 : rb - r0, ca - c0 : cb - c0] = block[ra - top : rb - top, ca - left : cb - left]
     return out

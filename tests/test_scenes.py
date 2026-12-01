@@ -11,13 +11,16 @@ NEXT = "https://earth-search.aws.element84.com/v1/search?collections=sentinel-2-
 def item(ident, when, epsg=32611, tile="MGRS-11SMT"):
     return {
         "id": ident,
-        "properties": {"datetime": when, "proj:epsg": epsg, "grid:code": tile},
+        "properties": {"datetime": when, "proj:epsg": epsg, "grid:code": tile,
+                       "s2:processing_baseline": "05.09", "earthsearch:boa_offset_applied": False},
         "assets": {
             "scl": {
                 "href": f"https://example.test/{ident}/SCL.tif",
                 "proj:shape": [5490, 5490],
                 "proj:transform": [20, 0, 399960, 0, -20, 3800040],
-            }
+            },
+            "green": {"href": f"https://example.test/{ident}/B03.tif"},
+            "swir16": {"href": f"https://example.test/{ident}/B11.tif"},
         },
     }
 
@@ -68,3 +71,5 @@ def test_a_scene_carries_its_grid_and_file():
     assert first.when == datetime(2023, 2, 12, 18, 44, 50, tzinfo=timezone.utc) and first.tile == "11SMT"
     assert first.origin == (399960.0, 3800040.0) and first.pixel_m == 20.0 and first.shape == (5490, 5490)
     assert first.scl_url == "https://example.test/S2A_11SMT_20230212_0_L2A/SCL.tif"
+    assert first.green_url.endswith("/B03.tif") and first.swir_url.endswith("/B11.tif")
+    assert first.offset == -1000  # this scene's band values still carry ESA's added 1000

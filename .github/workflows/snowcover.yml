@@ -1,7 +1,8 @@
 name: Snow cover archive
 
 # Adds to the hindcast branch what Sentinel-2 saw on each zone of every peak:
-# how many of its steep cells were snow and how many were clear, scene by scene.
+# how many of its steep cells were snow, by two tests, and how many were clear,
+# scene by scene. Reads about 8 GB a winter from the open Sentinel-2 bucket.
 # Started by hand; one job per winter. Safe to run again: scenes already
 # archived are skipped.
 on:
@@ -18,7 +19,7 @@ jobs:
   archive:
     name: winter ${{ matrix.winter }}
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 330
     # two runs of one winter would write the same files and collide on the push
     concurrency:
       group: snowcover-${{ matrix.winter }}

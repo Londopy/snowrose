@@ -19,6 +19,7 @@ from ..files import write_atomic
 from ..hrrr import NotPublished
 from . import cog, scenes
 from .archive import winter_bounds
+from .ndsi import snow_by_ndsi
 
 SETTINGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "snowcover.toml")
 SOURCE = "Contains modified Copernicus Sentinel data, processed by ESA."
@@ -36,9 +37,10 @@ class Observation:
     scene_id: str
     when: datetime
     tile: str
-    valid: np.ndarray  # (peaks, NB, 8) cells seen as snow or clear ground
-    snow: np.ndarray  # (peaks, NB, 8) of those, cells seen as snow
-    missing: bool = False  # the scene's file was not there
+    valid: np.ndarray  # (peaks, NB, 8) cells the classification saw as snow or clear ground
+    snow: np.ndarray  # (peaks, NB, 8) of those, cells it saw as snow
+    index: np.ndarray | None  # (peaks, NB, 8) of those, cells the snow index calls snow; None without the bands
+    missing: bool = False  # the scene's classification file was not there
 
 
 def _count(cells, keep, n_peaks):
@@ -47,29 +49,53 @@ def _count(cells, keep, n_peaks):
     return out
 
 
+def _read(http, url, layouts, rows, cols):
+    if url not in layouts:
+        layouts[url] = cog.read_layout(http, url)
+    return cog.read_window(http, url, layouts[url], rows, cols)
+
+
+def _by_index(scene, http, layouts, rows, cols):
+    """The snow index over a window of the 20 m grid, or None if a band is not in the bucket."""
+    try:
+        swir = _read(http, scene.swir_url, layouts, rows, cols)
+        fine = _read(http, scene.green_url, layouts, (2 * rows[0], 2 * rows[1]), (2 * cols[0], 2 * cols[1]))
+    except NotPublished:
+        return None
+    green = fine.astype(float).reshape(fine.shape[0] // 2, 2, fine.shape[1] // 2, 2).mean(axis=(1, 3))
+    return snow_by_ndsi(green, swir, scene.offset)
+
+
 def observe(scene, cells, n_peaks, http, settings, layouts):
-    """Count one scene over a set of zone cells. layouts keeps each scene file's header, so a
-    scene shared by several areas is opened once."""
+    """Count one scene over a set of zone cells. layouts keeps each file's header, so a scene
+    shared by several areas is opened once. The two bands are only read when the scene saw
+    some of the area."""
     col = np.floor((cells.easting - scene.origin[0]) / scene.pixel_m).astype(int)
     row = np.floor((scene.origin[1] - cells.northing) / scene.pixel_m).astype(int)
     on = (row >= 0) & (row < scene.shape[0]) & (col >= 0) & (col < scene.shape[1])
     nothing = np.zeros((n_peaks, NB, 8), np.int32)
     if not on.any():
-        return Observation(scene.id, scene.when, scene.tile, nothing, nothing)
+        return Observation(scene.id, scene.when, scene.tile, nothing, nothing, nothing)
     rows, cols = (row[on].min(), row[on].max() + 1), (col[on].min(), col[on].max() + 1)
+    at = (row[on] - rows[0], col[on] - cols[0])
     try:
-        if scene.scl_url not in layouts:
-            layouts[scene.scl_url] = cog.read_layout(http, scene.scl_url)
-        window = cog.read_window(http, scene.scl_url, layouts[scene.scl_url], rows, cols)
+        window = _read(http, scene.scl_url, layouts, rows, cols)
     except NotPublished:
-        return Observation(scene.id, scene.when, scene.tile, nothing, nothing, missing=True)
+        return Observation(scene.id, scene.when, scene.tile, nothing, nothing, None, missing=True)
     seen = np.zeros(len(row), np.uint8)
-    seen[on] = window[row[on] - rows[0], col[on] - cols[0]]
+    seen[on] = window[at]
     snow = on & np.isin(seen, settings.snow_classes)
-    clear = on & np.isin(seen, settings.clear_classes)
-    return Observation(
-        scene.id, scene.when, scene.tile, _count(cells, snow | clear, n_peaks), _count(cells, snow, n_peaks)
-    )
+    valid = snow | (on & np.isin(seen, settings.clear_classes))
+    index = nothing
+    if valid.any():
+        by_index = _by_index(scene, http, layouts, rows, cols)
+        if by_index is None:
+            index = None
+        else:
+            called = np.zeros(len(row), bool)
+            called[on] = by_index[at]
+            index = _count(cells, valid & called, n_peaks)
+    return Observation(scene.id, scene.when, scene.tile, _count(cells, valid, n_peaks), _count(cells, snow, n_peaks), index)
 
 
 def _path(data_dir, area, year):
@@ -90,15 +116,21 @@ def load_winter(data_dir, area, year):
 
     return [
         Observation(s["id"], datetime.strptime(s["time"], TIME).replace(tzinfo=timezone.utc), s["tile"],
-                    counts(s["valid"]), counts(s["snow"]))
+                    counts(s["valid"]), counts(s["snow"]), None if s.get("no_bands") else counts(s["index"]))
         for s in doc["scenes"]
     ]  # fmt: skip
 
 
-def _save(data_dir, area, year, zones, observations):
+def _stored(o):
     def counts(a):
-        return a.tolist() if a.any() else None
+        return a.tolist() if a is not None and a.any() else None
 
+    scene = {"id": o.scene_id, "time": f"{o.when:{TIME}}", "tile": o.tile, "valid": counts(o.valid),
+             "snow": counts(o.snow), "index": counts(o.index)}  # fmt: skip
+    return scene | {"no_bands": True} if o.index is None else scene
+
+
+def _save(data_dir, area, year, zones, observations):
     doc = {
         "notice": config.NOTICE,
         "source": SOURCE,
@@ -106,11 +138,8 @@ def _save(data_dir, area, year, zones, observations):
         "winter": year,
         "slugs": list(zones.slugs),
         "cells": zones.cells.tolist(),
-        "scenes": [
-            {"id": o.scene_id, "time": f"{o.when:{TIME}}", "tile": o.tile, "valid": counts(o.valid), "snow": counts(o.snow)}
-            for o in sorted(observations, key=lambda o: (o.when, o.scene_id))
-        ],
-    }  # fmt: skip
+        "scenes": [_stored(o) for o in sorted(observations, key=lambda o: (o.when, o.scene_id))],
+    }
     write_atomic(_path(data_dir, area, year), json.dumps(doc, separators=(",", ":")) + "\n")
 
 

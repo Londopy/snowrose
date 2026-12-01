@@ -95,14 +95,23 @@ snowcover/<area>/<winter>.json      one file per area and winter; the winter is 
 {"notice": "...", "source": "Contains modified Copernicus Sentinel data, processed by ESA.",
  "area": "baldy", "winter": 2022, "slugs": ["baldy", "harwood"], "cells": [[[0, 12, 40]]],
  "scenes": [{"id": "S2A_11SMT_20230222_0_L2A", "time": "2023-02-22T18:44Z", "tile": "11SMT",
-             "valid": [[[0, 9, 31]]], "snow": [[[0, 9, 30]]]}]}
+             "valid": [[[0, 9, 31]]], "snow": [[[0, 9, 30]]], "index": [[[0, 8, 27]]]}]}
 ```
 
-`cells`, `valid` and `snow` are indexed peak, elevation band, aspect, in the order of `slugs`,
-the model's five bands and N, NE, E, SE, S, SW, W, NW. `cells` is how many steep terrain cells
-the zone has. For each scene, `valid` is how many of them the scene's classification called snow
-or clear ground, and `snow` how many it called snow; the rest were cloud, shadow, missing or
-unclassified. A scene that saw none of the area has `null` for both. Scenes run from 1 November
-to 30 June. These are observations, not model output, but they are a satellite product's own
-classification and it makes mistakes: snow under trees reads as vegetation, and bright cloud and
-snow are sometimes confused.
+`cells`, `valid`, `snow` and `index` are indexed peak, elevation band, aspect, in the order of
+`slugs`, the model's five bands and N, NE, E, SE, S, SW, W, NW. `cells` is how many steep terrain
+cells the zone has. For each scene, `valid` is how many of them the scene's classification called
+snow or clear ground; the rest were cloud, shadow, missing or unclassified. An array of nothing
+but zeros is stored as `null`. Scenes run from 1 November to 30 June.
+
+Snow is counted two ways among the valid cells, because the two disagree where snow is thin or
+patchy:
+
+- `snow`: cells the scene classification calls snow or ice. It is the more generous of the two.
+- `index`: cells where the normalised difference snow index, (green - infrared) / (green +
+  infrared) from bands 3 and 11 at 20 m, is 0.4 or more and green reflectance is 0.1 or more.
+  That is the usual test for a pixel at least about half covered. A scene whose band files were
+  not in the bucket has `"no_bands": true` and no index.
+
+These are observations, not model output, but neither test is ground truth: snow under trees
+reads as vegetation, and bright cloud and snow are sometimes confused.
