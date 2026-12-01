@@ -11,6 +11,7 @@ baldy = "Baldy area"
 base_url = "https://noaa-hrrr-bdp-pds.s3.amazonaws.com"
 timeout_s = 30
 retries = 3
+parallel = 6                 # range requests in flight at once for one file
 max_lead_h = 18              # hourly cycles forecast this far; the fallback when a cycle is missing
 grid = [1059, 1799]          # Ny, Nx of the CONUS grid the stored cell indices belong to
 

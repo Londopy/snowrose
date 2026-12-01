@@ -9,6 +9,7 @@ import time
 import urllib.error
 import urllib.request
 from collections import namedtuple
+from concurrent.futures import ThreadPoolExecutor
 
 import eccodes
 import numpy as np
@@ -131,11 +132,13 @@ def nearest_cells(msg, points):
 def read_points(cycle, fhour, keys, cells, http, cfg):
     """Values of the named fields at the given flat cell indices, in the file's own units."""
     base = url(cfg.hrrr.base_url, cycle, fhour)
-    records = parse_idx(http.get(base + ".idx").decode())
+    records = [find(parse_idx(http.get(base + ".idx").decode()), key, fhour) for key in keys]
+    # the fields are separate range requests, and the wait is all network
+    with ThreadPoolExecutor(max_workers=cfg.hrrr.parallel) as pool:
+        messages = list(pool.map(lambda r: http.get(base, r.start, r.end), records))
     out = {}
-    for key in keys:
-        r = find(records, key, fhour)
-        values, shape = decode(http.get(base, r.start, r.end))
+    for key, msg in zip(keys, messages):
+        values, shape = decode(msg)
         if list(shape) != list(cfg.hrrr.grid):
             raise GridChanged(f"{base}: {key} is on a {shape} grid, expected {tuple(cfg.hrrr.grid)}")
         out[key] = values[cells]
