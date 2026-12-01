@@ -109,15 +109,20 @@ def decode(msg):
     return np.where(values == MISSING, np.nan, values), shape
 
 
-def nearest_cells(msg, points):
-    """Flat index of the grid point nearest each (lat, lon), using the grid of any message."""
+def grid_latlon(msg):
+    """Latitude and longitude (-180 to 180) of every grid point of a message, flat."""
     h = eccodes.codes_new_from_message(msg)
     try:
         lats = eccodes.codes_get_array(h, "latitudes")
         lons = eccodes.codes_get_array(h, "longitudes")
     finally:
         eccodes.codes_release(h)
-    lons = np.where(lons > 180, lons - 360, lons)
+    return lats, np.where(lons > 180, lons - 360, lons)
+
+
+def nearest_cells(msg, points):
+    """Flat index of the grid point nearest each (lat, lon), using the grid of any message."""
+    lats, lons = grid_latlon(msg)
     return np.array(
         [np.argmin((lats - lat) ** 2 + ((lons - lon) * np.cos(np.radians(lat))) ** 2) for lat, lon in points]
     )
