@@ -5,13 +5,14 @@
 This replays the snowpack model over archived HRRR weather and sets its flags beside documented incidents.
 It tests 7 avalanche incidents and 17 ice falls.
 That is far too few to show the model is right, or wrong. Read the incidents one by one; treat the scores as a sketch.
-Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, socal_snow 0.1.0, params b47895a842cc, ingest d1b5e5bf9856.
+Nothing was tuned to produce these results. Model: socal_snowpack 204ff71372ec, socal_snow 0.1.0, params b92c093f9cfb, ingest d1b5e5bf9856.
 
 ## How to read this
 
 - A day is a local day (UTC-8). The model flags a zone on a day when a problem index reaches 0.45, its own elevated line.
 - An ice morning is a zone whose surface reads ice for at least 3 of the hours from 3:00 to 9:00, the hours around dawn.
 - That rule was changed after the first results. It used to count the hours from 6:00 to 12:00, which east, south-east and south slopes could never meet: the model has them frozen all night and soft within an hour or two of sunrise. The change was made for that reason and not to move any incident, but the ice scores here are no longer from a rule fixed in advance.
+- The model itself was changed once after the first results. It used to treat a thawed slope as never refreezing until the air fell below -1 C, and raised the wet index by half in the meantime. That now takes 24 hours of air above freezing, which is the rule in the model's daily version. The change was decided by running both versions on simulated winters and not from these incidents, but the incidents had already been seen.
 - An incident is a hit when any steep terrain on its peak is flagged within 1 day of its date (more if the date is uncertain). An incident with no named peak is matched on every peak of its area, which is easier to hit. Where sources give an aspect or elevation, the report also says whether the flag was there.
 - The storm baseline flags a peak and band when 30 mm of snow water (about 12 inches of snow) falls within 2 days, that day and the next 2. It flags every aspect, so it cannot miss on aspect.
 - A method that flags often hits often, whatever it knows. So each incident's check is repeated, on the same peaks and with the same window, on every date of the ten winters that had snow on those peaks (at least 20 mm of water somewhere on them, the least the model raises a concern on). Expected by chance is the hits that dates picked at random from those would score. Skill is hits minus expected, per incident; flagging at random earns zero, however often it flags.
@@ -27,7 +28,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 - Source: <https://www.nbclosangeles.com/news/avalanche-mount-baldy-devils-punchbowl-snow-rescue/21906/>
 - Source: <https://patch.com/california/glendora/mount-baldy-bowl-avalanche-one-hiker-missing>
 - Source: <https://www.cbsnews.com/losangeles/news/hiker-injured-in-reported-avalanche-on-mt-baldy/>
-- Model: **hit, on the stated aspect and elevation**. On a date picked at random with snow there, the same check is a hit 81% of the time.
+- Model: **hit, on the stated aspect and elevation**. On a date picked at random with snow there, the same check is a hit 77% of the time.
 - Storm baseline: hit, on the stated aspect and elevation. On a date picked at random with snow there, the same check is a hit 25% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
@@ -40,7 +41,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2020-04-24, san_jacinto. Two people on the Snow Creek route on San Jacinto's north face were struck by large loose wet avalanches in the afternoon and airlifted unhurt. They were at about 7,000 ft, below the terrain the model covers; the slides came down the face above them.
 
 - Source: <https://rmru.org/2020-020/>
-- Model: **hit, on the stated aspect**. On a date picked at random with snow there, the same check is a hit 80% of the time.
+- Model: **hit, on the stated aspect**. On a date picked at random with snow there, the same check is a hit 76% of the time.
 - Storm baseline: miss. On a date picked at random with snow there, the same check is a hit 21% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
@@ -55,7 +56,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 - Source: <https://nixle.us/CLF9S>
 - Source: <https://www.cbsnews.com/losangeles/news/6-hikers-including-1-injured-avalanche-rescued-mt-baldy>
 - Source: <https://snowbrains.com/hikers-caught-avalanche-mount-baldy-california/>
-- Model: **hit, on the stated aspect and elevation**. On a date picked at random with snow there, the same check is a hit 81% of the time.
+- Model: **hit, on the stated aspect and elevation**. On a date picked at random with snow there, the same check is a hit 77% of the time.
 - Storm baseline: hit, on the stated aspect and elevation. On a date picked at random with snow there, the same check is a hit 25% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
@@ -69,7 +70,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 
 - Source: <https://ca.news.yahoo.com/photo-shows-rare-avalanche-southern-144150201.html>
 - Source: <https://abc7.com/post/avalanche-san-jacinto-mountains-video-captured/12904319/>
-- Model: **hit, on the stated aspect**. On a date picked at random with snow there, the same check is a hit 80% of the time.
+- Model: **hit, on the stated aspect**. On a date picked at random with snow there, the same check is a hit 76% of the time.
 - Storm baseline: hit, on the stated aspect. On a date picked at random with snow there, the same check is a hit 21% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
@@ -83,7 +84,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 
 - Source: <https://www.nbclosangeles.com/news/local/avalanches-reported-on-mount-baldy-after-cold-storm-drops-several-feet-of-snow/3105443/>
 - Source: <https://laist.com/news/climate-environment/mount-baldy-road-remains-closed-due-to-avalanches>
-- Model: **hit (area level)**. On a date picked at random with snow there, the same check is a hit 88% of the time.
+- Model: **hit (area level)**. On a date picked at random with snow there, the same check is a hit 86% of the time.
 - Storm baseline: hit (area level). On a date picked at random with snow there, the same check is a hit 27% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
@@ -96,12 +97,12 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2023-03-02, baldy. At about 5:30 a.m. the next day another avalanche covered the Bowling Alley section of Mt. Baldy Road. Also below the lowest elevation the model covers, and checked against the whole area.
 
 - Source: <https://laist.com/news/climate-environment/mount-baldy-road-remains-closed-due-to-avalanches>
-- Model: **hit (area level)**. On a date picked at random with snow there, the same check is a hit 88% of the time.
+- Model: **hit (area level)**. On a date picked at random with snow there, the same check is a hit 86% of the time.
 - Storm baseline: hit (area level). On a date picked at random with snow there, the same check is a hit 27% of the time.
 
 | day | -2 | -1 | the day | +1 | +2 |
 |---|---|---|---|---|---|
-| model, highest index | 1.20 | 1.20 | 1.20 | 1.03 | 0.96 |
+| model, highest index | 1.20 | 1.20 | 1.20 | 1.03 | 0.84 |
 | baseline flag | yes | yes | yes | yes | yes |
 
 ### 2024-02-06-baldy-area-avalanche-reports
@@ -109,7 +110,7 @@ Nothing was tuned to produce these results. Model: socal_snowpack ca8c967f539a, 
 2024-02-06, give or take 2 days, baldy. During a record-setting storm the sheriff's office received about a dozen reports of avalanches in the Mt. Baldy area between Monday 5 and Thursday 8 February. None is dated or placed singly.
 
 - Source: <https://laist.com/news/missing-hiker-mt-baldy-record-setting-storm>
-- Model: **hit (area level)**. On a date picked at random with snow there, the same check is a hit 93% of the time.
+- Model: **hit (area level)**. On a date picked at random with snow there, the same check is a hit 92% of the time.
 - Storm baseline: hit (area level). On a date picked at random with snow there, the same check is a hit 37% of the time.
 
 | day | -3 | -2 | -1 | the day | +1 | +2 | +3 |
@@ -320,25 +321,25 @@ Flagged peak-days per winter, driest first. Snowfall is the mean over areas at 8
 
 | winter | snowfall | peak-days | model, any avalanche concern | storm baseline | model, ice mornings |
 |---|---|---|---|---|---|
-| 2017-18 | 143 | 6120 | 1067 | 223 | 1653 |
-| 2020-21 | 255 | 6120 | 1963 | 578 | 2949 |
-| 2024-25 | 282 | 6120 | 1451 | 375 | 1705 |
-| 2021-22 | 427 | 6120 | 2745 | 549 | 3073 |
-| 2025-26 | 450 | 6120 | 3315 | 719 | 3321 |
-| 2023-24 | 524 | 6154 | 2635 | 692 | 2926 |
-| 2016-17 | 586 | 6120 | 3695 | 867 | 2980 |
-| 2019-20 | 587 | 6154 | 3637 | 1057 | 3488 |
-| 2018-19 | 607 | 6120 | 3452 | 1052 | 3127 |
-| 2022-23 | 1018 | 6120 | 3450 | 1547 | 3628 |
+| 2017-18 | 143 | 6120 | 974 | 223 | 1653 |
+| 2020-21 | 255 | 6120 | 1794 | 578 | 2949 |
+| 2024-25 | 282 | 6120 | 1372 | 375 | 1705 |
+| 2021-22 | 427 | 6120 | 2489 | 549 | 3073 |
+| 2025-26 | 450 | 6120 | 3111 | 719 | 3321 |
+| 2023-24 | 524 | 6154 | 2411 | 692 | 2926 |
+| 2016-17 | 586 | 6120 | 3463 | 867 | 2980 |
+| 2019-20 | 587 | 6154 | 3386 | 1057 | 3488 |
+| 2018-19 | 607 | 6120 | 3222 | 1052 | 3127 |
+| 2022-23 | 1018 | 6120 | 3178 | 1547 | 3628 |
 
 ## Skill against the baseline
 
 | concern | incidents | model hits | model, expected by chance | model skill | baseline hits | baseline, expected by chance | baseline skill | verdict |
 |---|---|---|---|---|---|---|---|---|
-| any | 7 | 7 | 5.9 | +0.16 | 6 | 1.8 | +0.59 | behind the baseline, on only 7 incidents, too few to rely on |
+| any | 7 | 7 | 5.7 | +0.19 | 6 | 1.8 | +0.59 | behind the baseline, on only 7 incidents, too few to rely on |
 | storm | 0 | 0 | no data | no data | - | - | - | no events of this type |
 | wind | 1 | 0 | 0.2 | -0.22 | - | - | - | no baseline to compare, on only 1 incident, too few to rely on |
-| wet | 1 | 1 | 0.8 | +0.23 | - | - | - | no baseline to compare, on only 1 incident, too few to rely on |
+| wet | 1 | 1 | 0.7 | +0.27 | - | - | - | no baseline to compare, on only 1 incident, too few to rely on |
 | persistent | 0 | 0 | no data | no data | - | - | - | no events of this type |
 | ice | 17 | 14 | 14.4 | -0.02 | - | - | - | no baseline to compare |
 
@@ -346,10 +347,10 @@ The same with every winter date counted, snow or not, which is kinder to both me
 
 | concern | incidents | model hits | model, expected by chance | model skill | baseline hits | baseline, expected by chance | baseline skill | verdict |
 |---|---|---|---|---|---|---|---|---|
-| any | 7 | 7 | 4.6 | +0.35 | 6 | 1.4 | +0.65 | behind the baseline, on only 7 incidents, too few to rely on |
+| any | 7 | 7 | 4.4 | +0.37 | 6 | 1.4 | +0.65 | behind the baseline, on only 7 incidents, too few to rely on |
 | storm | 0 | 0 | no data | no data | - | - | - | no events of this type |
 | wind | 1 | 0 | 0.2 | -0.17 | - | - | - | no baseline to compare, on only 1 incident, too few to rely on |
-| wet | 1 | 1 | 0.6 | +0.44 | - | - | - | no baseline to compare, on only 1 incident, too few to rely on |
+| wet | 1 | 1 | 0.5 | +0.47 | - | - | - | no baseline to compare, on only 1 incident, too few to rely on |
 | persistent | 0 | 0 | no data | no data | - | - | - | no events of this type |
 | ice | 17 | 14 | 11.3 | +0.16 | - | - | - | no baseline to compare |
 

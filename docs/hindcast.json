@@ -1,9 +1,9 @@
 {
  "notice": "Experimental model run. Not validated against field observations. Not an avalanche forecast.",
  "model": {
-  "socal_snowpack": "ca8c967f539a",
+  "socal_snowpack": "204ff71372ec",
   "socal_snow": "0.1.0",
-  "params": "b47895a842cc",
+  "params": "b92c093f9cfb",
   "ingest": "d1b5e5bf9856"
  },
  "rules": {
@@ -47,9 +47,9 @@
    "flagged_peak_days": {
     "storm": 204,
     "wind": 125,
-    "wet": 744,
+    "wet": 702,
     "persistent": 0,
-    "any": 781,
+    "any": 740,
     "ice": 655
    },
    "baseline_peak_days": 168
@@ -74,9 +74,9 @@
    "flagged_peak_days": {
     "storm": 81,
     "wind": 32,
-    "wet": 326,
+    "wet": 311,
     "persistent": 0,
-    "any": 333,
+    "any": 318,
     "ice": 245
    },
    "baseline_peak_days": 73
@@ -101,9 +101,9 @@
    "flagged_peak_days": {
     "storm": 20,
     "wind": 7,
-    "wet": 78,
+    "wet": 74,
     "persistent": 0,
-    "any": 83,
+    "any": 79,
     "ice": 52
    },
    "baseline_peak_days": 19
@@ -128,9 +128,9 @@
    "flagged_peak_days": {
     "storm": 209,
     "wind": 73,
-    "wet": 737,
+    "wet": 690,
     "persistent": 0,
-    "any": 782,
+    "any": 735,
     "ice": 632
    },
    "baseline_peak_days": 171
@@ -155,9 +155,9 @@
    "flagged_peak_days": {
     "storm": 414,
     "wind": 331,
-    "wet": 1143,
+    "wet": 1049,
     "persistent": 0,
-    "any": 1277,
+    "any": 1190,
     "ice": 1023
    },
    "baseline_peak_days": 332
@@ -182,9 +182,9 @@
    "flagged_peak_days": {
     "storm": 24,
     "wind": 17,
-    "wet": 80,
+    "wet": 67,
     "persistent": 0,
-    "any": 89,
+    "any": 77,
     "ice": 76
    },
    "baseline_peak_days": 18
@@ -209,9 +209,9 @@
    "flagged_peak_days": {
     "storm": 106,
     "wind": 83,
-    "wet": 314,
+    "wet": 286,
     "persistent": 0,
-    "any": 350,
+    "any": 324,
     "ice": 297
    },
    "baseline_peak_days": 86
@@ -236,9 +236,9 @@
    "flagged_peak_days": {
     "storm": 61,
     "wind": 16,
-    "wet": 217,
+    "wet": 192,
     "persistent": 0,
-    "any": 235,
+    "any": 210,
     "ice": 363
    },
    "baseline_peak_days": 48
@@ -263,9 +263,9 @@
    "flagged_peak_days": {
     "storm": 24,
     "wind": 0,
-    "wet": 69,
+    "wet": 67,
     "persistent": 0,
-    "any": 70,
+    "any": 68,
     "ice": 111
    },
    "baseline_peak_days": 16
@@ -317,9 +317,9 @@
    "flagged_peak_days": {
     "storm": 47,
     "wind": 6,
-    "wet": 170,
+    "wet": 158,
     "persistent": 0,
-    "any": 184,
+    "any": 172,
     "ice": 306
    },
    "baseline_peak_days": 51
@@ -344,9 +344,9 @@
    "flagged_peak_days": {
     "storm": 105,
     "wind": 64,
-    "wet": 443,
+    "wet": 397,
     "persistent": 0,
-    "any": 478,
+    "any": 432,
     "ice": 646
    },
    "baseline_peak_days": 81
@@ -398,9 +398,9 @@
    "flagged_peak_days": {
     "storm": 26,
     "wind": 17,
-    "wet": 91,
+    "wet": 84,
     "persistent": 0,
-    "any": 96,
+    "any": 88,
     "ice": 177
    },
    "baseline_peak_days": 24
@@ -425,9 +425,9 @@
    "flagged_peak_days": {
     "storm": 283,
     "wind": 183,
-    "wet": 704,
+    "wet": 647,
     "persistent": 0,
-    "any": 773,
+    "any": 719,
     "ice": 695
    },
    "baseline_peak_days": 226
@@ -452,9 +452,9 @@
    "flagged_peak_days": {
     "storm": 106,
     "wind": 40,
-    "wet": 299,
+    "wet": 276,
     "persistent": 0,
-    "any": 324,
+    "any": 301,
     "ice": 275
    },
    "baseline_peak_days": 79
@@ -479,9 +479,9 @@
    "flagged_peak_days": {
     "storm": 25,
     "wind": 8,
-    "wet": 81,
+    "wet": 74,
     "persistent": 0,
-    "any": 87,
+    "any": 80,
     "ice": 76
    },
    "baseline_peak_days": 24
@@ -506,9 +506,9 @@
    "flagged_peak_days": {
     "storm": 262,
     "wind": 118,
-    "wet": 761,
+    "wet": 708,
     "persistent": 0,
-    "any": 815,
+    "any": 763,
     "ice": 751
    },
    "baseline_peak_days": 228
@@ -533,9 +533,9 @@
    "flagged_peak_days": {
     "storm": 470,
     "wind": 451,
-    "wet": 904,
+    "wet": 831,
     "persistent": 0,
-    "any": 1063,
+    "any": 990,
     "ice": 978
    },
    "baseline_peak_days": 392
@@ -560,9 +560,9 @@
    "flagged_peak_days": {
     "storm": 27,
     "wind": 30,
-    "wet": 61,
+    "wet": 59,
     "persistent": 0,
-    "any": 76,
+    "any": 74,
     "ice": 83
    },
    "baseline_peak_days": 11
@@ -587,9 +587,9 @@
    "flagged_peak_days": {
     "storm": 118,
     "wind": 118,
-    "wet": 268,
+    "wet": 249,
     "persistent": 0,
-    "any": 314,
+    "any": 295,
     "ice": 269
    },
    "baseline_peak_days": 92
@@ -614,9 +614,9 @@
    "flagged_peak_days": {
     "storm": 288,
     "wind": 124,
-    "wet": 780,
+    "wet": 729,
     "persistent": 0,
-    "any": 845,
+    "any": 796,
     "ice": 725
    },
    "baseline_peak_days": 234
@@ -641,9 +641,9 @@
    "flagged_peak_days": {
     "storm": 137,
     "wind": 35,
-    "wet": 366,
+    "wet": 345,
     "persistent": 0,
-    "any": 398,
+    "any": 377,
     "ice": 291
    },
    "baseline_peak_days": 109
@@ -668,9 +668,9 @@
    "flagged_peak_days": {
     "storm": 28,
     "wind": 7,
-    "wet": 88,
+    "wet": 85,
     "persistent": 0,
-    "any": 95,
+    "any": 92,
     "ice": 99
    },
    "baseline_peak_days": 23
@@ -695,9 +695,9 @@
    "flagged_peak_days": {
     "storm": 346,
     "wind": 103,
-    "wet": 911,
+    "wet": 866,
     "persistent": 0,
-    "any": 989,
+    "any": 944,
     "ice": 788
    },
    "baseline_peak_days": 308
@@ -722,9 +722,9 @@
    "flagged_peak_days": {
     "storm": 359,
     "wind": 223,
-    "wet": 849,
+    "wet": 753,
     "persistent": 0,
-    "any": 965,
+    "any": 868,
     "ice": 1168
    },
    "baseline_peak_days": 277
@@ -749,9 +749,9 @@
    "flagged_peak_days": {
     "storm": 18,
     "wind": 10,
-    "wet": 46,
+    "wet": 38,
     "persistent": 0,
-    "any": 52,
+    "any": 44,
     "ice": 100
    },
    "baseline_peak_days": 15
@@ -776,9 +776,9 @@
    "flagged_peak_days": {
     "storm": 95,
     "wind": 52,
-    "wet": 264,
+    "wet": 236,
     "persistent": 0,
-    "any": 293,
+    "any": 265,
     "ice": 317
    },
    "baseline_peak_days": 91
@@ -803,9 +803,9 @@
    "flagged_peak_days": {
     "storm": 123,
     "wind": 61,
-    "wet": 399,
+    "wet": 367,
     "persistent": 0,
-    "any": 448,
+    "any": 416,
     "ice": 627
    },
    "baseline_peak_days": 120
@@ -830,9 +830,9 @@
    "flagged_peak_days": {
     "storm": 51,
     "wind": 19,
-    "wet": 155,
+    "wet": 139,
     "persistent": 0,
-    "any": 172,
+    "any": 156,
     "ice": 215
    },
    "baseline_peak_days": 54
@@ -857,9 +857,9 @@
    "flagged_peak_days": {
     "storm": 17,
     "wind": 5,
-    "wet": 43,
+    "wet": 40,
     "persistent": 0,
-    "any": 49,
+    "any": 46,
     "ice": 44
    },
    "baseline_peak_days": 15
@@ -884,9 +884,9 @@
    "flagged_peak_days": {
     "storm": 123,
     "wind": 35,
-    "wet": 323,
+    "wet": 297,
     "persistent": 0,
-    "any": 382,
+    "any": 356,
     "ice": 510
    },
    "baseline_peak_days": 112
@@ -911,9 +911,9 @@
    "flagged_peak_days": {
     "storm": 209,
     "wind": 135,
-    "wet": 602,
+    "wet": 527,
     "persistent": 0,
-    "any": 699,
+    "any": 624,
     "ice": 1147
    },
    "baseline_peak_days": 214
@@ -938,9 +938,9 @@
    "flagged_peak_days": {
     "storm": 11,
     "wind": 11,
-    "wet": 28,
+    "wet": 26,
     "persistent": 0,
-    "any": 33,
+    "any": 31,
     "ice": 90
    },
    "baseline_peak_days": 6
@@ -965,9 +965,9 @@
    "flagged_peak_days": {
     "storm": 56,
     "wind": 37,
-    "wet": 155,
+    "wet": 140,
     "persistent": 0,
-    "any": 180,
+    "any": 165,
     "ice": 316
    },
    "baseline_peak_days": 57
@@ -992,9 +992,9 @@
    "flagged_peak_days": {
     "storm": 153,
     "wind": 102,
-    "wet": 608,
+    "wet": 560,
     "persistent": 0,
-    "any": 629,
+    "any": 584,
     "ice": 643
    },
    "baseline_peak_days": 123
@@ -1019,9 +1019,9 @@
    "flagged_peak_days": {
     "storm": 62,
     "wind": 35,
-    "wet": 253,
+    "wet": 228,
     "persistent": 0,
-    "any": 261,
+    "any": 238,
     "ice": 267
    },
    "baseline_peak_days": 57
@@ -1046,9 +1046,9 @@
    "flagged_peak_days": {
     "storm": 17,
     "wind": 7,
-    "wet": 67,
+    "wet": 62,
     "persistent": 0,
-    "any": 71,
+    "any": 66,
     "ice": 76
    },
    "baseline_peak_days": 13
@@ -1073,9 +1073,9 @@
    "flagged_peak_days": {
     "storm": 153,
     "wind": 81,
-    "wet": 625,
+    "wet": 577,
     "persistent": 0,
-    "any": 649,
+    "any": 601,
     "ice": 680
    },
    "baseline_peak_days": 143
@@ -1100,9 +1100,9 @@
    "flagged_peak_days": {
     "storm": 250,
     "wind": 177,
-    "wet": 772,
+    "wet": 667,
     "persistent": 0,
-    "any": 867,
+    "any": 763,
     "ice": 1047
    },
    "baseline_peak_days": 155
@@ -1127,9 +1127,9 @@
    "flagged_peak_days": {
     "storm": 14,
     "wind": 13,
-    "wet": 36,
+    "wet": 32,
     "persistent": 0,
-    "any": 44,
+    "any": 40,
     "ice": 78
    },
    "baseline_peak_days": 9
@@ -1154,9 +1154,9 @@
    "flagged_peak_days": {
     "storm": 59,
     "wind": 52,
-    "wet": 202,
+    "wet": 175,
     "persistent": 0,
-    "any": 224,
+    "any": 197,
     "ice": 282
    },
    "baseline_peak_days": 49
@@ -1181,9 +1181,9 @@
    "flagged_peak_days": {
     "storm": 364,
     "wind": 283,
-    "wet": 647,
+    "wet": 595,
     "persistent": 0,
-    "any": 719,
+    "any": 665,
     "ice": 753
    },
    "baseline_peak_days": 339
@@ -1208,9 +1208,9 @@
    "flagged_peak_days": {
     "storm": 153,
     "wind": 90,
-    "wet": 287,
+    "wet": 253,
     "persistent": 0,
-    "any": 314,
+    "any": 280,
     "ice": 318
    },
    "baseline_peak_days": 140
@@ -1235,9 +1235,9 @@
    "flagged_peak_days": {
     "storm": 42,
     "wind": 19,
-    "wet": 90,
+    "wet": 82,
     "persistent": 0,
-    "any": 95,
+    "any": 87,
     "ice": 104
    },
    "baseline_peak_days": 38
@@ -1262,9 +1262,9 @@
    "flagged_peak_days": {
     "storm": 375,
     "wind": 218,
-    "wet": 782,
+    "wet": 693,
     "persistent": 0,
-    "any": 857,
+    "any": 767,
     "ice": 863
    },
    "baseline_peak_days": 354
@@ -1289,9 +1289,9 @@
    "flagged_peak_days": {
     "storm": 624,
     "wind": 570,
-    "wet": 872,
+    "wet": 804,
     "persistent": 0,
-    "any": 1090,
+    "any": 1023,
     "ice": 1136
    },
    "baseline_peak_days": 516
@@ -1316,9 +1316,9 @@
    "flagged_peak_days": {
     "storm": 35,
     "wind": 41,
-    "wet": 70,
+    "wet": 65,
     "persistent": 0,
-    "any": 89,
+    "any": 84,
     "ice": 112
    },
    "baseline_peak_days": 30
@@ -1343,9 +1343,9 @@
    "flagged_peak_days": {
     "storm": 143,
     "wind": 154,
-    "wet": 234,
+    "wet": 220,
     "persistent": 8,
-    "any": 286,
+    "any": 272,
     "ice": 342
    },
    "baseline_peak_days": 130
@@ -1370,9 +1370,9 @@
    "flagged_peak_days": {
     "storm": 237,
     "wind": 109,
-    "wet": 572,
+    "wet": 525,
     "persistent": 0,
-    "any": 628,
+    "any": 582,
     "ice": 590
    },
    "baseline_peak_days": 148
@@ -1397,9 +1397,9 @@
    "flagged_peak_days": {
     "storm": 103,
     "wind": 33,
-    "wet": 267,
+    "wet": 242,
     "persistent": 0,
-    "any": 288,
+    "any": 263,
     "ice": 247
    },
    "baseline_peak_days": 77
@@ -1424,9 +1424,9 @@
    "flagged_peak_days": {
     "storm": 19,
     "wind": 9,
-    "wet": 63,
+    "wet": 57,
     "persistent": 0,
-    "any": 66,
+    "any": 60,
     "ice": 64
    },
    "baseline_peak_days": 17
@@ -1451,9 +1451,9 @@
    "flagged_peak_days": {
     "storm": 236,
     "wind": 90,
-    "wet": 654,
+    "wet": 587,
     "persistent": 0,
-    "any": 710,
+    "any": 644,
     "ice": 628
    },
    "baseline_peak_days": 181
@@ -1478,9 +1478,9 @@
    "flagged_peak_days": {
     "storm": 276,
     "wind": 149,
-    "wet": 663,
+    "wet": 605,
     "persistent": 0,
-    "any": 744,
+    "any": 688,
     "ice": 1088
    },
    "baseline_peak_days": 211
@@ -1505,9 +1505,9 @@
    "flagged_peak_days": {
     "storm": 17,
     "wind": 12,
-    "wet": 39,
+    "wet": 32,
     "persistent": 0,
-    "any": 46,
+    "any": 39,
     "ice": 61
    },
    "baseline_peak_days": 9
@@ -1532,9 +1532,9 @@
    "flagged_peak_days": {
     "storm": 55,
     "wind": 37,
-    "wet": 134,
+    "wet": 116,
     "persistent": 0,
-    "any": 153,
+    "any": 135,
     "ice": 248
    },
    "baseline_peak_days": 49
@@ -1559,9 +1559,9 @@
    "flagged_peak_days": {
     "storm": 83,
     "wind": 69,
-    "wet": 255,
+    "wet": 242,
     "persistent": 0,
-    "any": 284,
+    "any": 271,
     "ice": 449
    },
    "baseline_peak_days": 77
@@ -1586,9 +1586,9 @@
    "flagged_peak_days": {
     "storm": 40,
     "wind": 23,
-    "wet": 117,
+    "wet": 113,
     "persistent": 0,
-    "any": 133,
+    "any": 129,
     "ice": 141
    },
    "baseline_peak_days": 33
@@ -1613,9 +1613,9 @@
    "flagged_peak_days": {
     "storm": 10,
     "wind": 6,
-    "wet": 26,
+    "wet": 25,
     "persistent": 0,
-    "any": 31,
+    "any": 30,
     "ice": 44
    },
    "baseline_peak_days": 11
@@ -1640,9 +1640,9 @@
    "flagged_peak_days": {
     "storm": 93,
     "wind": 54,
-    "wet": 276,
+    "wet": 259,
     "persistent": 0,
-    "any": 313,
+    "any": 296,
     "ice": 367
    },
    "baseline_peak_days": 70
@@ -1667,9 +1667,9 @@
    "flagged_peak_days": {
     "storm": 187,
     "wind": 121,
-    "wet": 469,
+    "wet": 433,
     "persistent": 0,
-    "any": 562,
+    "any": 526,
     "ice": 554
    },
    "baseline_peak_days": 143
@@ -1696,7 +1696,7 @@
     "wind": 10,
     "wet": 27,
     "persistent": 0,
-    "any": 32,
+    "any": 31,
     "ice": 53
    },
    "baseline_peak_days": 8
@@ -1721,9 +1721,9 @@
    "flagged_peak_days": {
     "storm": 30,
     "wind": 30,
-    "wet": 86,
+    "wet": 79,
     "persistent": 0,
-    "any": 96,
+    "any": 89,
     "ice": 97
    },
    "baseline_peak_days": 33
@@ -1748,9 +1748,9 @@
    "flagged_peak_days": {
     "storm": 225,
     "wind": 136,
-    "wet": 765,
+    "wet": 718,
     "persistent": 0,
-    "any": 824,
+    "any": 779,
     "ice": 709
    },
    "baseline_peak_days": 194
@@ -1775,9 +1775,9 @@
    "flagged_peak_days": {
     "storm": 86,
     "wind": 32,
-    "wet": 314,
+    "wet": 296,
     "persistent": 0,
-    "any": 339,
+    "any": 321,
     "ice": 264
    },
    "baseline_peak_days": 78
@@ -1802,9 +1802,9 @@
    "flagged_peak_days": {
     "storm": 15,
     "wind": 5,
-    "wet": 60,
+    "wet": 58,
     "persistent": 0,
-    "any": 63,
+    "any": 62,
     "ice": 68
    },
    "baseline_peak_days": 13
@@ -1829,9 +1829,9 @@
    "flagged_peak_days": {
     "storm": 194,
     "wind": 74,
-    "wet": 697,
+    "wet": 670,
     "persistent": 0,
-    "any": 739,
+    "any": 711,
     "ice": 645
    },
    "baseline_peak_days": 180
@@ -1856,9 +1856,9 @@
    "flagged_peak_days": {
     "storm": 284,
     "wind": 265,
-    "wet": 990,
+    "wet": 898,
     "persistent": 0,
-    "any": 1100,
+    "any": 1008,
     "ice": 1271
    },
    "baseline_peak_days": 194
@@ -1883,9 +1883,9 @@
    "flagged_peak_days": {
     "storm": 12,
     "wind": 13,
-    "wet": 30,
+    "wet": 27,
     "persistent": 0,
-    "any": 36,
+    "any": 33,
     "ice": 76
    },
    "baseline_peak_days": 10
@@ -1910,9 +1910,9 @@
    "flagged_peak_days": {
     "storm": 59,
     "wind": 57,
-    "wet": 194,
+    "wet": 177,
     "persistent": 0,
-    "any": 214,
+    "any": 197,
     "ice": 288
    },
    "baseline_peak_days": 50
@@ -2014,7 +2014,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
-    "chance": 0.8059810357403355,
+    "chance": 0.7687819110138585,
     "values": [
      1.2,
      1.2,
@@ -2060,7 +2060,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
-    "chance": 0.7961089494163424,
+    "chance": 0.7571984435797665,
     "values": [
      0.6,
      0.6,
@@ -2113,7 +2113,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
-    "chance": 0.8059810357403355,
+    "chance": 0.7687819110138585,
     "values": [
      0.79,
      0.7,
@@ -2160,7 +2160,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": true,
-    "chance": 0.7961089494163424,
+    "chance": 0.7571984435797665,
     "values": [
      1.2,
      1.2,
@@ -2205,7 +2205,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
-    "chance": 0.8765432098765432,
+    "chance": 0.8569353667392883,
     "values": [
      1.2,
      1.2,
@@ -2249,13 +2249,13 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
-    "chance": 0.8765432098765432,
+    "chance": 0.8569353667392883,
     "values": [
      1.2,
      1.2,
      1.2,
      1.03,
-     0.96
+     0.84
     ]
    },
    "baseline": {
@@ -2293,7 +2293,7 @@
     "why": null,
     "peak_hit": true,
     "zone_hit": null,
-    "chance": 0.9306062819576333,
+    "chance": 0.9211102994886778,
     "values": [
      1.1,
      1.2,
@@ -2956,10 +2956,10 @@
    "model": {
     "events": 7,
     "hits": 7,
-    "expected": 5.887872672024075,
-    "expected_any_date": 4.579949900845423,
-    "skill": 0.15887533256798925,
-    "skill_any_date": 0.3457214427363681
+    "expected": 5.686941742154504,
+    "expected_any_date": 4.424313294960061,
+    "skill": 0.18757975112078512,
+    "skill_any_date": 0.3679552435771341
    },
    "baseline": {
     "events": 7,
@@ -2996,10 +2996,10 @@
    "model": {
     "events": 1,
     "hits": 1,
-    "expected": 0.7673151750972763,
-    "expected_any_date": 0.5634118967452301,
-    "skill": 0.23268482490272369,
-    "skill_any_date": 0.43658810325476993
+    "expected": 0.7276264591439688,
+    "expected_any_date": 0.5342312008978676,
+    "skill": 0.27237354085603116,
+    "skill_any_date": 0.4657687991021324
    },
    "baseline": null
   },
