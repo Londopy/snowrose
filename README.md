@@ -59,7 +59,8 @@ incidents, one by one. So far the model flags too often for its hits to mean muc
 - Its ice mornings covered 14 of 17 falls on ice, which is what chance gives (about 14): ice
   somewhere on a peak is the normal state between storms, so the flag says little.
 
-The counts are too small to settle anything, and nothing was tuned to them.
+The counts are too small to settle anything. No setting was fitted to these incidents, though
+the ice rule and one model rule were changed after the first results; the report says how.
 
 To rebuild the report, check out the `hindcast` branch into a folder and run
 `socal-snow report --data <that folder> --out docs`. It takes about ten minutes.
