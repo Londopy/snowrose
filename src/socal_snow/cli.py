@@ -3,6 +3,7 @@
 import argparse
 import os
 import sys
+from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 
 from . import config, hrrr, points, run, zones
@@ -10,6 +11,16 @@ from . import config, hrrr, points, run, zones
 # the zone and cell tables ship inside the package so an installed copy has them
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 CELLS = os.path.join(DATA, "hrrr_cells.json")
+
+
+Tables = namedtuple("Tables", "zones cells ground_m grid_north")
+
+
+def load_tables(area, cfg):
+    """An area's packaged zone table and its peaks' HRRR cells, ground heights and grid-north angles."""
+    config.area_peaks(cfg, area)
+    z = zones.load_zones(zones_path(area))
+    return Tables(z, *points.load_cells(CELLS, area, z.slugs))
 
 
 def zones_path(area):
@@ -39,21 +50,19 @@ def cmd_cells(args, cfg):
 
 
 def cmd_run(args, cfg):
-    config.area_peaks(cfg, args.area)
-    z = zones.load_zones(zones_path(args.area))
-    cells, ground, grid_north = points.load_cells(CELLS, args.area, z.slugs)
+    tables = load_tables(args.area, cfg)
     http = hrrr.Http(cfg.hrrr.timeout_s, cfg.hrrr.retries)
 
     def fetch_row(valid):
-        return points.fetch_row(valid, cells, grid_north, http, cfg)
+        return points.fetch_row(valid, tables.cells, tables.grid_north, http, cfg)
 
     status = run.run_area(
         args.area,
         args.data,
         datetime.now(timezone.utc),
         cfg,
-        z,
-        ground,
+        tables.zones,
+        tables.ground_m,
         fetch_row,
         config.model_stamp(),
         args.max_hours or cfg.run.max_hours,

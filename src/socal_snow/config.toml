@@ -6,6 +6,12 @@ start = "2026-11-01T00:00Z"
 
 [areas]
 baldy = "Baldy area"
+cucamonga = "Cucamonga / Icehouse"
+wrightwood = "Wrightwood / Blue Ridge"
+crest = "Angeles Crest"
+gorgonio = "San Gorgonio Wilderness"
+bigbear = "Big Bear"
+jacinto = "San Jacinto"
 
 [hrrr]
 base_url = "https://noaa-hrrr-bdp-pds.s3.amazonaws.com"

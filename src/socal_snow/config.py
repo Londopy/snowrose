@@ -22,6 +22,11 @@ def season_start(cfg):
     return parse_time(cfg.season.start)
 
 
+def area_names(cfg):
+    """The configured areas' short names, in config order."""
+    return list(dataclasses.asdict(cfg.areas))
+
+
 def area_peaks(cfg, area):
     """The peak tuples of one configured area."""
     names = dataclasses.asdict(cfg.areas)
