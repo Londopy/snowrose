@@ -8,15 +8,39 @@ import numpy as np
 
 NDSI_TENTHS = 4  # snow at an index of 0.4 or more
 GREEN_MIN = 1000  # and a green reflectance of 0.1 or more
-# from this processing baseline on, ESA adds 1000 to every reflectance value
+# From this processing baseline on, ESA adds 1000 to every band value. The catalogue's copies
+# have it taken off again wherever the catalogue says so, and sometimes where it does not.
 OFFSET_FROM, OFFSET = "04.00", -1000
+CLOUD = (0, 1, 8, 9, 10)  # classes that hide the ground: nothing, saturated, cloud
+# The darkest hundredth of 223 scenes' ground: under 700 on every scene without the offset that
+# was mostly clear, bar one at 896, and 986 or more on every scene with it.
+FLOOR_PLAIN, FLOOR_OFFSET = 850, 950
+FLOOR_PIXELS, FLOOR_CLEAR = 1000, 0.25
 
 
-def offset_for(properties):
-    """What to add to a scene's band values before dividing by 10000."""
-    if properties.get("earthsearch:boa_offset_applied"):
+def catalogue_offset(properties):
+    """0 where the catalogue can be believed that band values are plain reflectance times 10000,
+    None where only the pixels can say."""
+    old = properties["s2:processing_baseline"] < OFFSET_FROM
+    return 0 if old or properties.get("earthsearch:boa_offset_applied") else None
+
+
+def offset_from(green, swir, classes):
+    """What to add to band values before they are reflectance times 10000, told from the darkest
+    ground in view. Shadow and snow are near zero in one band or the other, so the darkest
+    hundredth sits near 0 on plain values and near 1000 on values that carry the offset. Dark
+    ground settles it however little shows; a floor near 1000 only counts on a mostly clear
+    window, because cloud gaps are bright. None when it cannot be told."""
+    live = (green > 0) & (swir > 0)
+    ground = live & ~np.isin(classes, CLOUD)
+    if ground.sum() < FLOOR_PIXELS:
+        return None
+    floor = np.percentile(np.minimum(green, swir)[ground], 1)
+    if floor < FLOOR_PLAIN:
         return 0
-    return OFFSET if properties["s2:processing_baseline"] >= OFFSET_FROM else 0
+    if floor >= FLOOR_OFFSET and ground.sum() >= FLOOR_CLEAR * live.sum():
+        return OFFSET
+    return None
 
 
 def snow_by_ndsi(green, swir, offset):

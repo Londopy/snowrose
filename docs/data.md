@@ -92,26 +92,42 @@ snowcover/<area>/<winter>.json      one file per area and winter; the winter is 
 ```
 
 ```json
-{"notice": "...", "source": "Contains modified Copernicus Sentinel data, processed by ESA.",
- "area": "baldy", "winter": 2022, "slugs": ["baldy", "harwood"], "cells": [[[0, 12, 40]]],
+{"notice": "...", "source": "Contains modified Copernicus Sentinel data 2022-2023, processed by ESA.",
+ "area": "baldy", "winter": 2022, "slugs": ["baldy"], "cells": [[[0, 12, 40]]],
  "scenes": [{"id": "S2A_11SMT_20230222_0_L2A", "time": "2023-02-22T18:44Z", "tile": "11SMT",
-             "valid": [[[0, 9, 31]]], "snow": [[[0, 9, 30]]], "index": [[[0, 8, 27]]]}]}
+             "valid": [[[0, 9, 31]]], "snow": [[[0, 9, 30]]], "index": [[[0, 8, 27]]], "offset": 0}]}
 ```
 
 `cells`, `valid`, `snow` and `index` are indexed peak, elevation band, aspect, in the order of
-`slugs`, the model's five bands and N, NE, E, SE, S, SW, W, NW. `cells` is how many steep terrain
-cells the zone has. For each scene, `valid` is how many of them the scene's classification called
-snow or clear ground; the rest were cloud, shadow, missing or unclassified. An array of nothing
-but zeros is stored as `null`. Scenes run from 1 November to 30 June.
+`slugs`, the model's five bands and N, NE, E, SE, S, SW, W, NW; the arrays above are cut short.
+`cells` is how many steep terrain cells the zone has. For each scene, `valid` is how many of them
+the scene's classification called snow or clear ground; the rest were cloud, shadow, missing or
+unclassified. An array of nothing but zeros is stored as `null`. Scenes run from 1 November to
+30 June.
+
+A day can be there more than once. A peak near the edge of a tile is on two tiles, and scenes
+ESA has processed again are listed again, under an id ending `_1_L2A`, `_2_L2A` and so on.
 
 Snow is counted two ways among the valid cells, because the two disagree where snow is thin or
 patchy:
 
-- `snow`: cells the scene classification calls snow or ice. It is the more generous of the two.
+- `snow`: cells the scene classification calls snow or ice. It usually sees more snow than the
+  index does, most of all on patchy slopes in spring; on shaded slopes in early winter it can
+  see less.
 - `index`: cells where the normalised difference snow index, (green - infrared) / (green +
   infrared) from bands 3 and 11 at 20 m, is 0.4 or more and green reflectance is 0.1 or more.
-  That is the usual test for a pixel at least about half covered. A scene whose band files were
-  not in the bucket has `"no_bands": true` and no index.
+  That is the usual test for a pixel at least about half covered.
+
+`offset` is what was added to the band values before the index was worked out. Since January
+2022 ESA adds 1000 to every band value. The catalogue's copies mostly have it taken off again,
+but its flag for that is wrong on some scenes. A scene older than the change, or one the
+catalogue says is corrected, is used as it is. For the rest the darkest hundredth of the ground
+in view decides: shadow and snow are near zero in one band or the other, so that floor sits near
+0 without the offset and near 1000 with it. Under 850 the values are used as they are; at 950 or
+more on a window at least a quarter clear, 1000 is taken off.
+
+A scene with no index says why in `no_index`: `"bands"` when its band files were not in the
+bucket, `"offset"` when the floor fell between the two or too little ground showed.
 
 These are observations, not model output, but neither test is ground truth: snow under trees
 reads as vegetation, and bright cloud and snow are sometimes confused.

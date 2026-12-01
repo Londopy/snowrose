@@ -19,10 +19,10 @@ from ..files import write_atomic
 from ..hrrr import NotPublished
 from . import cog, scenes
 from .archive import winter_bounds
-from .ndsi import snow_by_ndsi
+from .ndsi import offset_from, snow_by_ndsi
 
 SETTINGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "snowcover.toml")
-SOURCE = "Contains modified Copernicus Sentinel data, processed by ESA."
+SOURCE = "Contains modified Copernicus Sentinel data {}-{}, processed by ESA."
 TIME = "%Y-%m-%dT%H:%MZ"
 MARGIN_DEG = 0.02  # a zone reaches 1.5 km from its summit
 
@@ -39,8 +39,11 @@ class Observation:
     tile: str
     valid: np.ndarray  # (peaks, NB, 8) cells the classification saw as snow or clear ground
     snow: np.ndarray  # (peaks, NB, 8) of those, cells it saw as snow
-    index: np.ndarray | None  # (peaks, NB, 8) of those, cells the snow index calls snow; None without the bands
+    index: np.ndarray | None  # (peaks, NB, 8) of those, cells the snow index calls snow; None if unknown
     missing: bool = False  # the scene's classification file was not there
+    offset: int | None = None  # what was added to the band values to get reflectance times 10000
+    # why there is no index: "bands" were not in the bucket, or their "offset" could not be told
+    no_index: str | None = None
 
 
 def _count(cells, keep, n_peaks):
@@ -55,15 +58,19 @@ def _read(http, url, layouts, rows, cols):
     return cog.read_window(http, url, layouts[url], rows, cols)
 
 
-def _by_index(scene, http, layouts, rows, cols):
-    """The snow index over a window of the 20 m grid, or None if a band is not in the bucket."""
+def _by_index(scene, classes, http, layouts, rows, cols):
+    """Which pixels of a window of the 20 m grid the snow index calls snow, the offset taken off
+    the band values to find out, and why not when it could not be found out."""
     try:
         swir = _read(http, scene.swir_url, layouts, rows, cols)
         fine = _read(http, scene.green_url, layouts, (2 * rows[0], 2 * rows[1]), (2 * cols[0], 2 * cols[1]))
     except NotPublished:
-        return None
+        return None, None, "bands"
     green = fine.astype(float).reshape(fine.shape[0] // 2, 2, fine.shape[1] // 2, 2).mean(axis=(1, 3))
-    return snow_by_ndsi(green, swir, scene.offset)
+    offset = scene.offset if scene.offset is not None else offset_from(green, swir, classes)
+    if offset is None:
+        return None, None, "offset"
+    return snow_by_ndsi(green, swir, offset), offset, None
 
 
 def observe(scene, cells, n_peaks, http, settings, layouts):
@@ -86,28 +93,33 @@ def observe(scene, cells, n_peaks, http, settings, layouts):
     seen[on] = window[at]
     snow = on & np.isin(seen, settings.snow_classes)
     valid = snow | (on & np.isin(seen, settings.clear_classes))
-    index = nothing
+    index, offset, why = nothing, None, None
     if valid.any():
-        by_index = _by_index(scene, http, layouts, rows, cols)
+        by_index, offset, why = _by_index(scene, window, http, layouts, rows, cols)
         if by_index is None:
             index = None
         else:
             called = np.zeros(len(row), bool)
             called[on] = by_index[at]
             index = _count(cells, valid & called, n_peaks)
-    return Observation(scene.id, scene.when, scene.tile, _count(cells, valid, n_peaks), _count(cells, snow, n_peaks), index)
+    return Observation(scene.id, scene.when, scene.tile, _count(cells, valid, n_peaks), _count(cells, snow, n_peaks),
+                       index, offset=offset, no_index=why)  # fmt: skip
 
 
 def _path(data_dir, area, year):
     return os.path.join(str(data_dir), "snowcover", area, f"{year}.json")
 
 
-def load_winter(data_dir, area, year):
-    """The observations archived for an area's winter, oldest first; none if there is no file."""
+def _doc(data_dir, area, year):
     try:
         with open(_path(data_dir, area, year), encoding="utf-8") as f:
-            doc = json.load(f)
+            return json.load(f)
     except FileNotFoundError:
+        return None
+
+
+def _observations(doc):
+    if doc is None:
         return []
     shape = np.array(doc["cells"]).shape
 
@@ -116,9 +128,15 @@ def load_winter(data_dir, area, year):
 
     return [
         Observation(s["id"], datetime.strptime(s["time"], TIME).replace(tzinfo=timezone.utc), s["tile"],
-                    counts(s["valid"]), counts(s["snow"]), None if s.get("no_bands") else counts(s["index"]))
+                    counts(s["valid"]), counts(s["snow"]), None if s.get("no_index") else counts(s["index"]),
+                    offset=s.get("offset"), no_index=s.get("no_index"))
         for s in doc["scenes"]
     ]  # fmt: skip
+
+
+def load_winter(data_dir, area, year):
+    """The observations archived for an area's winter, oldest first; none if there is no file."""
+    return _observations(_doc(data_dir, area, year))
 
 
 def _stored(o):
@@ -127,13 +145,15 @@ def _stored(o):
 
     scene = {"id": o.scene_id, "time": f"{o.when:{TIME}}", "tile": o.tile, "valid": counts(o.valid),
              "snow": counts(o.snow), "index": counts(o.index)}  # fmt: skip
-    return scene | {"no_bands": True} if o.index is None else scene
+    if o.offset is not None:
+        scene["offset"] = o.offset
+    return scene | {"no_index": o.no_index} if o.index is None else scene
 
 
 def _save(data_dir, area, year, zones, observations):
     doc = {
         "notice": config.NOTICE,
-        "source": SOURCE,
+        "source": SOURCE.format(year, year + 1),
         "area": area,
         "winter": year,
         "slugs": list(zones.slugs),
@@ -149,14 +169,22 @@ def _season(year, cfg, settings):
 
 
 def archive_winter(data_dir, area, year, cells, zones, http, cfg, settings, layouts):
-    """Add every scene of a winter that is not archived yet. Returns how many scenes were added,
-    already there, missing from the bucket (tried again next time) and on another grid."""
-    have = load_winter(data_dir, area, year)
+    """Add every scene of a winter that is not archived yet, saving after each so a run that
+    dies keeps what it read. Returns how many scenes were added, how many of those have no snow
+    index, and how many were already there, missing from the bucket (tried again next time), on
+    another grid, and in files that cannot be read."""
+    doc = _doc(data_dir, area, year)
+    if doc and (doc["slugs"], doc["cells"]) != (list(zones.slugs), zones.cells.tolist()):
+        raise ValueError(
+            f"{_path(data_dir, area, year)} was archived for other zones than today's tables; "
+            "move it away to archive the winter again"
+        )
+    have = _observations(doc)
     known = {o.scene_id for o in have}
     bbox = (zones.lon.min() - MARGIN_DEG, zones.lat.min() - MARGIN_DEG,
             zones.lon.max() + MARGIN_DEG, zones.lat.max() + MARGIN_DEG)  # fmt: skip
-    found, skipped = scenes.search(bbox, *_season(year, cfg, settings), http, settings)
-    counts = {"added": 0, "present": 0, "missing": 0, "skipped": skipped}
+    found, left_out = scenes.search(bbox, *_season(year, cfg, settings), http, settings)
+    counts = {"added": 0, "present": 0, "missing": 0, "no_index": 0} | left_out
     for scene in found:
         if scene.id in known:
             counts["present"] += 1
@@ -166,7 +194,8 @@ def archive_winter(data_dir, area, year, cells, zones, http, cfg, settings, layo
             counts["missing"] += 1
             continue
         have.append(seen)
-        counts["added"] += 1
-    if counts["added"]:
+        known.add(scene.id)
         _save(data_dir, area, year, zones, have)
+        counts["added"] += 1
+        counts["no_index"] += seen.index is None
     return counts

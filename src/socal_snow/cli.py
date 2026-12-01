@@ -123,8 +123,9 @@ def cmd_snowcover(args, cfg):
         for year in args.winters:
             c = snowcover.archive_winter(args.data, area, year, cells, tables.zones, http, cfg, settings, layouts)
             print(
-                f"{area} {year}-{(year + 1) % 100:02d}: {c['added']} added, {c['present']} already there, "
-                f"{c['missing']} missing, {c['skipped']} on another grid"
+                f"{area} {year}-{(year + 1) % 100:02d}: {c['added']} added ({c['no_index']} without an index), "
+                f"{c['present']} already there, {c['missing']} missing, {c['skipped']} on another grid, "
+                f"{c['unreadable']} unreadable"
             )
 
 

@@ -2,6 +2,7 @@ import json
 from datetime import datetime, timezone
 
 import numpy as np
+import pytest
 
 from socal_snow import config
 from socal_snow.hindcast import snowcover
@@ -74,6 +75,29 @@ def test_the_index_only_counts_cells_the_classification_could_judge():
     assert (obs.valid.sum(), obs.snow.sum(), obs.index.sum()) == (2, 0, 1)
 
 
+def test_a_cell_counts_in_the_pixel_that_holds_it():
+    classes = np.full((60, 60), GROUND, np.uint8)
+    classes[20, 30] = SNOW
+    west, top = ORIGIN[0] + 30 * 20.0, ORIGIN[1] - 20 * 20.0
+    # half a metre inside each corner of pixel (20, 30)
+    east = np.array([west + 0.5, west + 19.5, west + 0.5, west + 19.5])
+    north = np.array([top - 0.5, top - 0.5, top - 19.5, top - 19.5])
+    cells = ZoneCells(np.zeros(4, int), np.full(4, 2), np.full(4, 4), east, north)
+    obs = snowcover.observe(scene(), cells, 1, Served({URL: make_tiff(classes, 16)}), SETTINGS, {})
+    assert (obs.valid.sum(), obs.snow.sum()) == (4, 4)
+
+
+def test_green_is_the_mean_of_the_four_fine_pixels_under_a_cell():
+    classes = np.full((60, 60), GROUND, np.uint8)
+    green, swir = np.zeros((120, 120), np.uint16), np.full((60, 60), 100, np.uint16)
+    green[40:42, 60:62] = 1100  # pixel (20, 30): all four bright enough, snow
+    green[40, 64] = 2000  # pixel (20, 32): one of four bright, a mean of 500, not snow
+    files = {URL: make_tiff(classes, 16), GREEN_URL: make_tiff(green, 32), SWIR_URL: make_tiff(swir, 16)}
+    cells = cells_at([(20, 30), (20, 32), (19, 30), (21, 30), (20, 29), (20, 31)])
+    obs = snowcover.observe(scene(), cells, 1, Served(files), SETTINGS, {})
+    assert obs.valid.sum() == 6 and obs.index.sum() == 1
+
+
 def test_the_bands_offset_is_taken_off():
     classes = np.full((60, 60), GROUND, np.uint8)
     green, swir = np.full((60, 60), 2000, np.uint16), np.full((60, 60), 1100, np.uint16)
@@ -82,6 +106,34 @@ def test_the_bands_offset_is_taken_off():
     cells = cells_at([(20, 30)])
     assert snowcover.observe(scene(offset=-1000), cells, 1, Served(files), SETTINGS, {}).index.sum() == 1
     assert snowcover.observe(scene(offset=0), cells, 1, Served(files), SETTINGS, {}).index.sum() == 0
+
+
+def shaded(shadow):
+    """Bands of bright ground with shadow along the top, and one pixel that is snow only if the
+    values carry the offset."""
+    green, swir = np.full((60, 60), 3500, np.uint16), np.full((60, 60), 4000, np.uint16)
+    green[:6], swir[:6] = shadow + 150, shadow
+    green[20, 30], swir[20, 30] = 2000, 1100
+    return {GREEN_URL: make_tiff(np.repeat(np.repeat(green, 2, axis=0), 2, axis=1), 32), SWIR_URL: make_tiff(swir, 16)}
+
+
+def test_the_offset_is_told_from_the_pixels_when_the_catalogue_cannot_say():
+    classes = np.full((60, 60), GROUND, np.uint8)
+    cells = cells_at([(0, 0), (20, 30), (59, 59)])
+    files = {URL: make_tiff(classes, 16)}
+    on = snowcover.observe(scene(offset=None), cells, 1, Served(files | shaded(1100)), SETTINGS, {})
+    assert (on.offset, on.index.sum(), on.no_index) == (-1000, 1, None)
+    off = snowcover.observe(scene(offset=None), cells, 1, Served(files | shaded(100)), SETTINGS, {})
+    assert (off.offset, off.index.sum(), off.no_index) == (0, 0, None)
+
+
+def test_an_offset_that_cannot_be_told_leaves_the_index_unknown():
+    classes = np.full((60, 60), SNOW, np.uint8)
+    # a window of two pixels is too little to go on
+    http = Served({URL: make_tiff(classes, 16)} | bands(classes.shape, [(20, 30)]))
+    obs = snowcover.observe(scene(offset=None), cells_at([(20, 30), (20, 31)]), 1, http, SETTINGS, {})
+    assert obs.index is None and obs.no_index == "offset" and obs.offset is None
+    assert (obs.valid.sum(), obs.snow.sum()) == (2, 2)
 
 
 def test_bands_are_not_read_for_a_scene_of_cloud():
@@ -94,7 +146,7 @@ def test_bands_are_not_read_for_a_scene_of_cloud():
 def test_missing_bands_leave_the_index_unknown():
     classes = np.full((60, 60), SNOW, np.uint8)
     obs, _ = observe(classes, cells_at([(20, 30)]))
-    assert obs.index is None and obs.snow.sum() == 1 and not obs.missing
+    assert obs.index is None and obs.no_index == "bands" and obs.snow.sum() == 1 and not obs.missing
 
 
 def test_cloud_shadow_and_nodata_are_not_valid():
@@ -121,7 +173,7 @@ def test_cells_off_the_tile_are_not_valid():
 def test_a_scene_that_misses_the_area_reads_nothing():
     classes = np.full((60, 60), SNOW, np.uint8)
     obs, http = observe(classes, cells_at([(200, 200), (201, 200)]))
-    assert obs.valid.sum() == 0 and http.requests == []
+    assert obs.valid.sum() == 0 and obs.index.sum() == 0 and http.requests == []
 
 
 def test_zones_and_peaks_are_kept_apart():
@@ -175,17 +227,17 @@ def a_scene(day, hour=18):
                  base + "SCL.tif", base + "B03.tif", base + "B11.tif", 0)  # fmt: skip
 
 
-def archive(tmp_path, monkeypatch, found, files, year=2022):
+def archive(tmp_path, monkeypatch, found, files, year=2022, zones=Zoned, http=None):
     seen = {}
 
     def fake_search(bbox, start, end, http, settings):
         seen.update(bbox=bbox, start=start, end=end)
-        return found, 0
+        return found, {"skipped": 0, "unreadable": 0}
 
     monkeypatch.setattr(snowcover.scenes, "search", fake_search)
-    http = Served(files)
+    http = http or Served(files)
     cells = cells_at([(20, 20), (20, 21), (21, 20), (21, 21)])
-    counts = snowcover.archive_winter(tmp_path, "baldy", year, cells, Zoned, http, CFG, SETTINGS, {})
+    counts = snowcover.archive_winter(tmp_path, "baldy", year, cells, zones, http, CFG, SETTINGS, {})
     return counts, http, seen
 
 
@@ -199,9 +251,10 @@ def test_archive_stores_each_scene_once(tmp_path, monkeypatch):
     found = [a_scene(12), a_scene(17)]
     files = {s.scl_url: snowy() for s in found}
     counts, _, _ = archive(tmp_path, monkeypatch, found, files)
-    assert counts == {"added": 2, "present": 0, "missing": 0, "skipped": 0}
+    assert counts == {"added": 2, "present": 0, "missing": 0, "no_index": 2, "skipped": 0, "unreadable": 0}
     again, http, _ = archive(tmp_path, monkeypatch, found, files)
-    assert again == {"added": 0, "present": 2, "missing": 0, "skipped": 0} and http.requests == []
+    assert again == {"added": 0, "present": 2, "missing": 0, "no_index": 0, "skipped": 0, "unreadable": 0}
+    assert http.requests == []
 
 
 def test_scenes_are_kept_in_time_order(tmp_path, monkeypatch):
@@ -226,7 +279,8 @@ def test_the_file_says_what_it_is(tmp_path, monkeypatch):
     archive(tmp_path, monkeypatch, found, {found[0].scl_url: snowy()})
     with open(tmp_path / "snowcover" / "baldy" / "2022.json", encoding="utf-8") as f:
         doc = json.load(f)
-    assert doc["notice"] == config.NOTICE and "Copernicus Sentinel" in doc["source"]
+    assert doc["notice"] == config.NOTICE
+    assert doc["source"] == "Contains modified Copernicus Sentinel data 2022-2023, processed by ESA."
     assert (doc["area"], doc["winter"], doc["slugs"]) == ("baldy", 2022, ["baldy"])
     assert doc["cells"] == Zoned.cells.tolist()
     assert doc["scenes"][0]["id"] == found[0].id and doc["scenes"][0]["time"] == "2023-02-12T18:44Z"
@@ -256,8 +310,9 @@ def test_the_index_counts_are_stored_and_loaded(tmp_path, monkeypatch):
     assert second.index is None and second.snow[0, 2, 4] == 2
     with open(tmp_path / "snowcover" / "baldy" / "2022.json", encoding="utf-8") as f:
         stored = json.load(f)["scenes"]
-    assert stored[0]["index"] == first.index.tolist() and "no_bands" not in stored[0]
-    assert stored[1]["index"] is None and stored[1]["no_bands"] is True
+    assert stored[0]["index"] == first.index.tolist() and stored[0]["offset"] == 0 and "no_index" not in stored[0]
+    assert stored[1]["index"] is None and stored[1]["no_index"] == "bands" and "offset" not in stored[1]
+    assert (first.offset, first.no_index, second.offset, second.no_index) == (0, None, None, "bands")
 
 
 def test_a_scene_of_nothing_but_cloud_is_still_remembered(tmp_path, monkeypatch):
@@ -277,3 +332,51 @@ def test_the_search_runs_from_the_winters_start_to_the_season_end(tmp_path, monk
     west, south, east, north = seen["bbox"]
     assert west < -117.646 - 0.015 and east > -117.646 + 0.015 and south < 34.289 - 0.015 and north > 34.289 + 0.015
     assert snowcover.load_winter(tmp_path, "baldy", 2022) == []
+
+
+def test_a_scene_listed_twice_is_stored_once(tmp_path, monkeypatch):
+    twice = [a_scene(12), a_scene(12)]
+    counts, _, _ = archive(tmp_path, monkeypatch, twice, {twice[0].scl_url: snowy()})
+    assert (counts["added"], counts["present"]) == (1, 1)
+    assert len(snowcover.load_winter(tmp_path, "baldy", 2022)) == 1
+
+
+class Failing(Served):
+    """Serves its files until asked for one address, where the network gives out."""
+
+    def __init__(self, files, bad):
+        super().__init__(files)
+        self.bad = bad
+
+    def get(self, url, start=None, end=None):
+        if url == self.bad:
+            raise OSError(f"{url}: timed out, after 3 tries")
+        return super().get(url, start, end)
+
+
+def test_scenes_read_before_a_network_failure_are_kept(tmp_path, monkeypatch):
+    first, second = a_scene(12), a_scene(17)
+    http = Failing({first.scl_url: snowy(), second.scl_url: snowy()}, second.scl_url)
+    with pytest.raises(OSError, match="timed out"):
+        archive(tmp_path, monkeypatch, [first, second], {}, http=http)
+    assert [o.scene_id for o in snowcover.load_winter(tmp_path, "baldy", 2022)] == [first.id]
+    counts, _, _ = archive(tmp_path, monkeypatch, [first, second], {second.scl_url: snowy()})
+    assert (counts["added"], counts["present"]) == (1, 1)
+
+
+class Recounted(Zoned):
+    cells = Zoned.cells + 1
+
+
+class Renamed(Zoned):
+    slugs = ["harwood"]
+
+
+@pytest.mark.parametrize("zones", [Recounted, Renamed])
+def test_a_file_archived_for_other_zones_is_refused(tmp_path, monkeypatch, zones):
+    found = [a_scene(12), a_scene(17)]
+    files = {s.scl_url: snowy() for s in found}
+    archive(tmp_path, monkeypatch, found[:1], files)
+    with pytest.raises(ValueError, match=r"baldy.*2022\.json.*other zones"):
+        archive(tmp_path, monkeypatch, found, files, zones=zones)
+    assert len(snowcover.load_winter(tmp_path, "baldy", 2022)) == 1

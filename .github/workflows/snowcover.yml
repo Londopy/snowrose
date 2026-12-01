@@ -48,8 +48,8 @@ jobs:
           areas=$(python -c "from socal_snow import config; print(' '.join(config.area_names(config.load_config())))")
           failed=0
           for area in $areas; do
-            # scenes already stored are skipped, so trying again after a network failure only
-            # fetches what is still missing
+            # each scene is saved as it is read and skipped next time, so trying again after a
+            # network failure only fetches what is still missing
             done_ok=0
             for attempt in 1 2 3; do
               if line=$(socal-snow snowcover --data hindcast --terrain tiles --winters "$WINTER" --areas "$area"); then
@@ -83,8 +83,8 @@ jobs:
             fi
             echo "$line"
             echo "- $line" >> "$GITHUB_STEP_SUMMARY"
-            # a scene listed in the catalogue whose file is not in the bucket is worth a look
-            if ! echo "$line" | grep -q " 0 missing"; then
+            # a scene listed in the catalogue whose files cannot be fetched is worth a look
+            if ! echo "$line" | grep -q ", 0 missing, .*, 0 unreadable$"; then
               echo "::warning::$line"
             fi
           done

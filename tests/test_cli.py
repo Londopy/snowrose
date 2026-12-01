@@ -55,7 +55,7 @@ def test_snowcover_archives_every_area_for_each_winter(tmp_path, capsys, monkeyp
 
     def fake_archive(data_dir, area, year, cells, zones, http, cfg, settings, layouts):
         calls.append((area, year, cells, zones.slugs[0], id(layouts)))
-        return {"added": 3, "present": 1, "missing": 0, "skipped": 2}
+        return {"added": 3, "present": 1, "missing": 0, "no_index": 1, "skipped": 2, "unreadable": 4}
 
     monkeypatch.setattr(cli.snowcover, "archive_winter", fake_archive)
     monkeypatch.setattr(cli.zonecells, "cells_for", lambda peaks, zones, cache, cfg: f"cells of {peaks[0][0]}")
@@ -65,13 +65,14 @@ def test_snowcover_archives_every_area_for_each_winter(tmp_path, capsys, monkeyp
     assert len(calls) == 14 and calls[0][2] == "cells of baldy" and calls[0][3] == "baldy"
     assert len({c[4] for c in calls}) == 1  # one store of file headers for the whole run
     out = capsys.readouterr().out
-    assert "baldy 2021-22: 3 added, 1 already there, 0 missing, 2 on another grid" in out
+    line = "baldy 2021-22: 3 added (1 without an index), 1 already there, 0 missing, 2 on another grid, 4 unreadable"
+    assert line in out
 
 
 def test_snowcover_can_be_kept_to_some_areas(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(cli.snowcover, "archive_winter",
-                        lambda d, area, year, *rest: calls.append((area, year)) or {"added": 0, "present": 0, "missing": 0, "skipped": 0})  # fmt: skip
+                        lambda d, area, year, *rest: calls.append((area, year)) or dict.fromkeys(("added", "present", "missing", "no_index", "skipped", "unreadable"), 0))  # fmt: skip
     monkeypatch.setattr(cli.zonecells, "cells_for", lambda peaks, zones, cache, cfg: None)
     args = ["snowcover", "--data", str(tmp_path), "--terrain", str(tmp_path), "--winters", "2022", "--areas", "jacinto"]
     assert cli.main(args) == 0 and calls == [("jacinto", 2022)]

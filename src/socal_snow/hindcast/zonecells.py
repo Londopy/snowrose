@@ -10,7 +10,7 @@ from ..zones import steep_cells
 from .utm import to_utm
 
 UTM_ZONE = 11  # every modelled peak is between 114 and 120 degrees west
-SNAP_M = 150.0  # terrain.build moves a summit to the highest cell within this distance
+SNAP_M = 150.0  # terrain.build moves a summit to the highest cell in a square reaching this far each way
 
 
 @dataclass(frozen=True)

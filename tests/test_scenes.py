@@ -51,10 +51,10 @@ def search(http):
 
 def test_every_page_is_read_and_scenes_come_back_oldest_first():
     http = two_pages()
-    found, skipped = search(http)
+    found, left_out = search(http)
     assert [s.id for s in found] == ["S2A_11SMT_20230212_0_L2A", "S2B_11SMT_20230227_0_L2A"]
     assert http.urls[1] == NEXT and len(http.urls) == 2
-    assert skipped == 1  # the scene on another UTM zone's grid
+    assert left_out == {"skipped": 1, "unreadable": 0}  # the scene on another UTM zone's grid
 
 
 def test_the_first_request_names_the_place_and_the_dates():
@@ -72,4 +72,14 @@ def test_a_scene_carries_its_grid_and_file():
     assert first.origin == (399960.0, 3800040.0) and first.pixel_m == 20.0 and first.shape == (5490, 5490)
     assert first.scl_url == "https://example.test/S2A_11SMT_20230212_0_L2A/SCL.tif"
     assert first.green_url.endswith("/B03.tif") and first.swir_url.endswith("/B11.tif")
-    assert first.offset == -1000  # this scene's band values still carry ESA's added 1000
+    assert first.offset is None  # the catalogue cannot be believed about this scene's band values
+
+
+def test_a_scene_whose_files_are_not_on_https_is_left_out_and_counted():
+    old = item("S2B_11SMT_20180213_1_L2A", "2018-02-13T18:44:50Z")
+    for name in ("scl", "green", "swir16"):
+        old["assets"][name]["href"] = f"s3://sentinel-s2-l2a/tiles/11/S/MT/2018/2/13/1/{name}.jp2"
+    http = Pages([{"features": [old, item("S2A_11SMT_20180218_0_L2A", "2018-02-18T18:44:50Z")], "links": []}])
+    found, left_out = search(http)
+    assert [s.id for s in found] == ["S2A_11SMT_20180218_0_L2A"]
+    assert left_out == {"skipped": 0, "unreadable": 1}
