@@ -242,6 +242,19 @@ def test_the_report_owns_up_to_the_changed_ice_rule(result):
     assert "6:00 to 12:00" in text and "after the first results" in text
 
 
+def test_the_report_says_the_model_changed_after_first_results(result):
+    text = report.to_markdown(result)
+    assert "The model itself was changed once after the first results" in text
+    assert "close to the model's daily version" in text and "cannot see the coming night" in text
+    assert "four of these winters" in text and "no incident was used" in text
+
+
+def test_the_report_does_not_claim_nothing_was_changed(result):
+    text = report.to_markdown(result)
+    assert "Nothing was tuned" not in text
+    assert "No setting was fitted to these incidents" in text
+
+
 def test_json_round_trips(result):
     assert json.loads(json.dumps(result)) == result
 
