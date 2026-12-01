@@ -20,18 +20,32 @@ class Zones:
     horizon: np.ndarray      # (P, NB, 8, n_az) degrees, NaN where cells is 0
 
 
-def _peak_zones(lat, lon, cache_dir, cfg, build):
+def _steep(lat, lon, cache_dir, cfg, build):
+    """A peak's terrain grid reduced to the cells its zones count."""
     dem, slope, aspect, res, rc = build(lat, lon, cache_dir, zoom=cfg.zones.zoom, half_width_m=cfg.zones.half_width_m)
     mask = terrain.zone_mask(dem, res, rc, BAND_EDGES_M[0])
     horizon = horizon_by_zone(dem, slope, aspect, res, BAND_EDGES_M, min_slope=MIN_SLOPE, mask=mask)
     band = np.digitize(dem, BAND_EDGES_M) - 1
     sector = np.rint(aspect / 45.0).astype(int) % 8
     steep = mask & (slope >= MIN_SLOPE) & (band >= 0) & (band < NB)
+    # a zone of a few cells can fall between the horizon samples; without a horizon it doesn't count
+    steep &= ~np.isnan(horizon).all(axis=-1)[np.clip(band, 0, NB - 1), sector]
+    return band, sector, steep, horizon, dem[rc], rc
+
+
+def _peak_zones(lat, lon, cache_dir, cfg, build):
+    band, sector, steep, horizon, summit_m, _ = _steep(lat, lon, cache_dir, cfg, build)
     cells = np.zeros((NB, 8), np.int32)
     np.add.at(cells, (band[steep], sector[steep]), 1)
-    # a zone of a few cells can fall between the horizon samples; without a horizon it doesn't count
-    cells[np.isnan(horizon).all(axis=-1)] = 0
-    return cells, horizon, dem[rc]
+    return cells, horizon, summit_m
+
+
+def steep_cells(lat, lon, cache_dir, cfg, build=terrain.build):
+    """Band, sector and position of every cell counted in a peak's zones, as rows below and
+    columns right of the summit's cell, and the summit's elevation."""
+    band, sector, steep, _, summit_m, rc = _steep(lat, lon, cache_dir, cfg, build)
+    rows, cols = np.nonzero(steep)
+    return band[steep], sector[steep], rows - rc[0], cols - rc[1], float(summit_m)
 
 
 def build_zones(peaks, cache_dir, cfg, build=terrain.build):
