@@ -93,6 +93,10 @@ def _time(text, option):
 
 def cmd_archive(args, cfg):
     start, end = _time(args.start, "--from"), _time(args.end, "--to")
+    if start.minute or end.minute:
+        raise ValueError("--from and --to have to be on the hour, like 2017-01-20T00:00Z")
+    if start > end:
+        raise ValueError(f"--from {args.start} is after --to {args.end}")
     tables = {area: load_tables(area, cfg) for area in args.area or config.area_names(cfg)}
     cells = {area: t.cells for area, t in tables.items()}
     north = {area: t.grid_north for area, t in tables.items()}

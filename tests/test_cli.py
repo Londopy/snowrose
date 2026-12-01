@@ -1,4 +1,6 @@
-from socal_snow import cli, run
+import numpy as np
+
+from socal_snow import cli, config, points, run
 
 
 def test_unknown_area_fails_and_names_the_known_ones(tmp_path, capsys):
@@ -68,3 +70,29 @@ def test_archive_covers_every_area_by_default(tmp_path, capsys, monkeypatch):
     assert "6 added" in capsys.readouterr().out
     assert cli.main(args + ["--area", "jacinto"]) == 0
     assert seen["areas"] == ["jacinto"]
+
+
+def test_archive_passes_each_areas_own_cells_and_grid_north(tmp_path, monkeypatch):
+    seen = {}
+
+    def fake_fetch_rows(valid, cells_by_area, north_by_area, http, cfg):
+        seen.update(cells=cells_by_area, north=north_by_area)
+        return None
+
+    monkeypatch.setattr(points, "fetch_rows", fake_fetch_rows)
+    args = ["archive", "--data", str(tmp_path), "--from", "2017-01-20T00:00Z", "--to", "2017-01-20T00:00Z"]
+    assert cli.main(args) == 0
+    cfg = config.load_config()
+    for area in config.area_names(cfg):
+        tables = cli.load_tables(area, cfg)
+        np.testing.assert_array_equal(seen["north"][area], tables.grid_north)
+        np.testing.assert_array_equal(seen["cells"][area], tables.cells)
+    assert -13 < seen["north"]["baldy"][0] < -12
+
+
+def test_archive_refuses_a_time_off_the_hour_or_a_backwards_range(tmp_path, capsys):
+    base = ["archive", "--data", str(tmp_path)]
+    assert cli.main(base + ["--from", "2017-01-20T00:30Z", "--to", "2017-01-20T05:00Z"]) == 1
+    assert "on the hour" in capsys.readouterr().err
+    assert cli.main(base + ["--from", "2017-01-21T00:00Z", "--to", "2017-01-20T05:00Z"]) == 1
+    assert "after --to" in capsys.readouterr().err

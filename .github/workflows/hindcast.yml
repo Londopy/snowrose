@@ -18,6 +18,10 @@ jobs:
     name: winter ${{ matrix.winter }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    # two runs of one winter would write the same files and collide on the push
+    concurrency:
+      group: hindcast-${{ matrix.winter }}
+      cancel-in-progress: false
     strategy:
       # a winter with a bad stretch of HRRR should not stop the others
       fail-fast: false
@@ -42,11 +46,20 @@ jobs:
         run: |
           git -C hindcast config user.name "github-actions[bot]"
           git -C hindcast config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          failed=0
           for m in 0 1 2 3 4 5; do
             from=$(date -u -d "$WINTER-11-01 +$m month" +%Y-%m-%dT00:00Z)
             to=$(date -u -d "$WINTER-11-01 +$((m + 1)) month -1 hour" +%Y-%m-%dT%H:00Z)
-            status=0
-            socal-snow archive --data hindcast --from "$from" --to "$to" || status=$?
+            # the command picks up where it stopped, so trying a month again after a network
+            # failure only fetches what is still missing
+            done_ok=0
+            for attempt in 1 2 3; do
+              if line=$(socal-snow archive --data hindcast --from "$from" --to "$to"); then
+                done_ok=1
+                break
+              fi
+              sleep 30
+            done
             git -C hindcast add -A
             if ! git -C hindcast diff --cached --quiet; then
               git -C hindcast commit -q -m "winter $WINTER: ${from:0:7}"
@@ -60,11 +73,21 @@ jobs:
                 sleep $((RANDOM % 20 + 5))
               done
               if [ "$pushed" != 1 ]; then
-                echo "could not push $from to the hindcast branch after 6 tries" >&2
+                echo "::error::could not push $from to the hindcast branch after 6 tries"
                 exit 1
               fi
             fi
-            if [ "$status" != 0 ]; then
-              exit "$status"
+            if [ "$done_ok" != 1 ]; then
+              echo "::error::$from could not be archived after 3 tries"
+              echo "- $from: FAILED after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+              failed=1
+              continue
+            fi
+            echo "$line"
+            echo "- $line" >> "$GITHUB_STEP_SUMMARY"
+            # every hour should come straight from HRRR; anything else is worth a look
+            if ! echo "$line" | grep -q " 0 filled, .* 0 left unfilled"; then
+              echo "::warning::$line"
             fi
           done
+          exit "$failed"

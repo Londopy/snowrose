@@ -8,8 +8,9 @@ from datetime import datetime, timedelta, timezone
 from .. import points
 
 HOUR = timedelta(hours=1)
-# how far before a range to look for the row that a gap at its start is filled from
-LOOK_BACK = timedelta(hours=72)
+# how far before a range to look for the row that a gap at its start is filled from: more
+# than a month, so a gap is filled the same however the monthly runs happen to cut it
+LOOK_BACK = timedelta(days=40)
 
 
 def winter_bounds(year, cfg):
