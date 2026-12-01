@@ -158,3 +158,12 @@ def test_cells_file_round_trips(tmp_path):
     assert list(cells) == [6, 7] and list(ground) == [2100.0, 2200.0]
     with pytest.raises(ValueError, match="pine"):
         points.load_cells(path, "baldy", ["baldy", "pine"])
+
+
+def test_append_returns_the_row_as_archived(tmp_path):
+    fresh = a_row(t2m=273.15 + 1.23456)
+    stored = points.append_row(tmp_path, "baldy", SLUGS, fresh)
+    assert list(stored.t2m_c) == [1.23, 1.23]
+    again = points.append_row(tmp_path, "baldy", SLUGS, a_row(t2m=280.0))
+    assert list(again.t2m_c) == [1.23, 1.23]
+    assert list(points.load_rows(tmp_path, "baldy", VALID, VALID)[0].t2m_c) == [1.23, 1.23]

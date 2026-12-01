@@ -98,19 +98,20 @@ def _from_json(valid, d):
 
 
 def append_row(data_dir, area, slugs, row):
-    """Add a row to its day file. An hour already there is left as it was first written."""
+    """Add a row to its day file and return it as archived (rounded). An hour already there
+    is left as it was first written, and that first version is what comes back."""
     path = _day_path(data_dir, area, row.valid)
     doc = _read_day(path) or {"schema": 1, "area": area, "peaks": list(slugs), "hours": {}}
     if doc["peaks"] != list(slugs):
         raise ValueError(f"{path} was written for peaks {doc['peaks']}, not {list(slugs)}")
     key = format_time(row.valid)
-    if key in doc["hours"]:
-        return
-    doc["hours"][key] = _to_json(row)
-    head = {k: v for k, v in doc.items() if k != "hours"}
-    # one hour per line, so a day's file grows by a line and diffs stay small
-    lines = [f"{json.dumps(k)}: {json.dumps(doc['hours'][k])}" for k in sorted(doc["hours"])]
-    write_atomic(path, json.dumps(head)[:-1] + ', "hours": {\n' + ",\n".join(lines) + "\n}}\n")
+    if key not in doc["hours"]:
+        doc["hours"][key] = _to_json(row)
+        head = {k: v for k, v in doc.items() if k != "hours"}
+        # one hour per line, so a day's file grows by a line and diffs stay small
+        lines = [f"{json.dumps(k)}: {json.dumps(doc['hours'][k])}" for k in sorted(doc["hours"])]
+        write_atomic(path, json.dumps(head)[:-1] + ', "hours": {\n' + ",\n".join(lines) + "\n}}\n")
+    return _from_json(key, doc["hours"][key])
 
 
 def load_rows(data_dir, area, start, end):

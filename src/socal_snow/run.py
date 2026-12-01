@@ -1,0 +1,148 @@
+"""The hourly run for one area: catch the archive up with HRRR, step the model, publish each hour.
+
+State is rebuilt on every run from the newest snapshot plus the archived rows
+after it, so the archive is the only thing that has to survive between runs.
+"""
+
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+import numpy as np
+from socal_snowpack.grid import ASP_NAMES, BAND_EDGES_M
+from socal_snowpack.params import load_params
+from socal_snowpack.state import empty_state
+from socal_snowpack.step import SURFACE_NAMES, step
+
+from . import config, points, store
+from .forcing import build_forcing
+from .times import format_time
+
+HOUR = timedelta(hours=1)
+INDEX_SCALE = 100
+
+
+@dataclass(frozen=True)
+class Run:
+    area: str
+    data_dir: str
+    cfg: object
+    zones: object
+    ground_m: np.ndarray
+    stamp: dict
+    params: object
+
+
+def _ints(a, scale=1):
+    return [int(v) for v in np.rint(np.asarray(a, float) * scale).ravel()]
+
+
+def _tenths(a):
+    return [round(float(v), 1) for v in np.asarray(a, float).ravel()]
+
+
+def _peak(i, zones, forcing, out):
+    weather = {
+        "t_c": _tenths(forcing.t_c[i, :, 0]),
+        "precip_mm": round(float(forcing.precip_mm[i, 0, 0]), 2),
+        "snow_level_m": int(round(float(forcing.snow_level_m[i, 0, 0]))),
+        "wind_ms": round(float(forcing.wind_ms[i, 0, 0]), 1),
+        "wind_from_deg": int(round(float(forcing.wind_from_deg[i, 0, 0]))) % 360,
+        "cloud_pct": int(round(float(forcing.cloud[i, 0, 0]) * 100)),
+        "sw_wm2": int(round(float(forcing.sw_down[i, 0, 0]))),
+    }
+    zone = {key: _ints(getattr(out, key)[i], INDEX_SCALE) for key in ("storm", "wind", "wet", "persistent")}
+    return {
+        "weather": weather,
+        "has_terrain": _ints(zones.cells[i] > 0),
+        **zone,
+        "surface": _ints(out.surface[i]),
+        "swe_mm": _tenths(out.swe_mm[i]),
+        "snow_mm": _tenths(out.snow_mm[i]),
+    }
+
+
+def record(area, zones, row, forcing, out, stamp):
+    """One published hour: the weather the model was given and what it made of it, per peak.
+    Zone lists are band-major: index = band * 8 + aspect."""
+    return {
+        "schema": 1,
+        "notice": config.NOTICE,
+        "area": area,
+        "valid": format_time(row.valid),
+        "model": stamp,
+        "source": {"model": "HRRR", "cycle": format_time(row.cycle), "lead_h": row.lead_h},
+        "aspects": ASP_NAMES,
+        "band_edges_m": BAND_EDGES_M.tolist(),
+        "index_scale": INDEX_SCALE,
+        "surface_names": SURFACE_NAMES,
+        "peaks": {slug: _peak(i, zones, forcing, out) for i, slug in enumerate(zones.slugs)},
+    }
+
+
+def _hour(run, state, prev, row):
+    """Step the hour from prev to row, publish it, and snapshot at 00Z."""
+    forcing = build_forcing(prev, row, run.ground_m, float(np.mean(run.zones.lon)), run.cfg)
+    state, out = step(state, forcing, run.params, run.zones.horizon)
+    store.write_hour(run.data_dir, run.area, record(run.area, run.zones, row, forcing, out, run.stamp))
+    if row.valid.hour == 0:
+        store.save_snapshot(run.data_dir, run.area, row.valid, state, run.stamp)
+    return state
+
+
+def _replay(run, now):
+    """State and newest row after replaying the archive from the newest usable snapshot.
+    The row is None when there is no archive yet."""
+    snap = store.load_snapshot(run.data_dir, run.area, run.stamp)
+    start, state = snap or (config.season_start(run.cfg), empty_state((len(run.zones.slugs),), run.params))
+    rows = points.load_rows(run.data_dir, run.area, start, now)
+    if not rows and not snap:
+        return state, None
+    expected = start
+    prev = None
+    for row in rows:
+        if row.valid != expected:
+            break
+        if prev is not None:
+            state = _hour(run, state, prev, row)
+        prev, expected = row, expected + HOUR
+    if prev is None or prev is not rows[-1]:
+        raise ValueError(f"the {run.area} archive has no row for {format_time(expected)}, but has later ones")
+    return state, prev
+
+
+def _status(run, now, last, added):
+    lag = None if last is None else round((now - last.valid) / HOUR, 1)
+    status = {
+        "area": run.area,
+        "ran_at": format_time(now),
+        "last_valid": None if last is None else format_time(last.valid),
+        "lag_h": lag,
+        "stale": lag is None or lag > run.cfg.run.stale_after_h,
+        "hours_added": added,
+        "model": run.stamp,
+    }
+    store.write_status(run.data_dir, status)
+    return status
+
+
+def run_area(area, data_dir, now: datetime, cfg, zones, ground_m, fetch_row, stamp, max_hours):
+    """Bring one area up to now. fetch_row(valid) returns the HRRR row for an hour, or None if
+    nothing is published for it yet. Returns the status that was written."""
+    run = Run(area, str(data_dir), cfg, zones, ground_m, stamp, load_params())
+    state, prev = _replay(run, now)
+    if prev is None:
+        prev = fetch_row(config.season_start(cfg))
+        if prev is None:
+            return _status(run, now, None, 0)
+        prev = points.append_row(run.data_dir, area, zones.slugs, prev)
+    added = 0
+    while added < max_hours and prev.valid + HOUR <= now:
+        row = fetch_row(prev.valid + HOUR)
+        if row is None:
+            break
+        # archived before stepping, and stepped from the archived (rounded) row, so a later replay
+        # of this hour gives exactly the same state
+        row = points.append_row(run.data_dir, area, zones.slugs, row)
+        state = _hour(run, state, prev, row)
+        prev, added = row, added + 1
+    return _status(run, now, prev, added)
