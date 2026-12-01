@@ -38,3 +38,9 @@ def test_times_round_trip():
     t = times.parse_time("2026-12-01T05:00Z")
     assert t.tzinfo is not None and t.hour == 5
     assert times.format_time(t) == "2026-12-01T05:00Z"
+
+
+def test_model_stamp_follows_the_ingest_config(tmp_path):
+    changed = tmp_path / "config.toml"
+    changed.write_bytes(open(config.DEFAULT, "rb").read().replace(b"melt_depth_m = 250.0", b"melt_depth_m = 300.0"))
+    assert config.model_stamp(config_path=str(changed))["ingest"] != config.model_stamp()["ingest"]

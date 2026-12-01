@@ -3,6 +3,7 @@
 Every number here that is a judgement call is in config.toml under [forcing].
 """
 
+import math
 from datetime import timedelta
 
 import numpy as np
@@ -30,6 +31,12 @@ def wet_bulb_c(t_c, rh_pct, p_hpa, cfg):
         hi = np.where(too_warm, mid, hi)
         lo = np.where(too_warm, lo, mid)
     return (lo + hi) / 2
+
+
+def equation_of_time_min(doy):
+    """Minutes the real sun runs ahead of mean solar time on a day of the year, to about a minute."""
+    b = 2 * math.pi * (doy - 81) / 364
+    return 9.87 * math.sin(2 * b) - 7.53 * math.cos(b) - 1.5 * math.sin(b)
 
 
 def _mean(a, b):
@@ -60,7 +67,8 @@ def build_forcing(prev, cur, ground_m, lon_deg, cfg):
         _mean(prev.z0c_m, cur.z0c_m), _mean(prev.rh0c_pct, cur.rh0c_pct), t2m, ground_m, gamma, cfg
     )
     u, v = _mean(prev.u700_ms, cur.u700_ms), _mean(prev.v700_ms, cur.v700_ms)
-    solar = prev.valid + timedelta(hours=lon_deg / 15.0)
+    mean_solar = prev.valid + timedelta(hours=lon_deg / 15.0)
+    solar = mean_solar + timedelta(minutes=equation_of_time_min(mean_solar.timetuple().tm_yday))
 
     def per_peak(a):
         return np.asarray(a, float)[:, None, None]

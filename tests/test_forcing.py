@@ -8,7 +8,7 @@ from socal_snowpack.state import empty_state
 from socal_snowpack.step import step
 
 from socal_snow import config
-from socal_snow.forcing import build_forcing, pressure_hpa, wet_bulb_c
+from socal_snow.forcing import build_forcing, equation_of_time_min, pressure_hpa, wet_bulb_c
 from tests.rows import row
 
 CFG = config.load_config()
@@ -101,15 +101,16 @@ def test_wind_from_the_north():
 
 def test_solar_time_at_baldy():
     f = forcing()
-    assert f.hour == pytest.approx(12.16, abs=0.01)
     assert f.doy == 335
+    # 20:00Z less 7.84 h of longitude is 12:09 mean solar time; the sun runs about 11 minutes fast on 1 December
+    assert f.hour == pytest.approx(12.157 + 11.0 / 60, abs=0.03)
 
 
 def test_solar_date_rolls_back():
     start = datetime(2027, 1, 1, 3, tzinfo=timezone.utc)
     f = build_forcing(row(start), row(start + timedelta(hours=1)), np.array([2000.0]), LON, CFG)
     assert f.doy == 365
-    assert f.hour == pytest.approx(19.16, abs=0.01)
+    assert f.hour == pytest.approx(19.157 - 3.0 / 60, abs=0.03)
 
 
 def test_snow_level_uncertainty_is_the_configured_500_ft():
@@ -123,3 +124,25 @@ def test_forcing_steps_the_model():
     assert out.storm.shape == (7, NB, 8)
     assert (out.snow_mm > 1.9).all()
     assert np.isfinite(out.swe_mm).all()
+
+
+def test_wet_bulb_is_closer_to_the_air_temperature_at_higher_pressure():
+    assert wet_bulb_c(0.0, 50.0, 1000.0, CFG) > wet_bulb_c(0.0, 50.0, 700.0, CFG) + 0.3
+
+
+def test_humidity_at_a_freezing_level_under_the_ground_is_ignored():
+    dry = forcing(ground=2563.0, t2m_c=-3.0, z0c_m=2000.0, rh0c_pct=20.0)
+    wet = forcing(ground=2563.0, t2m_c=-3.0, z0c_m=2000.0, rh0c_pct=100.0)
+    assert dry.snow_level_m[0, 0, 0] == pytest.approx(wet.snow_level_m[0, 0, 0])
+
+
+def test_equation_of_time_matches_the_almanac():
+    assert equation_of_time_min(307) == pytest.approx(16.4, abs=1.0)  # 3 November, sun fast
+    assert equation_of_time_min(42) == pytest.approx(-14.2, abs=1.0)  # 11 February, sun slow
+    assert abs(equation_of_time_min(105)) < 1.5  # mid April, near zero
+
+
+def test_each_peak_uses_its_own_ground_height():
+    f = build_forcing(row(T0, 2), row(T0 + timedelta(hours=1), 2), np.array([2150.0, 3050.0]), LON, CFG)
+    assert f.t_c[0, band(2150), 0] == pytest.approx(0.0, abs=0.01)
+    assert f.t_c[1, band(3050), 0] == pytest.approx(0.0, abs=0.01)

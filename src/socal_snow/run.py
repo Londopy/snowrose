@@ -21,6 +21,12 @@ HOUR = timedelta(hours=1)
 INDEX_SCALE = 100
 
 
+@dataclass
+class Progress:
+    last: object = None     # newest row the state has been stepped to
+    added: int = 0
+
+
 @dataclass(frozen=True)
 class Run:
     area: str
@@ -110,39 +116,56 @@ def _replay(run, now):
     return state, prev
 
 
-def _status(run, now, last, added):
+def _status(run, now, progress, error=None):
+    last = progress.last
     lag = None if last is None else round((now - last.valid) / HOUR, 1)
+    started = now >= config.season_start(run.cfg)
     status = {
         "area": run.area,
         "ran_at": format_time(now),
         "last_valid": None if last is None else format_time(last.valid),
         "lag_h": lag,
-        "stale": lag is None or lag > run.cfg.run.stale_after_h,
-        "hours_added": added,
+        "stale": started if lag is None else lag > run.cfg.run.stale_after_h,
+        "hours_added": progress.added,
         "model": run.stamp,
+        "error": error,
     }
     store.write_status(run.data_dir, status)
     return status
+
+
+def _advance(run, now, fetch_row, max_hours, progress):
+    start = config.season_start(run.cfg)
+    if now < start:
+        return
+    state, prev = _replay(run, now)
+    if prev is None:
+        prev = fetch_row(start)
+        if prev is None:
+            return
+        prev = points.append_row(run.data_dir, run.area, run.zones.slugs, prev)
+    progress.last = prev
+    while progress.added < max_hours and prev.valid + HOUR <= now:
+        row = fetch_row(prev.valid + HOUR)
+        if row is None:
+            return
+        # archived before stepping, and stepped from the archived (rounded) row, so a later replay
+        # of this hour gives exactly the same state
+        row = points.append_row(run.data_dir, run.area, run.zones.slugs, row)
+        state = _hour(run, state, prev, row)
+        prev = progress.last = row
+        progress.added += 1
 
 
 def run_area(area, data_dir, now: datetime, cfg, zones, ground_m, fetch_row, stamp, max_hours):
     """Bring one area up to now. fetch_row(valid) returns the HRRR row for an hour, or None if
     nothing is published for it yet. Returns the status that was written."""
     run = Run(area, str(data_dir), cfg, zones, ground_m, stamp, load_params())
-    state, prev = _replay(run, now)
-    if prev is None:
-        prev = fetch_row(config.season_start(cfg))
-        if prev is None:
-            return _status(run, now, None, 0)
-        prev = points.append_row(run.data_dir, area, zones.slugs, prev)
-    added = 0
-    while added < max_hours and prev.valid + HOUR <= now:
-        row = fetch_row(prev.valid + HOUR)
-        if row is None:
-            break
-        # archived before stepping, and stepped from the archived (rounded) row, so a later replay
-        # of this hour gives exactly the same state
-        row = points.append_row(run.data_dir, area, zones.slugs, row)
-        state = _hour(run, state, prev, row)
-        prev, added = row, added + 1
-    return _status(run, now, prev, added)
+    progress = Progress()
+    try:
+        _advance(run, now, fetch_row, max_hours, progress)
+    except Exception as e:
+        # the status file has to say so, or the last good run's "fresh" would stand; the error still propagates
+        _status(run, now, progress, error=f"{type(e).__name__}: {e}")
+        raise
+    return _status(run, now, progress)

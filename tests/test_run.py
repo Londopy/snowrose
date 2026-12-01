@@ -1,3 +1,4 @@
+import dataclasses
 import json
 import math
 import os
@@ -244,3 +245,67 @@ def test_record_shows_the_storm(tmp_path):
     assert min(peak["storm"]) >= 45  # 22 mm of new snow on every aspect
     assert min(peak["snow_mm"]) == 2.0
     assert rec["surface_names"][peak["surface"][0]] in ("powder", "wind-affected")
+
+
+def test_a_failed_run_still_reports_the_lag(tmp_path):
+    go(tmp_path, 8)
+    with pytest.raises(OSError):
+        go(tmp_path, 20, Feed(fail_at=START + timedelta(hours=9)))
+    status = read(tmp_path / "status.json")["areas"]["baldy"]
+    assert status["last_valid"] == "2026-11-01T08:00Z" and status["lag_h"] == 12 and status["stale"] is True
+    assert "example.test" in status["error"]
+
+
+def test_a_peak_publishes_what_a_run_of_it_alone_gives(tmp_path):
+    go(tmp_path / "both", 40)
+    # one solar clock per area, so the lone peak keeps the pair's mean longitude
+    alone = Zones(slugs=["thunder"], lat=ZONES.lat[1:], lon=np.array([ZONES.lon.mean()]), summit_m=ZONES.summit_m[1:],
+                  cells=ZONES.cells[1:], horizon=ZONES.horizon[1:])
+
+    class One(Feed):
+        def __call__(self, valid):
+            r = super().__call__(valid)
+            return dataclasses.replace(r, **{f: getattr(r, f)[1:] for f in points.SOURCES})
+
+    run_area("baldy", tmp_path / "one", START + timedelta(hours=40), CFG, alone, GROUND[1:], One(), STAMP, 1000)
+    for h in (3, 20, 40):
+        both = read(hour_file(tmp_path / "both", h))["peaks"]["thunder"]
+        assert both == read(hour_file(tmp_path / "one", h))["peaks"]["thunder"], h
+
+
+def test_a_failure_while_replaying_is_reported_too(tmp_path):
+    go(tmp_path, 6)
+    day = tmp_path / "points" / "baldy" / "2026-11-01.json"
+    doc = read(day)
+    del doc["hours"]["2026-11-01T03:00Z"]
+    day.write_text(json.dumps(doc), encoding="utf-8")
+    with pytest.raises(ValueError):
+        go(tmp_path, 7)
+    status = read(tmp_path / "status.json")["areas"]["baldy"]
+    assert "2026-11-01T03:00Z" in status["error"] and status["stale"] is True
+
+
+def test_a_good_run_reports_no_error(tmp_path):
+    assert go(tmp_path, 3)["error"] is None
+
+
+def test_before_the_season_nothing_is_fetched(tmp_path):
+    feed = Feed()
+    status = go(tmp_path, 0, feed, now=START - timedelta(hours=5))
+    assert feed.calls == [] and not os.path.exists(tmp_path / "points")
+    assert status["last_valid"] is None and status["stale"] is False and status["hours_added"] == 0
+
+
+def test_status_and_snapshot_pointer_carry_the_notice(tmp_path):
+    go(tmp_path, 30)
+    assert read(tmp_path / "status.json")["notice"] == config.NOTICE
+    assert read(tmp_path / "state" / "baldy" / "latest.json")["notice"] == config.NOTICE
+
+
+def test_an_older_hour_never_replaces_latest(tmp_path):
+    go(tmp_path, 6)
+    newest = read(tmp_path / "out" / "baldy" / "latest.json")
+    old = read(hour_file(tmp_path, 2))
+    os.remove(hour_file(tmp_path, 2))
+    assert store.write_hour(tmp_path, "baldy", old) is True
+    assert read(tmp_path / "out" / "baldy" / "latest.json") == newest

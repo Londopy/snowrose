@@ -6,12 +6,15 @@ record everything else can be rebuilt from.
 
 import json
 import os
+import sys
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+import eccodes
 import numpy as np
 
 from . import hrrr
+from .config import NOTICE
 from .files import write_atomic
 from .times import format_time, parse_time
 
@@ -31,7 +34,7 @@ SOURCES = {
     "sw_wm2": ("sw", 0.0),
 }
 KEYS = [key for key, _ in SOURCES.values()]
-# a cold air mass has no freezing level above ground; forcing.py handles that
+# in cold air HRRR puts the freezing level under the ground, or leaves it out; forcing.py handles both
 MAY_BE_MISSING = ("z0c_m", "rh0c_pct")
 
 
@@ -60,14 +63,27 @@ def _complete(row):
     return not any(np.isnan(getattr(row, name)).any() for name in SOURCES if name not in MAY_BE_MISSING)
 
 
-def fetch_row(valid, cells, http, cfg):
-    """The row for one valid hour from the shortest-lead forecast that has it, or None."""
-    for lead in range(1, cfg.hrrr.max_lead_h + 1):
+def _sources(valid, cfg):
+    """The (cycle, lead) pairs that could hold a valid hour, shortest lead first."""
+    for lead in range(1, cfg.hrrr.max_long_lead_h + 1):
         cycle = valid - timedelta(hours=lead)
+        if lead <= cfg.hrrr.max_lead_h or cycle.hour % 6 == 0:
+            yield cycle, lead
+
+
+def fetch_row(valid, cells, grid_north, http, cfg):
+    """The row for one valid hour from the shortest-lead forecast that has it, or None.
+    grid_north is how far the grid's up direction is turned from true north at each cell."""
+    for cycle, lead in _sources(valid, cfg):
         try:
             raw = hrrr.read_points(cycle, lead, KEYS, cells, http, cfg)
         except hrrr.NotPublished:
             continue
+        except (LookupError, eccodes.CodesInternalError) as e:
+            # a broken file never mends; the next cycle back usually has the hour
+            print(f"skipping {hrrr.url(cfg.hrrr.base_url, cycle, lead)}: {e}", file=sys.stderr)
+            continue
+        raw["u700"], raw["v700"] = hrrr.earth_winds(raw["u700"], raw["v700"], grid_north)
         row = Row(valid, cycle, lead, **{name: raw[key] + offset for name, (key, offset) in SOURCES.items()})
         if _complete(row):
             return row
@@ -101,7 +117,7 @@ def append_row(data_dir, area, slugs, row):
     """Add a row to its day file and return it as archived (rounded). An hour already there
     is left as it was first written, and that first version is what comes back."""
     path = _day_path(data_dir, area, row.valid)
-    doc = _read_day(path) or {"schema": 1, "area": area, "peaks": list(slugs), "hours": {}}
+    doc = _read_day(path) or {"schema": 1, "notice": NOTICE, "area": area, "peaks": list(slugs), "hours": {}}
     if doc["peaks"] != list(slugs):
         raise ValueError(f"{path} was written for peaks {doc['peaks']}, not {list(slugs)}")
     key = format_time(row.valid)
@@ -136,14 +152,16 @@ def locate_cells(peaks, cycle, http, cfg):
         raise hrrr.GridChanged(f"{base}: ground is on a {shape} grid, expected {tuple(cfg.hrrr.grid)}")
     lats, lons = hrrr.grid_latlon(msg)
     cells = hrrr.nearest_cells(msg, [(p[3], p[4]) for p in peaks])
+    north = hrrr.grid_north_deg(lats, lons, shape[1], cells)
     return {
         p[0]: {
             "cell": int(c),
             "lat": round(float(lats[c]), 4),
             "lon": round(float(lons[c]), 4),
             "ground_m": round(float(ground[c]), 1),
+            "grid_north_deg": round(float(n), 2),
         }
-        for p, c in zip(peaks, cells)
+        for p, c, n in zip(peaks, cells, north)
     }
 
 
@@ -163,4 +181,4 @@ def load_cells(path, area, slugs):
     missing = [s for s in slugs if s not in found]
     if missing:
         raise ValueError(f"{path} has no HRRR cell for {missing} in area {area!r}; run: socal-snow cells --area {area}")
-    return np.array([found[s]["cell"] for s in slugs]), np.array([found[s]["ground_m"] for s in slugs])
+    return tuple(np.array([found[s][key] for s in slugs]) for key in ("cell", "ground_m", "grid_north_deg"))

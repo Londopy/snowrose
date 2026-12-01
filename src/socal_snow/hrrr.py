@@ -82,12 +82,13 @@ class Http:
                 with urllib.request.urlopen(req, timeout=self.timeout_s) as r:
                     body = r.read()
             except urllib.error.HTTPError as e:
-                if e.code == 404:
+                # 416: the object is shorter than its index says, so it is not all there
+                if e.code in (404, 416):
                     raise NotPublished(url) from None
                 if e.code < 500:
                     raise OSError(f"{url}: HTTP {e.code}") from None
                 problem = f"HTTP {e.code}"
-            except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError) as e:
+            except (OSError, http.client.HTTPException) as e:
                 problem = str(e) or type(e).__name__
             else:
                 if want is None or len(body) == want:
@@ -121,6 +122,21 @@ def grid_latlon(msg):
     return lats, np.where(lons > 180, lons - 360, lons)
 
 
+def grid_north_deg(lats, lons, ni, cells):
+    """Bearing (degrees clockwise from true north) of the grid's +y axis at each cell.
+    HRRR winds are grid-relative, so this is how far they are turned from true."""
+    up = cells + ni
+    dlat = lats[up] - lats[cells]
+    dlon = (lons[up] - lons[cells]) * np.cos(np.radians(lats[cells]))
+    return np.degrees(np.arctan2(dlon, dlat))
+
+
+def earth_winds(u, v, grid_north_deg):
+    """Grid-relative wind components turned to east and north."""
+    a = np.radians(grid_north_deg)
+    return u * np.cos(a) + v * np.sin(a), v * np.cos(a) - u * np.sin(a)
+
+
 def nearest_cells(msg, points):
     """Flat index of the grid point nearest each (lat, lon), using the grid of any message."""
     lats, lons = grid_latlon(msg)
@@ -132,7 +148,8 @@ def nearest_cells(msg, points):
 def read_points(cycle, fhour, keys, cells, http, cfg):
     """Values of the named fields at the given flat cell indices, in the file's own units."""
     base = url(cfg.hrrr.base_url, cycle, fhour)
-    records = [find(parse_idx(http.get(base + ".idx").decode()), key, fhour) for key in keys]
+    index = parse_idx(http.get(base + ".idx").decode())
+    records = [find(index, key, fhour) for key in keys]
     # the fields are separate range requests, and the wait is all network
     with ThreadPoolExecutor(max_workers=cfg.hrrr.parallel) as pool:
         messages = list(pool.map(lambda r: http.get(base, r.start, r.end), records))

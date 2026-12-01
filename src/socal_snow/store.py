@@ -5,6 +5,7 @@ import os
 
 from socal_snowpack.state import load_state, save_state
 
+from .config import NOTICE
 from .files import write_atomic
 from .times import format_time, parse_time
 
@@ -19,7 +20,7 @@ def save_snapshot(data_dir, area, valid, state, stamp):
     folder = _state_dir(data_dir, area)
     os.makedirs(folder, exist_ok=True)
     save_state(state, os.path.join(folder, name))
-    pointer = {"valid": format_time(valid), "file": name, "model": stamp}
+    pointer = {"notice": NOTICE, "valid": format_time(valid), "file": name, "model": stamp}
     write_atomic(os.path.join(folder, "latest.json"), json.dumps(pointer, indent=1) + "\n")
 
 
@@ -65,5 +66,6 @@ def write_status(data_dir, status):
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             doc = json.load(f)
+    doc["notice"] = NOTICE
     doc["areas"][status["area"]] = status
     write_atomic(path, json.dumps(doc, indent=1, sort_keys=True) + "\n")

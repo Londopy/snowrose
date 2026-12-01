@@ -35,17 +35,17 @@ def cmd_cells(args, cfg):
         for slug, c in found.items():
             print(f"{slug}: cell {c['cell']} at {c['lat']}, {c['lon']}, ground {c['ground_m']:.0f} m")
         return
-    raise OSError("no HRRR cycle from the last 8 hours is published")
+    raise OSError("no HRRR cycle from 2 to 7 hours ago is published")
 
 
 def cmd_run(args, cfg):
     config.area_peaks(cfg, args.area)
     z = zones.load_zones(zones_path(args.area))
-    cells, ground = points.load_cells(CELLS, args.area, z.slugs)
+    cells, ground, grid_north = points.load_cells(CELLS, args.area, z.slugs)
     http = hrrr.Http(cfg.hrrr.timeout_s, cfg.hrrr.retries)
 
     def fetch_row(valid):
-        return points.fetch_row(valid, cells, http, cfg)
+        return points.fetch_row(valid, cells, grid_north, http, cfg)
 
     status = run.run_area(
         args.area,
@@ -58,10 +58,15 @@ def cmd_run(args, cfg):
         config.model_stamp(),
         args.max_hours or cfg.run.max_hours,
     )
+    if status["stale"] and status["hours_added"] == 0:
+        # exit non-zero so the scheduled job goes red instead of idling quietly behind
+        print(f"socal-snow: {args.area} is stuck at {status['last_valid']}, lag {status['lag_h']} h", file=sys.stderr)
+        return 1
     if status["last_valid"] is None:
-        print(f"{args.area}: nothing published for the season start yet")
+        print(f"{args.area}: the season has not started")
     else:
         print(f"{args.area}: {status['last_valid']}, +{status['hours_added']} h, lag {status['lag_h']} h")
+    return 0
 
 
 def main(argv=None):
@@ -81,7 +86,7 @@ def main(argv=None):
     p.set_defaults(run=cmd_run)
     args = parser.parse_args(argv)
     try:
-        args.run(args, config.load_config())
+        return args.run(args, config.load_config()) or 0
     except (ValueError, OSError, hrrr.GridChanged) as e:
         print(f"socal-snow: {e}", file=sys.stderr)
         return 1

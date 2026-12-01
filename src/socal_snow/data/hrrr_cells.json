@@ -2,42 +2,49 @@
  "baldy": {
   "baldy": {
    "cell": 791845,
+   "grid_north_deg": -12.55,
    "ground_m": 2563.3,
    "lat": 34.278,
    "lon": -117.6598
   },
   "dawson": {
    "cell": 793645,
+   "grid_north_deg": -12.54,
    "ground_m": 2497.9,
    "lat": 34.3101,
    "lon": -117.6351
   },
   "harwood": {
    "cell": 791846,
+   "grid_north_deg": -12.53,
    "ground_m": 2471.4,
    "lat": 34.2838,
    "lon": -117.628
   },
   "pine": {
    "cell": 793645,
+   "grid_north_deg": -12.54,
    "ground_m": 2497.9,
    "lat": 34.3101,
    "lon": -117.6351
   },
   "telegraph": {
    "cell": 790048,
+   "grid_north_deg": -12.51,
    "ground_m": 2230.5,
    "lat": 34.2634,
    "lon": -117.5892
   },
   "thunder": {
    "cell": 790048,
+   "grid_north_deg": -12.51,
    "ground_m": 2230.5,
    "lat": 34.2634,
    "lon": -117.5892
   },
   "timber": {
    "cell": 788249,
+   "grid_north_deg": -12.51,
    "ground_m": 2216.2,
    "lat": 34.2371,
    "lon": -117.5821

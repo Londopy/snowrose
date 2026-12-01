@@ -1,4 +1,5 @@
 import io
+import ssl
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -140,3 +141,67 @@ def test_live_baldy_temperature():
     out = hrrr.read_points(cycle, 1, ["t2m", "precip", "z0c"], cells, http, cfg)
     assert 230 < out["t2m"][0] < 320
     assert out["precip"][0] >= 0
+
+
+def test_read_points_reads_the_index_once():
+    http = FakeHttp()
+    http.add(URL, [("TMP", "2 m above ground", "1 hour fcst", np.zeros(N)), ("DSWRF", "surface", "1 hour fcst", np.zeros(N))])
+    hrrr.read_points(CYCLE, 1, ["t2m", "sw"], np.array([0]), http, fake_config())
+    assert [u for u, _, _ in http.requests].count(URL + ".idx") == 1
+
+
+def test_grid_winds_turn_to_true_north():
+    # grid north 12.55 degrees west of true north, as at the Baldy cell: a wind up the grid blows to the NNW
+    u, v = hrrr.earth_winds(np.array([0.0]), np.array([10.0]), -12.55)
+    np.testing.assert_allclose([u[0], v[0]], [-2.17, 9.76], atol=0.01)
+
+
+def test_a_range_past_the_end_of_the_file_is_not_published(monkeypatch):
+    def urlopen(req, timeout):
+        raise urllib.error.HTTPError(URL, 416, "Requested Range Not Satisfiable", None, None)
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    with pytest.raises(hrrr.NotPublished):
+        real_http().get(URL, 10, 13)
+
+
+def test_forbidden_fails_at_once_with_the_url(monkeypatch):
+    calls = []
+
+    def urlopen(req, timeout):
+        calls.append(1)
+        raise urllib.error.HTTPError(URL, 403, "Forbidden", None, None)
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    with pytest.raises(OSError, match="wrfsfcf01.*403"):
+        real_http().get(URL, 10, 13)
+    assert len(calls) == 1
+
+
+def test_retries_wait_longer_each_time(monkeypatch):
+    waits = []
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout: Response(b"ab"))
+    with pytest.raises(OSError):
+        hrrr.Http(timeout_s=5, retries=3, sleep=waits.append).get(URL, 10, 13)
+    assert waits == [1, 2]
+
+
+def test_a_dropped_tls_connection_is_retried_and_named(monkeypatch):
+    calls = []
+
+    def urlopen(req, timeout):
+        calls.append(1)
+        raise ssl.SSLError("record layer failure")
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    with pytest.raises(OSError, match="wrfsfcf01"):
+        real_http().get(URL, 10, 13)
+    assert len(calls) == 3
+
+
+def test_grid_north_is_zero_on_a_north_up_grid_and_turned_on_a_skewed_one():
+    lats = np.array([34.0, 34.0, 34.1, 34.1])
+    lons = np.array([-118.0, -117.9, -118.0, -117.9])
+    np.testing.assert_allclose(hrrr.grid_north_deg(lats, lons, 2, np.array([0, 1])), [0.0, 0.0], atol=1e-9)
+    skewed = lons + np.array([0.0, 0.0, -0.02, -0.02])
+    assert hrrr.grid_north_deg(lats, skewed, 2, np.array([0]))[0] == pytest.approx(-9.4, abs=0.2)
