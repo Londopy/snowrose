@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from socal_snowpack.params import load_params
 
 from . import config, hrrr, points, run, zones
-from .hindcast import archive, events, report
+from .hindcast import archive, events, report, snowcover, zonecells
 from .files import write_atomic
 from .times import parse_time
 
@@ -113,6 +113,22 @@ def cmd_archive(args, cfg):
     )
 
 
+def cmd_snowcover(args, cfg):
+    settings = snowcover.load_settings()
+    http = hrrr.Http(cfg.hrrr.timeout_s, cfg.hrrr.retries)
+    layouts = {}
+    for area in args.areas or config.area_names(cfg):
+        tables = load_tables(area, cfg)
+        cells = zonecells.cells_for(config.area_peaks(cfg, area), tables.zones, args.terrain, cfg)
+        for year in args.winters:
+            c = snowcover.archive_winter(args.data, area, year, cells, tables.zones, http, cfg, settings, layouts)
+            print(
+                f"{area} {year}-{(year + 1) % 100:02d}: {c['added']} added ({c['no_index']} without an index), "
+                f"{c['present']} already there, {c['missing']} missing, {c['skipped']} on another grid, "
+                f"{c['unreadable']} unreadable"
+            )
+
+
 def cmd_report(args, cfg):
     tables = {area: load_tables(area, cfg) for area in config.area_names(cfg)}
     result = report.build(args.data, cfg, load_params(), tables, events.load_events(cfg=cfg), config.model_stamp())
@@ -142,6 +158,12 @@ def main(argv=None):
     p.add_argument("--to", dest="end", required=True, help="last hour, inclusive")
     p.add_argument("--area", action="append", help="an area to archive; repeat for more (default: all)")
     p.set_defaults(run=cmd_archive)
+    p = sub.add_parser("snowcover", help="archive what Sentinel-2 saw on each zone, for whole winters")
+    p.add_argument("--data", required=True, help="folder holding snowcover/")
+    p.add_argument("--terrain", default=os.path.join("data-local", "tiles"), help="where to keep downloaded tiles")
+    p.add_argument("--winters", type=int, nargs="+", required=True, help="the years the winters start in")
+    p.add_argument("--areas", nargs="+", help="areas to archive (default: all)")
+    p.set_defaults(run=cmd_snowcover)
     p = sub.add_parser("report", help="replay the archived winters and write the hindcast report")
     p.add_argument("--data", required=True, help="a checkout of the hindcast branch")
     p.add_argument("--out", required=True, help="folder to write hindcast.md and hindcast.json into")

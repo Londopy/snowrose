@@ -1,0 +1,14 @@
+# Settings for checking the model's snow cover against Sentinel-2 scenes. They were fixed before
+# any comparison was run and are not to be changed after seeing results.
+
+stac_url = "https://earth-search.aws.element84.com/v1/search"
+collection = "sentinel-2-l2a"
+season_end = "07-01"      # scenes run from the winter's start to here; real melt-out is often after April
+snow_classes = [11]       # scene classification: snow or ice
+clear_classes = [4, 5, 6] # vegetation, bare ground, water; everything else is cloud, shadow or unknown
+min_valid_frac = 0.5      # a zone is judged on a scene only if this share of its cells is snow or clear
+snow_frac = 0.5           # and counts as snow-covered at this share of those
+model_swe_mm = 10.0       # the model counts as snow-covered at this much water
+min_episode_days = 5      # a model snow spell shorter than the satellite's revisit cannot be judged
+min_snow_days = 14        # a zone-winter with less snow than this, in model or scenes, has no melt-out to compare
+within_days = 7           # the spec's "about a week"
