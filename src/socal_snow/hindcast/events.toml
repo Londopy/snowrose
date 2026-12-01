@@ -8,8 +8,8 @@
 # - date is the day of the avalanche or the fall, local time. Where a page gives
 #   only a weekday, the date was worked out from the page's publication date.
 #   date_slack_days says how many days either side it could really have been.
-# - elev_m is given only when a source states an elevation, as that elevation
-#   give or take 100 m.
+# - elev_m is given only when a source states an elevation: that elevation
+#   give or take 100 m, or the stretch of slope the source describes.
 # - aspects are given only when a source states one, or names a feature whose
 #   aspect can be read off the map. The summary says which.
 # - problem is given only when a source names the avalanche type.

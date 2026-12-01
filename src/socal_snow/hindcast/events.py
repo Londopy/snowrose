@@ -63,8 +63,23 @@ def _check(raw, cfg):
             peak is None or (area in areas and peak in [p[0] for p in config.area_peaks(cfg, area)]),
             f"is not a peak of area {area!r}",
         ),
-        ("aspects", set(raw.get("aspects", [])) <= set(ASP_NAMES), f"must come from {ASP_NAMES}"),
-        ("elev_m", elev is None or (len(elev) == 2 and elev[0] < elev[1]), "must be [low, high] in metres"),
+        (
+            "aspects",
+            isinstance(raw.get("aspects", []), list) and set(raw.get("aspects", [])) <= set(ASP_NAMES),
+            f"must be a list of names from {ASP_NAMES}",
+        ),
+        (
+            "elev_m",
+            elev is None
+            or (
+                isinstance(elev, list)
+                and len(elev) == 2
+                and all(type(v) in (int, float) for v in elev)
+                and elev[0] < elev[1]
+            ),
+            "must be [low, high] in metres",
+        ),
+        ("tested", type(tested) is bool, "must be true or false"),
         (
             "problem",
             raw.get("problem") is None or (raw["problem"] in PROBLEMS and raw.get("kind") == "avalanche"),

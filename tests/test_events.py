@@ -92,6 +92,9 @@ def test_a_named_peak_without_aspect_is_peak_level(tmp_path):
         ('kind = "avalanche"', 'kind = "rockfall"', "kind"),
         ('aspects = ["SE", "S"]', 'aspects = ["SE", "up"]', "aspects"),
         ("elev_m = [2600, 3000]", "elev_m = [3000, 2600]", "elev_m"),
+        ("elev_m = [2600, 3000]", "elev_m = 2600", "elev_m"),
+        ('aspects = ["SE", "S"]', 'aspects = "SE"', "aspects"),
+        ('problem = "wind"', 'problem = "wind"\ntested = "false"\nwhy_not = "no weather"', "tested"),
         ('problem = "wind"', 'problem = "cornice"', "problem"),
         ("date = 2017-01-26", 'date = "late January 2017"', "date"),
         ('sources = ["https://example.test/a", "https://example.test/b"]', "sources = []", "sources"),
@@ -126,6 +129,11 @@ def test_mask_uses_aspect_and_elevation(tmp_path):
     assert mask.shape == (7, 5, 8)
     assert mask[0, 2, [3, 4]].all() and mask[0, 3, [3, 4]].all()  # 2,600-2,900 and 2,900-3,200 m, SE and S
     assert mask.sum() == 4  # nothing else, and no other peak
+
+
+def test_an_elevation_that_stops_at_a_band_edge_leaves_the_band_above_out(tmp_path):
+    (e,) = load(tmp_path, FULL.replace("elev_m = [2600, 3000]", "elev_m = [2400, 2600]"))
+    assert zone_mask(e, baldy_zones())[0].any(axis=1).tolist() == [False, True, False, False, False]
 
 
 def test_mask_leaves_out_zones_without_terrain(tmp_path):
