@@ -85,10 +85,17 @@ def record(area, zones, row, forcing, out, stamp):
     }
 
 
+def advance(state, prev, row, zones, ground_m, cfg, params):
+    """Step the model through the hour from prev to row. Returns the new state, the forcing
+    it was given and the hour's outputs. Writes nothing."""
+    forcing = build_forcing(prev, row, ground_m, float(np.mean(zones.lon)), cfg)
+    state, out = step(state, forcing, params, zones.horizon)
+    return state, forcing, out
+
+
 def _hour(run, state, prev, row):
     """Step the hour from prev to row, publish it, and snapshot at 00Z."""
-    forcing = build_forcing(prev, row, run.ground_m, float(np.mean(run.zones.lon)), run.cfg)
-    state, out = step(state, forcing, run.params, run.zones.horizon)
+    state, forcing, out = advance(state, prev, row, run.zones, run.ground_m, run.cfg, run.params)
     store.write_hour(run.data_dir, run.area, record(run.area, run.zones, row, forcing, out, run.stamp))
     if row.valid.hour == 0:
         store.save_snapshot(run.data_dir, run.area, row.valid, state, run.stamp)
