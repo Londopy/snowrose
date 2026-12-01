@@ -312,3 +312,34 @@ def test_filled_rows_round_trip(tmp_path):
     assert [r.lead_h for r in back] == [1, 0, 0, 1]
     np.testing.assert_allclose(back[1].t2m_c, [1.0, 1.0], atol=0.01)
     assert back[1].cycle == back[1].valid
+
+
+def test_every_field_is_split_to_its_own_area():
+    http = FakeHttp()
+    ramp = [(n, lv, p, v + np.arange(N)) for n, lv, p, v in fields(1)]
+    http.add(hrrr.url(BASE, VALID - timedelta(hours=1), 1), ramp)
+    cells = {"baldy": np.array([6, 0]), "jacinto": np.array([3])}
+    north = {"baldy": np.zeros(2), "jacinto": np.zeros(1)}
+    both = points.fetch_rows(VALID, cells, north, http, fake_config())
+    for area in cells:
+        alone = points.fetch_rows(VALID, {area: cells[area]}, {area: north[area]}, http, fake_config())[area]
+        for name in points.SOURCES:
+            np.testing.assert_array_equal(getattr(both[area], name), getattr(alone, name), err_msg=f"{area} {name}")
+
+
+def test_a_missing_surface_file_is_read_from_the_pressure_file():
+    http = FakeHttp()
+    http.add(hrrr.url(BASE, VALID - timedelta(hours=1), 1, "wrfprs"), fields(1, t2m=275.15))
+    http.add(hrrr.url(BASE, VALID - timedelta(hours=2), 2), fields(2, t2m=280.15))
+    rows = points.fetch_rows(VALID, {"x": np.array([0])}, {"x": np.zeros(1)}, http, fake_config())
+    assert rows["x"].lead_h == 1
+    np.testing.assert_allclose(rows["x"].t2m_c, [2.0], atol=0.01)
+
+
+def test_the_surface_file_is_preferred_when_both_exist():
+    http = FakeHttp()
+    publish(http, VALID, 1, t2m=273.15)
+    http.add(hrrr.url(BASE, VALID - timedelta(hours=1), 1, "wrfprs"), fields(1, t2m=290.15))
+    row = points.fetch_row(VALID, CELLS, NORTH, http, fake_config())
+    np.testing.assert_allclose(row.t2m_c, [0.0, 0.0], atol=0.01)
+    assert not any("wrfprs" in u for u, _, _ in http.requests)

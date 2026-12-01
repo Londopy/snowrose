@@ -60,8 +60,9 @@ def find(records, key, fhour):
     raise LookupError(f"no {key} ({name}, {level}) in the file's index")
 
 
-def url(base, cycle, fhour):
-    return f"{base}/hrrr.{cycle:%Y%m%d}/conus/hrrr.t{cycle:%H}z.wrfsfcf{fhour:02d}.grib2"
+def url(base, cycle, fhour, kind="wrfsfc"):
+    """Where a forecast file is. kind is the product: wrfsfc (surface) or wrfprs (pressure levels)."""
+    return f"{base}/hrrr.{cycle:%Y%m%d}/conus/hrrr.t{cycle:%H}z.{kind}f{fhour:02d}.grib2"
 
 
 class Http:
@@ -145,9 +146,9 @@ def nearest_cells(msg, points):
     )
 
 
-def read_points(cycle, fhour, keys, cells, http, cfg):
+def read_points(cycle, fhour, keys, cells, http, cfg, kind="wrfsfc"):
     """Values of the named fields at the given flat cell indices, in the file's own units."""
-    base = url(cfg.hrrr.base_url, cycle, fhour)
+    base = url(cfg.hrrr.base_url, cycle, fhour, kind)
     index = parse_idx(http.get(base + ".idx").decode())
     records = [find(index, key, fhour) for key in keys]
     # the fields are separate range requests, and the wait is all network

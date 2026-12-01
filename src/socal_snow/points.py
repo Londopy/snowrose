@@ -64,11 +64,14 @@ def _complete(row):
 
 
 def _sources(valid, cfg):
-    """The (cycle, lead) pairs that could hold a valid hour, shortest lead first."""
+    """The (cycle, lead, file kind) that could hold a valid hour, shortest lead first."""
     for lead in range(1, cfg.hrrr.max_long_lead_h + 1):
         cycle = valid - timedelta(hours=lead)
         if lead <= cfg.hrrr.max_lead_h or cycle.hour % 6 == 0:
-            yield cycle, lead
+            # the pressure-level file carries the same fields on the same grid, and the bucket
+            # has it for hours in the older winters whose surface file is missing
+            for kind in ("wrfsfc", "wrfprs"):
+                yield cycle, lead, kind
 
 
 def fetch_rows(valid, cells_by_area, north_by_area, http, cfg):
@@ -80,14 +83,14 @@ def fetch_rows(valid, cells_by_area, north_by_area, http, cfg):
     north = np.concatenate([north_by_area[n] for n in names])
     sizes = np.array([len(cells_by_area[n]) for n in names])
     ends = np.cumsum(sizes)
-    for cycle, lead in _sources(valid, cfg):
+    for cycle, lead, kind in _sources(valid, cfg):
         try:
-            raw = hrrr.read_points(cycle, lead, KEYS, cells, http, cfg)
+            raw = hrrr.read_points(cycle, lead, KEYS, cells, http, cfg, kind)
         except hrrr.NotPublished:
             continue
         except (LookupError, eccodes.CodesInternalError) as e:
             # a broken file never mends; the next cycle back usually has the hour
-            print(f"skipping {hrrr.url(cfg.hrrr.base_url, cycle, lead)}: {e}", file=sys.stderr)
+            print(f"skipping {hrrr.url(cfg.hrrr.base_url, cycle, lead, kind)}: {e}", file=sys.stderr)
             continue
         raw["u700"], raw["v700"] = hrrr.earth_winds(raw["u700"], raw["v700"], north)
         row = Row(valid, cycle, lead, **{name: raw[key] + offset for name, (key, offset) in SOURCES.items()})

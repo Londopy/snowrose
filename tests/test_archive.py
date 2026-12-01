@@ -1,6 +1,8 @@
 import os
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
+import numpy as np
 import pytest
 
 from socal_snow import config, points
@@ -104,3 +106,45 @@ def test_hindcast_code_is_outside_the_ingest_stamp():
     here = os.path.dirname(config.DEFAULT)
     folders = {os.path.relpath(p, here).replace(os.sep, "/").split("/")[0] for p in config._ingest_files()}
     assert "hindcast" not in folders and "points.py" in folders and "data" in folders
+
+
+class AreaFeed(Feed):
+    """Like Feed, but each area and peak has its own temperature: hour + 100 * area + 10 * peak."""
+
+    def __call__(self, valid):
+        rows = super().__call__(valid)
+        if rows is None:
+            return None
+        h = (valid - START) / HOUR
+        return {
+            a: replace(r, t2m_c=h + 100.0 * i + 10.0 * np.arange(len(r.t2m_c))) for i, (a, r) in enumerate(rows.items())
+        }
+
+
+def test_each_area_is_filled_from_its_own_rows(tmp_path):
+    go(tmp_path, 6, AreaFeed(missing=(2, 3)))
+    rows = archived(tmp_path, "jacinto", 6)
+    assert [r.lead_h for r in rows[1:5]] == [1, 0, 0, 1]
+    np.testing.assert_allclose([float(r.t2m_c[0]) for r in rows[1:5]], [101.0, 102.0, 103.0, 104.0])
+    assert all(r.t2m_c.shape == (1,) for r in rows)
+
+
+def test_an_hour_only_one_area_has_is_fetched_again(tmp_path):
+    only_baldy = {"baldy": SLUGS["baldy"]}
+    archive_range(tmp_path, only_baldy, START, START + 3 * HOUR, lambda v: {"baldy": Feed()(v)["baldy"]})
+    feed = Feed()
+    counts = go(tmp_path, 3, feed)
+    assert feed.calls == [START + h * HOUR for h in range(4)]
+    assert counts["present"] == 0 and len(archived(tmp_path, "jacinto", 3)) == 4
+
+
+def test_a_range_with_nothing_published_is_all_open(tmp_path):
+    counts = go(tmp_path, 3, Feed(missing=(0, 1, 2, 3)))
+    assert counts == {"added": 0, "filled": 0, "present": 0, "open_gap_h": 4}
+
+
+def test_a_long_gap_across_two_runs_is_filled_like_one_inside_a_run(tmp_path):
+    go(tmp_path, 99, Feed(missing=range(20, 100)))
+    counts = go(tmp_path, 130, Feed(missing=range(20, 120)), first=100)
+    assert counts["filled"] == 100 and counts["open_gap_h"] == 0
+    assert [r.lead_h for r in archived(tmp_path, "baldy", 130)].count(0) == 100
