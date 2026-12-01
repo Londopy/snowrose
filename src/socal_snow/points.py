@@ -7,7 +7,7 @@ record everything else can be rebuilt from.
 import json
 import os
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 import eccodes
@@ -64,30 +64,62 @@ def _complete(row):
 
 
 def _sources(valid, cfg):
-    """The (cycle, lead) pairs that could hold a valid hour, shortest lead first."""
+    """The (cycle, lead, file kind) that could hold a valid hour, shortest lead first."""
     for lead in range(1, cfg.hrrr.max_long_lead_h + 1):
         cycle = valid - timedelta(hours=lead)
         if lead <= cfg.hrrr.max_lead_h or cycle.hour % 6 == 0:
-            yield cycle, lead
+            # the pressure-level file carries the same fields on the same grid, and the bucket
+            # has it for hours in the older winters whose surface file is missing
+            for kind in ("wrfsfc", "wrfprs"):
+                yield cycle, lead, kind
 
 
-def fetch_row(valid, cells, grid_north, http, cfg):
-    """The row for one valid hour from the shortest-lead forecast that has it, or None.
-    grid_north is how far the grid's up direction is turned from true north at each cell."""
-    for cycle, lead in _sources(valid, cfg):
+def fetch_rows(valid, cells_by_area, north_by_area, http, cfg):
+    """A row per area for one valid hour, from the shortest-lead forecast that has every area's
+    fields, or None. An HRRR field covers the whole country, so one download serves every area.
+    north_by_area is how far the grid's up direction is turned from true north at each cell."""
+    names = list(cells_by_area)
+    cells = np.concatenate([cells_by_area[n] for n in names])
+    north = np.concatenate([north_by_area[n] for n in names])
+    sizes = np.array([len(cells_by_area[n]) for n in names])
+    ends = np.cumsum(sizes)
+    for cycle, lead, kind in _sources(valid, cfg):
         try:
-            raw = hrrr.read_points(cycle, lead, KEYS, cells, http, cfg)
+            raw = hrrr.read_points(cycle, lead, KEYS, cells, http, cfg, kind)
         except hrrr.NotPublished:
             continue
         except (LookupError, eccodes.CodesInternalError) as e:
             # a broken file never mends; the next cycle back usually has the hour
-            print(f"skipping {hrrr.url(cfg.hrrr.base_url, cycle, lead)}: {e}", file=sys.stderr)
+            print(f"skipping {hrrr.url(cfg.hrrr.base_url, cycle, lead, kind)}: {e}", file=sys.stderr)
             continue
-        raw["u700"], raw["v700"] = hrrr.earth_winds(raw["u700"], raw["v700"], grid_north)
+        raw["u700"], raw["v700"] = hrrr.earth_winds(raw["u700"], raw["v700"], north)
         row = Row(valid, cycle, lead, **{name: raw[key] + offset for name, (key, offset) in SOURCES.items()})
         if _complete(row):
-            return row
+            return {
+                n: replace(row, **{name: getattr(row, name)[lo:hi] for name in SOURCES})
+                for n, lo, hi in zip(names, ends - sizes, ends)
+            }
     return None
+
+
+def fetch_row(valid, cells, grid_north, http, cfg):
+    """The row for one valid hour at one set of cells, or None."""
+    rows = fetch_rows(valid, {"": cells}, {"": grid_north}, http, cfg)
+    return rows and rows[""]
+
+
+def fill_gap(before, after):
+    """Rows for the hours missing between two rows: the fields at the hour interpolated in time,
+    no precipitation, and lead_h 0 with cycle equal to valid to mark them as made up."""
+    hours = round((after.valid - before.valid) / timedelta(hours=1))
+    rows = []
+    for k in range(1, hours):
+        w = k / hours
+        arrays = {name: (1 - w) * getattr(before, name) + w * getattr(after, name) for name in SOURCES}
+        arrays["precip_mm"] = np.zeros_like(before.precip_mm)
+        valid = before.valid + timedelta(hours=k)
+        rows.append(Row(valid, valid, 0, **arrays))
+    return rows
 
 
 def _day_path(data_dir, area, day):

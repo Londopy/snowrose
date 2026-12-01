@@ -49,5 +49,206 @@
    "lat": 34.2371,
    "lon": -117.5821
   }
+ },
+ "bigbear": {
+  "sugarloaf": {
+   "cell": 777478,
+   "grid_north_deg": -12.02,
+   "ground_m": 2506.8,
+   "lat": 34.2108,
+   "lon": -116.8093
+  }
+ },
+ "crest": {
+  "baden_powell": {
+   "cell": 799039,
+   "grid_north_deg": -12.61,
+   "ground_m": 2175.0,
+   "lat": 34.3713,
+   "lon": -117.7518
+  },
+  "burnham": {
+   "cell": 799038,
+   "grid_north_deg": -12.63,
+   "ground_m": 2228.5,
+   "lat": 34.3654,
+   "lon": -117.7836
+  },
+  "hawkins": {
+   "cell": 797238,
+   "grid_north_deg": -12.65,
+   "ground_m": 2374.7,
+   "lat": 34.3333,
+   "lon": -117.8083
+  },
+  "islip": {
+   "cell": 799036,
+   "grid_north_deg": -12.67,
+   "ground_m": 2056.1,
+   "lat": 34.3536,
+   "lon": -117.8472
+  },
+  "lewis": {
+   "cell": 799037,
+   "grid_north_deg": -12.65,
+   "ground_m": 2193.8,
+   "lat": 34.3595,
+   "lon": -117.8154
+  },
+  "throop": {
+   "cell": 799037,
+   "grid_north_deg": -12.65,
+   "ground_m": 2193.8,
+   "lat": 34.3595,
+   "lon": -117.8154
+  },
+  "waterman": {
+   "cell": 799033,
+   "grid_north_deg": -12.73,
+   "ground_m": 2161.9,
+   "lat": 34.3359,
+   "lon": -117.9426
+  },
+  "williamson": {
+   "cell": 800835,
+   "grid_north_deg": -12.68,
+   "ground_m": 2030.4,
+   "lat": 34.3799,
+   "lon": -117.8544
+  }
+ },
+ "cucamonga": {
+  "bighorn_peak": {
+   "cell": 788249,
+   "grid_north_deg": -12.51,
+   "ground_m": 2216.2,
+   "lat": 34.2371,
+   "lon": -117.5821
+  },
+  "cucamonga": {
+   "cell": 788249,
+   "grid_north_deg": -12.51,
+   "ground_m": 2216.2,
+   "lat": 34.2371,
+   "lon": -117.5821
+  },
+  "ontario": {
+   "cell": 788248,
+   "grid_north_deg": -12.53,
+   "ground_m": 2224.4,
+   "lat": 34.2313,
+   "lon": -117.6139
+  }
+ },
+ "gorgonio": {
+  "anderson": {
+   "cell": 772078,
+   "grid_north_deg": -12.07,
+   "ground_m": 2822.6,
+   "lat": 34.115,
+   "lon": -116.8844
+  },
+  "bighorn_mtn": {
+   "cell": 770281,
+   "grid_north_deg": -12.03,
+   "ground_m": 2987.3,
+   "lat": 34.0999,
+   "lon": -116.814
+  },
+  "charlton": {
+   "cell": 772079,
+   "grid_north_deg": -12.05,
+   "ground_m": 2874.3,
+   "lat": 34.1206,
+   "lon": -116.8526
+  },
+  "dobbs": {
+   "cell": 770280,
+   "grid_north_deg": -12.05,
+   "ground_m": 3104.4,
+   "lat": 34.0943,
+   "lon": -116.8458
+  },
+  "dragons_head": {
+   "cell": 770280,
+   "grid_north_deg": -12.05,
+   "ground_m": 3104.4,
+   "lat": 34.0943,
+   "lon": -116.8458
+  },
+  "grinnell": {
+   "cell": 772080,
+   "grid_north_deg": -12.03,
+   "ground_m": 2824.7,
+   "lat": 34.1262,
+   "lon": -116.8208
+  },
+  "jepson": {
+   "cell": 770280,
+   "grid_north_deg": -12.05,
+   "ground_m": 3104.4,
+   "lat": 34.0943,
+   "lon": -116.8458
+  },
+  "san_gorgonio": {
+   "cell": 770281,
+   "grid_north_deg": -12.03,
+   "ground_m": 2987.3,
+   "lat": 34.0999,
+   "lon": -116.814
+  },
+  "sb_east": {
+   "cell": 773876,
+   "grid_north_deg": -12.1,
+   "ground_m": 2657.7,
+   "lat": 34.1357,
+   "lon": -116.9229
+  },
+  "sb_peak": {
+   "cell": 773876,
+   "grid_north_deg": -12.1,
+   "ground_m": 2657.7,
+   "lat": 34.1357,
+   "lon": -116.9229
+  },
+  "shields": {
+   "cell": 772078,
+   "grid_north_deg": -12.07,
+   "ground_m": 2822.6,
+   "lat": 34.115,
+   "lon": -116.8844
+  }
+ },
+ "jacinto": {
+  "jean": {
+   "cell": 748695,
+   "grid_north_deg": -11.94,
+   "ground_m": 2735.5,
+   "lat": 33.7954,
+   "lon": -116.6699
+  },
+  "marion": {
+   "cell": 748694,
+   "grid_north_deg": -11.96,
+   "ground_m": 2666.8,
+   "lat": 33.7898,
+   "lon": -116.7015
+  },
+  "san_jacinto": {
+   "cell": 750494,
+   "grid_north_deg": -11.94,
+   "ground_m": 2545.2,
+   "lat": 33.8217,
+   "lon": -116.6766
+  }
+ },
+ "wrightwood": {
+  "wright": {
+   "cell": 795444,
+   "grid_north_deg": -12.54,
+   "ground_m": 2265.8,
+   "lat": 34.3363,
+   "lon": -117.6422
+  }
  }
 }

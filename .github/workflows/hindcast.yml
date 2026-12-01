@@ -1,0 +1,93 @@
+name: Hindcast archive
+
+# Fills the hindcast branch with what HRRR said at every peak, hour by hour,
+# for past winters. Started by hand; one job per winter, about 90 minutes each.
+# Safe to run again: hours already archived are skipped.
+on:
+  workflow_dispatch:
+    inputs:
+      winters:
+        description: Winters to archive, as a JSON list of the years they start in
+        default: "[2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]"
+
+permissions:
+  contents: write   # pushes the hindcast branch
+
+jobs:
+  archive:
+    name: winter ${{ matrix.winter }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    # two runs of one winter would write the same files and collide on the push
+    concurrency:
+      group: hindcast-${{ matrix.winter }}
+      cancel-in-progress: false
+    strategy:
+      # a winter with a bad stretch of HRRR should not stop the others
+      fail-fast: false
+      matrix:
+        winter: ${{ fromJSON(inputs.winters) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: hindcast
+          path: hindcast
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install .
+      # A month at a time, pushing after each, so a job that dies keeps what it
+      # finished. The months are November to April, the same winter that
+      # [hindcast] in config.toml describes.
+      - name: Archive the winter
+        env:
+          WINTER: ${{ matrix.winter }}
+        run: |
+          git -C hindcast config user.name "github-actions[bot]"
+          git -C hindcast config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          failed=0
+          for m in 0 1 2 3 4 5; do
+            from=$(date -u -d "$WINTER-11-01 +$m month" +%Y-%m-%dT00:00Z)
+            to=$(date -u -d "$WINTER-11-01 +$((m + 1)) month -1 hour" +%Y-%m-%dT%H:00Z)
+            # the command picks up where it stopped, so trying a month again after a network
+            # failure only fetches what is still missing
+            done_ok=0
+            for attempt in 1 2 3; do
+              if line=$(socal-snow archive --data hindcast --from "$from" --to "$to"); then
+                done_ok=1
+                break
+              fi
+              sleep 30
+            done
+            git -C hindcast add -A
+            if ! git -C hindcast diff --cached --quiet; then
+              git -C hindcast commit -q -m "winter $WINTER: ${from:0:7}"
+              # ten jobs push to this one branch, never the same files, so a rebase always applies
+              pushed=0
+              for try in 1 2 3 4 5 6; do
+                if git -C hindcast pull -q --rebase origin hindcast && git -C hindcast push -q; then
+                  pushed=1
+                  break
+                fi
+                sleep $((RANDOM % 20 + 5))
+              done
+              if [ "$pushed" != 1 ]; then
+                echo "::error::could not push $from to the hindcast branch after 6 tries"
+                exit 1
+              fi
+            fi
+            if [ "$done_ok" != 1 ]; then
+              echo "::error::$from could not be archived after 3 tries"
+              echo "- $from: FAILED after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+              failed=1
+              continue
+            fi
+            echo "$line"
+            echo "- $line" >> "$GITHUB_STEP_SUMMARY"
+            # every hour should come straight from HRRR; anything else is worth a look
+            if ! echo "$line" | grep -q " 0 filled, .* 0 left unfilled"; then
+              echo "::warning::$line"
+            fi
+          done
+          exit "$failed"

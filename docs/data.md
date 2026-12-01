@@ -27,7 +27,9 @@ The source of truth. Model state and hour records can be rebuilt from these file
 Each hour holds one value per peak, in `peaks` order, taken from the HRRR grid cell nearest
 the peak (`src/socal_snow/data/hrrr_cells.json`). `cycle` and `lead_h` say which forecast it
 came from; `lead_h` is 1 unless that cycle was missing or broken, in which case the next
-older forecast that covers the hour is used.
+older forecast that covers the hour is used. `lead_h` 0 marks an hour no forecast covered,
+filled by interpolating between its neighbours with no precipitation. Only the hindcast
+archive (the `hindcast` branch) has those.
 
 | Field | Meaning |
 | --- | --- |

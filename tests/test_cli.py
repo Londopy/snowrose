@@ -1,4 +1,6 @@
-from socal_snow import cli, run
+import numpy as np
+
+from socal_snow import cli, config, points, run
 
 
 def test_unknown_area_fails_and_names_the_known_ones(tmp_path, capsys):
@@ -46,3 +48,51 @@ def test_a_backfill_that_is_still_far_behind_exits_zero(tmp_path, monkeypatch):
 
     monkeypatch.setattr(run, "run_area", fake_run_area)
     assert cli.main(["run", "--area", "baldy", "--data", str(tmp_path)]) == 0
+
+
+def test_archive_with_a_bad_time_says_what_a_time_looks_like(tmp_path, capsys):
+    assert cli.main(["archive", "--data", str(tmp_path), "--from", "20 Jan 2017", "--to", "2017-01-20T05:00Z"]) == 1
+    err = capsys.readouterr().err
+    assert "--from" in err and "2017-01-20T00:00Z" in err
+
+
+def test_archive_covers_every_area_by_default(tmp_path, capsys, monkeypatch):
+    seen = {}
+
+    def fake_archive_range(data_dir, slugs_by_area, start, end, fetch_rows):
+        seen.update(areas=list(slugs_by_area), peaks=sum(len(s) for s in slugs_by_area.values()), hours=(end - start))
+        return {"added": 6, "filled": 0, "present": 0, "open_gap_h": 0}
+
+    monkeypatch.setattr(cli.archive, "archive_range", fake_archive_range)
+    args = ["archive", "--data", str(tmp_path), "--from", "2017-01-20T00:00Z", "--to", "2017-01-20T05:00Z"]
+    assert cli.main(args) == 0
+    assert seen["areas"][0] == "baldy" and len(seen["areas"]) == 7 and seen["peaks"] == 34
+    assert "6 added" in capsys.readouterr().out
+    assert cli.main(args + ["--area", "jacinto"]) == 0
+    assert seen["areas"] == ["jacinto"]
+
+
+def test_archive_passes_each_areas_own_cells_and_grid_north(tmp_path, monkeypatch):
+    seen = {}
+
+    def fake_fetch_rows(valid, cells_by_area, north_by_area, http, cfg):
+        seen.update(cells=cells_by_area, north=north_by_area)
+        return None
+
+    monkeypatch.setattr(points, "fetch_rows", fake_fetch_rows)
+    args = ["archive", "--data", str(tmp_path), "--from", "2017-01-20T00:00Z", "--to", "2017-01-20T00:00Z"]
+    assert cli.main(args) == 0
+    cfg = config.load_config()
+    for area in config.area_names(cfg):
+        tables = cli.load_tables(area, cfg)
+        np.testing.assert_array_equal(seen["north"][area], tables.grid_north)
+        np.testing.assert_array_equal(seen["cells"][area], tables.cells)
+    assert -13 < seen["north"]["baldy"][0] < -12
+
+
+def test_archive_refuses_a_time_off_the_hour_or_a_backwards_range(tmp_path, capsys):
+    base = ["archive", "--data", str(tmp_path)]
+    assert cli.main(base + ["--from", "2017-01-20T00:30Z", "--to", "2017-01-20T05:00Z"]) == 1
+    assert "on the hour" in capsys.readouterr().err
+    assert cli.main(base + ["--from", "2017-01-21T00:00Z", "--to", "2017-01-20T05:00Z"]) == 1
+    assert "after --to" in capsys.readouterr().err
