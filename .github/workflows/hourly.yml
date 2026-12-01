@@ -2,11 +2,11 @@ name: Hourly run
 
 # Pulls the newest HRRR hours for each area, steps the snowpack model and
 # publishes the result to the data branch. HRRR's one-hour forecast for a cycle
-# is on AWS about 50 minutes after the cycle time, so 20 past is the first
-# minute worth trying.
+# is on AWS about 50 minutes after the cycle time, so any minute from 20 past
+# is worth trying.
 on:
   schedule:
-    - cron: "20 * * * *"
+    - cron: "23 * * * *"
   workflow_dispatch:
     inputs:
       max_hours:
