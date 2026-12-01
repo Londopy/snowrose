@@ -44,6 +44,16 @@ def _lat_lon(rows, cols, zoom):
     return lat, lon
 
 
+def cells_for(peaks, zones, cache_dir, cfg, build=terrain.build, locate=summit_pixel):
+    """build_cells, refused unless it finds exactly the cells the zone tables count."""
+    cells = build_cells(peaks, cache_dir, cfg, build, locate)
+    counts = np.zeros(zones.cells.shape, np.int64)
+    np.add.at(counts, (cells.peak, cells.band, cells.sector), 1)
+    if not np.array_equal(counts, zones.cells):
+        raise ValueError("the terrain no longer gives the cells the zone tables were built from; rebuild the tables")
+    return cells
+
+
 def build_cells(peaks, cache_dir, cfg, build=terrain.build, locate=summit_pixel):
     """Every steep cell counted in the zone tables of a list of peak tuples, placed on the ground."""
     parts = []

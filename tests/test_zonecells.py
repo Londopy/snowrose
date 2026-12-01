@@ -49,6 +49,18 @@ def test_a_row_is_one_map_pixel():
     assert spread / (69 - 8) == pytest.approx(156543.03392 * np.cos(np.radians(34.0)) / 2**ZOOM, rel=0.01)
 
 
+def test_cells_are_checked_against_the_packaged_table():
+    table = zones()
+    c = zonecells.cells_for(PEAKS, table, "unused", CFG, build=north_wall, locate=listed_pixel)
+    assert len(c.peak) == table.cells.sum()
+
+    class Other:
+        cells = table.cells + (table.cells > 0)
+
+    with pytest.raises(ValueError, match="terrain"):
+        zonecells.cells_for(PEAKS, Other, "unused", CFG, build=north_wall, locate=listed_pixel)
+
+
 def tile_with_peak(x, y, z, cache_dir, at):
     """Flat ground at 2,000 m with one high cell."""
     tile = np.full((256, 256), 2000.0)

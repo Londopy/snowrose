@@ -50,6 +50,33 @@ def test_a_backfill_that_is_still_far_behind_exits_zero(tmp_path, monkeypatch):
     assert cli.main(["run", "--area", "baldy", "--data", str(tmp_path)]) == 0
 
 
+def test_snowcover_archives_every_area_for_each_winter(tmp_path, capsys, monkeypatch):
+    calls = []
+
+    def fake_archive(data_dir, area, year, cells, zones, http, cfg, settings, layouts):
+        calls.append((area, year, cells, zones.slugs[0], id(layouts)))
+        return {"added": 3, "present": 1, "missing": 0, "skipped": 2}
+
+    monkeypatch.setattr(cli.snowcover, "archive_winter", fake_archive)
+    monkeypatch.setattr(cli.zonecells, "cells_for", lambda peaks, zones, cache, cfg: f"cells of {peaks[0][0]}")
+    args = ["snowcover", "--data", str(tmp_path), "--terrain", str(tmp_path), "--winters", "2021", "2022"]
+    assert cli.main(args) == 0
+    assert [(c[0], c[1]) for c in calls[:3]] == [("baldy", 2021), ("baldy", 2022), ("cucamonga", 2021)]
+    assert len(calls) == 14 and calls[0][2] == "cells of baldy" and calls[0][3] == "baldy"
+    assert len({c[4] for c in calls}) == 1  # one store of file headers for the whole run
+    out = capsys.readouterr().out
+    assert "baldy 2021-22: 3 added, 1 already there, 0 missing, 2 on another grid" in out
+
+
+def test_snowcover_can_be_kept_to_some_areas(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(cli.snowcover, "archive_winter",
+                        lambda d, area, year, *rest: calls.append((area, year)) or {"added": 0, "present": 0, "missing": 0, "skipped": 0})  # fmt: skip
+    monkeypatch.setattr(cli.zonecells, "cells_for", lambda peaks, zones, cache, cfg: None)
+    args = ["snowcover", "--data", str(tmp_path), "--terrain", str(tmp_path), "--winters", "2022", "--areas", "jacinto"]
+    assert cli.main(args) == 0 and calls == [("jacinto", 2022)]
+
+
 def test_archive_with_a_bad_time_says_what_a_time_looks_like(tmp_path, capsys):
     assert cli.main(["archive", "--data", str(tmp_path), "--from", "20 Jan 2017", "--to", "2017-01-20T05:00Z"]) == 1
     err = capsys.readouterr().err

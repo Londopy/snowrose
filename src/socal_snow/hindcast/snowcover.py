@@ -4,19 +4,26 @@ The scene classification that ships with every scene says, for each 20 m pixel, 
 snow, ground, cloud, shadow or unknown. A zone's cells are looked up in it and counted.
 """
 
+import json
 import os
 import tomllib
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import numpy as np
 from socal_snowpack.grid import NB
 
+from .. import config
+from ..files import write_atomic
 from ..hrrr import NotPublished
-from . import cog
+from . import cog, scenes
+from .archive import winter_bounds
 
 SETTINGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "snowcover.toml")
+SOURCE = "Contains modified Copernicus Sentinel data, processed by ESA."
+TIME = "%Y-%m-%dT%H:%MZ"
+MARGIN_DEG = 0.02  # a zone reaches 1.5 km from its summit
 
 
 def load_settings(path=None):
@@ -63,3 +70,74 @@ def observe(scene, cells, n_peaks, http, settings, layouts):
     return Observation(
         scene.id, scene.when, scene.tile, _count(cells, snow | clear, n_peaks), _count(cells, snow, n_peaks)
     )
+
+
+def _path(data_dir, area, year):
+    return os.path.join(str(data_dir), "snowcover", area, f"{year}.json")
+
+
+def load_winter(data_dir, area, year):
+    """The observations archived for an area's winter, oldest first; none if there is no file."""
+    try:
+        with open(_path(data_dir, area, year), encoding="utf-8") as f:
+            doc = json.load(f)
+    except FileNotFoundError:
+        return []
+    shape = np.array(doc["cells"]).shape
+
+    def counts(v):
+        return np.zeros(shape, np.int32) if v is None else np.array(v, np.int32)
+
+    return [
+        Observation(s["id"], datetime.strptime(s["time"], TIME).replace(tzinfo=timezone.utc), s["tile"],
+                    counts(s["valid"]), counts(s["snow"]))
+        for s in doc["scenes"]
+    ]  # fmt: skip
+
+
+def _save(data_dir, area, year, zones, observations):
+    def counts(a):
+        return a.tolist() if a.any() else None
+
+    doc = {
+        "notice": config.NOTICE,
+        "source": SOURCE,
+        "area": area,
+        "winter": year,
+        "slugs": list(zones.slugs),
+        "cells": zones.cells.tolist(),
+        "scenes": [
+            {"id": o.scene_id, "time": f"{o.when:{TIME}}", "tile": o.tile, "valid": counts(o.valid), "snow": counts(o.snow)}
+            for o in sorted(observations, key=lambda o: (o.when, o.scene_id))
+        ],
+    }  # fmt: skip
+    write_atomic(_path(data_dir, area, year), json.dumps(doc, separators=(",", ":")) + "\n")
+
+
+def _season(year, cfg, settings):
+    month, day = (int(v) for v in settings.season_end.split("-"))
+    return winter_bounds(year, cfg)[0], datetime(year + 1, month, day, tzinfo=timezone.utc)
+
+
+def archive_winter(data_dir, area, year, cells, zones, http, cfg, settings, layouts):
+    """Add every scene of a winter that is not archived yet. Returns how many scenes were added,
+    already there, missing from the bucket (tried again next time) and on another grid."""
+    have = load_winter(data_dir, area, year)
+    known = {o.scene_id for o in have}
+    bbox = (zones.lon.min() - MARGIN_DEG, zones.lat.min() - MARGIN_DEG,
+            zones.lon.max() + MARGIN_DEG, zones.lat.max() + MARGIN_DEG)  # fmt: skip
+    found, skipped = scenes.search(bbox, *_season(year, cfg, settings), http, settings)
+    counts = {"added": 0, "present": 0, "missing": 0, "skipped": skipped}
+    for scene in found:
+        if scene.id in known:
+            counts["present"] += 1
+            continue
+        seen = observe(scene, cells, len(zones.slugs), http, settings, layouts)
+        if seen.missing:
+            counts["missing"] += 1
+            continue
+        have.append(seen)
+        counts["added"] += 1
+    if counts["added"]:
+        _save(data_dir, area, year, zones, have)
+    return counts

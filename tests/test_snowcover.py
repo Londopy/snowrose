@@ -1,7 +1,9 @@
+import json
 from datetime import datetime, timezone
 
 import numpy as np
 
+from socal_snow import config
 from socal_snow.hindcast import snowcover
 from socal_snow.hindcast.scenes import Scene
 from socal_snow.hindcast.zonecells import ZoneCells
@@ -96,3 +98,107 @@ def test_the_header_is_read_once_per_scene():
 def test_a_missing_file_gives_an_empty_observation():
     obs = snowcover.observe(scene(), cells_at([(20, 20)]), 1, Served({}), SETTINGS, {})
     assert obs.valid.sum() == 0 and obs.snow.sum() == 0 and obs.missing
+
+
+CFG = config.load_config()
+
+
+class Zoned:
+    slugs = ["baldy"]
+    lat = np.array([34.289])
+    lon = np.array([-117.646])
+    cells = np.zeros((1, 5, 8), np.int32)
+
+
+Zoned.cells[0, 2, 4] = 4
+
+
+def a_scene(day, hour=18):
+    ident = f"S2A_11SMT_202302{day:02d}_0_L2A"
+    return Scene(ident, datetime(2023, 2, day, hour, 44, tzinfo=timezone.utc), "11SMT", ORIGIN, 20.0, (60, 60),
+                 f"https://example.test/{ident}/SCL.tif")  # fmt: skip
+
+
+def archive(tmp_path, monkeypatch, found, files, year=2022):
+    seen = {}
+
+    def fake_search(bbox, start, end, http, settings):
+        seen.update(bbox=bbox, start=start, end=end)
+        return found, 0
+
+    monkeypatch.setattr(snowcover.scenes, "search", fake_search)
+    http = Served(files)
+    cells = cells_at([(20, 20), (20, 21), (21, 20), (21, 21)])
+    counts = snowcover.archive_winter(tmp_path, "baldy", year, cells, Zoned, http, CFG, SETTINGS, {})
+    return counts, http, seen
+
+
+def snowy(value=SNOW):
+    classes = np.full((60, 60), GROUND, np.uint8)
+    classes[20, 20:22] = value
+    return make_tiff(classes, 16)
+
+
+def test_archive_stores_each_scene_once(tmp_path, monkeypatch):
+    found = [a_scene(12), a_scene(17)]
+    files = {s.scl_url: snowy() for s in found}
+    counts, _, _ = archive(tmp_path, monkeypatch, found, files)
+    assert counts == {"added": 2, "present": 0, "missing": 0, "skipped": 0}
+    again, http, _ = archive(tmp_path, monkeypatch, found, files)
+    assert again == {"added": 0, "present": 2, "missing": 0, "skipped": 0} and http.requests == []
+
+
+def test_scenes_are_kept_in_time_order(tmp_path, monkeypatch):
+    late, early = a_scene(17), a_scene(12)
+    files = {s.scl_url: snowy() for s in (late, early)}
+    archive(tmp_path, monkeypatch, [late], files)
+    archive(tmp_path, monkeypatch, [early, late], files)
+    assert [o.scene_id for o in snowcover.load_winter(tmp_path, "baldy", 2022)] == [early.id, late.id]
+
+
+def test_a_missing_file_is_counted_and_tried_again(tmp_path, monkeypatch):
+    found = [a_scene(12)]
+    counts, _, _ = archive(tmp_path, monkeypatch, found, {})
+    assert counts["missing"] == 1 and counts["added"] == 0
+    assert snowcover.load_winter(tmp_path, "baldy", 2022) == []
+    counts, _, _ = archive(tmp_path, monkeypatch, found, {found[0].scl_url: snowy()})
+    assert counts["added"] == 1
+
+
+def test_the_file_says_what_it_is(tmp_path, monkeypatch):
+    found = [a_scene(12)]
+    archive(tmp_path, monkeypatch, found, {found[0].scl_url: snowy()})
+    with open(tmp_path / "snowcover" / "baldy" / "2022.json", encoding="utf-8") as f:
+        doc = json.load(f)
+    assert doc["notice"] == config.NOTICE and "Copernicus Sentinel" in doc["source"]
+    assert (doc["area"], doc["winter"], doc["slugs"]) == ("baldy", 2022, ["baldy"])
+    assert doc["cells"] == Zoned.cells.tolist()
+    assert doc["scenes"][0]["id"] == found[0].id and doc["scenes"][0]["time"] == "2023-02-12T18:44Z"
+
+
+def test_load_gives_back_the_counts(tmp_path, monkeypatch):
+    clear, cloudy = a_scene(12), a_scene(17)
+    archive(tmp_path, monkeypatch, [clear, cloudy], {clear.scl_url: snowy(), cloudy.scl_url: snowy(CLOUD)})
+    first, second = snowcover.load_winter(tmp_path, "baldy", 2022)
+    assert first.when == clear.when and first.tile == "11SMT"
+    assert (first.valid[0, 2, 4], first.snow[0, 2, 4]) == (4, 2) and first.valid.shape == (1, 5, 8)
+    assert (second.valid[0, 2, 4], second.snow[0, 2, 4]) == (2, 0)
+
+
+def test_a_scene_of_nothing_but_cloud_is_still_remembered(tmp_path, monkeypatch):
+    found = [a_scene(12)]
+    cloud = make_tiff(np.full((60, 60), CLOUD, np.uint8), 16)
+    archive(tmp_path, monkeypatch, found, {found[0].scl_url: cloud})
+    (only,) = snowcover.load_winter(tmp_path, "baldy", 2022)
+    assert only.valid.sum() == 0 and only.valid.shape == (1, 5, 8)
+    again, http, _ = archive(tmp_path, monkeypatch, found, {found[0].scl_url: cloud})
+    assert again["present"] == 1 and http.requests == []
+
+
+def test_the_search_runs_from_the_winters_start_to_the_season_end(tmp_path, monkeypatch):
+    _, _, seen = archive(tmp_path, monkeypatch, [], {})
+    assert seen["start"] == datetime(2022, 11, 1, tzinfo=timezone.utc)
+    assert seen["end"] == datetime(2023, 7, 1, tzinfo=timezone.utc)
+    west, south, east, north = seen["bbox"]
+    assert west < -117.646 - 0.015 and east > -117.646 + 0.015 and south < 34.289 - 0.015 and north > 34.289 + 0.015
+    assert snowcover.load_winter(tmp_path, "baldy", 2022) == []
