@@ -42,6 +42,10 @@ utc_offset_h = -8            # incidents are dated in local standard time
 ice_from_h = 6               # an ice day: the surface reads ice for at least
 ice_to_h = 12                # ice_min_hours of the local hours from ice_from_h
 ice_min_hours = 3            # up to, not including, ice_to_h
+baseline_storm_mm = 30.0     # the storm baseline: 12 inches of snow at 10 to 1 ...
+baseline_window_days = 2     # ... within this many days at a peak and band ...
+baseline_flag_days = 2       # ... flags that day and this many after it
+match_days = 1               # a flag this many days either side of an incident counts
 
 [run]
 max_hours = 72               # most hours one run will catch up
