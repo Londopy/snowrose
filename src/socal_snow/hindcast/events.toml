@@ -1,0 +1,340 @@
+# Documented avalanche and ice-fall incidents in the modelled ranges.
+#
+# Every incident here comes from pages that were opened and read; the sources
+# are listed with it. Nothing is taken from the So Cal Snow Avalanche Center's
+# own pages, whose content is not ours to harvest.
+#
+# How the fields were filled:
+# - date is the day of the avalanche or the fall, local time. Where a page gives
+#   only a weekday, the date was worked out from the page's publication date.
+#   date_slack_days says how many days either side it could really have been.
+# - elev_m is given only when a source states an elevation, as that elevation
+#   give or take 100 m.
+# - aspects are given only when a source states one, or names a feature whose
+#   aspect can be read off the map. The summary says which.
+# - problem is given only when a source names the avalanche type.
+# - An ice fall is tested only if a source says the surface was ice, icy or
+#   hard snow where the person fell.
+# - peak is left out when the sources do not place the incident on one of the
+#   modelled peaks; it is then checked against the whole area.
+
+# Before the hindcast: usable HRRR starts in November 2016.
+
+[[event]]
+id = "2005-02-baldy-bowl-slab"
+kind = "avalanche"
+date = 2005-02-26
+date_slack_days = 3
+area = "baldy"
+peak = "baldy"
+tested = false
+why_not = "before November 2016, when usable HRRR weather starts"
+summary = "A large slab avalanche in Baldy Bowl in February 2005, known from a photo dated 26 February; the day it released is not recorded."
+sources = ["https://www.summitpost.org/mount-baldy-slab-avalanche/172886/c-"]
+
+[[event]]
+id = "2008-01-25-mountain-high"
+kind = "avalanche"
+date = 2008-01-25
+area = "wrightwood"
+tested = false
+why_not = "before November 2016, when usable HRRR weather starts"
+summary = "Fatal avalanches in Sawmill Canyon and Government Canyon outside the Mountain High ski area, after a cold storm on a hard melt-freeze crust."
+sources = [
+    "https://sierradescents.com/2008/03/mountain-high-avalanche.html",
+    "https://sierradescents.com/2008/01/avalanche-fatalaties-san-gabriel-mts.html",
+]
+
+# Avalanches
+
+[[event]]
+id = "2017-01-26-baldy-bowl"
+kind = "avalanche"
+date = 2017-01-26
+area = "baldy"
+peak = "baldy"
+aspects = ["SE", "S", "SW"]
+elev_m = [2740, 3000]
+summary = "Hikers near the top of Baldy Bowl were carried down by an avalanche around midday and came to rest at about 9,000 ft; two or three were injured. No source says what set it off. The bowl's aspect is from the map, not the sources."
+sources = [
+    "https://local.nixle.com/alert/5836017/",
+    "https://www.nbclosangeles.com/news/avalanche-mount-baldy-devils-punchbowl-snow-rescue/21906/",
+    "https://patch.com/california/glendora/mount-baldy-bowl-avalanche-one-hiker-missing",
+    "https://www.cbsnews.com/losangeles/news/hiker-injured-in-reported-avalanche-on-mt-baldy/",
+]
+
+[[event]]
+id = "2020-04-24-san-jacinto-north-face"
+kind = "avalanche"
+date = 2020-04-24
+area = "jacinto"
+peak = "san_jacinto"
+aspects = ["N"]
+problem = "wet"
+summary = "Two people on the Snow Creek route on San Jacinto's north face were struck by large loose wet avalanches in the afternoon and airlifted unhurt. They were at about 7,000 ft, below the terrain the model covers; the slides came down the face above them."
+sources = ["https://rmru.org/2020-020/"]
+
+[[event]]
+id = "2021-03-13-baldy-bowl"
+kind = "avalanche"
+date = 2021-03-13
+area = "baldy"
+peak = "baldy"
+aspects = ["SE", "S", "SW"]
+elev_m = [2490, 2690]
+problem = "wind"
+summary = "A hiker off-trail in Baldy Bowl at about 8,500 ft was caught in an avalanche on Saturday morning; six hikers were rescued. One report describes a human-triggered wind slab that stepped down to a dry loose slide. The bowl's aspect is from the map, not the sources."
+sources = [
+    "https://nixle.us/CLF9S",
+    "https://www.cbsnews.com/losangeles/news/6-hikers-including-1-injured-avalanche-rescued-mt-baldy",
+    "https://snowbrains.com/hikers-caught-avalanche-mount-baldy-california/",
+]
+
+[[event]]
+id = "2023-02-26-san-jacinto-north-face"
+kind = "avalanche"
+date = 2023-02-26
+area = "jacinto"
+peak = "san_jacinto"
+aspects = ["N"]
+summary = "A natural avalanche down San Jacinto's north face, photographed from Interstate 10 on a Sunday morning during a weekend of blizzard warnings. Nobody is believed to have been on the slope."
+sources = [
+    "https://ca.news.yahoo.com/photo-shows-rare-avalanche-southern-144150201.html",
+    "https://abc7.com/post/avalanche-san-jacinto-mountains-video-captured/12904319/",
+]
+
+[[event]]
+id = "2023-03-01-baldy-road-movie-slope"
+kind = "avalanche"
+date = 2023-03-01
+area = "baldy"
+summary = "Avalanches in the Movie Slope area below the ski area parking lot blocked Mt. Baldy Road after a storm that left several feet of new snow. The road is below the lowest elevation the model covers, so this is checked against the whole area."
+sources = [
+    "https://www.nbclosangeles.com/news/local/avalanches-reported-on-mount-baldy-after-cold-storm-drops-several-feet-of-snow/3105443/",
+    "https://laist.com/news/climate-environment/mount-baldy-road-remains-closed-due-to-avalanches",
+]
+
+[[event]]
+id = "2023-03-02-baldy-road-bowling-alley"
+kind = "avalanche"
+date = 2023-03-02
+area = "baldy"
+summary = "At about 5:30 a.m. the next day another avalanche covered the Bowling Alley section of Mt. Baldy Road. Also below the lowest elevation the model covers, and checked against the whole area."
+sources = ["https://laist.com/news/climate-environment/mount-baldy-road-remains-closed-due-to-avalanches"]
+
+[[event]]
+id = "2024-02-06-baldy-area-avalanche-reports"
+kind = "avalanche"
+date = 2024-02-06
+date_slack_days = 2
+area = "baldy"
+summary = "During a record-setting storm the sheriff's office received about a dozen reports of avalanches in the Mt. Baldy area between Monday 5 and Thursday 8 February. None is dated or placed singly."
+sources = ["https://laist.com/news/missing-hiker-mt-baldy-record-setting-storm"]
+
+# Falls on ice
+
+[[event]]
+id = "2017-02-04-islip-saddle"
+kind = "ice"
+date = 2017-02-04
+area = "crest"
+peak = "islip"
+elev_m = [2030, 2230]
+summary = "Hikers slid down a long, steep, icy slope at an ice chute near Islip Saddle, at about 7,000 ft; one man died and four people were hurt. One sheriff's statement calls it an apparent avalanche; the other reports describe falls on ice."
+sources = [
+    "https://www.cbsnews.com/amp/losangeles/news/1-hiker-dead-several-hurt-in-falls-in-angeles-national-forest",
+    "https://www.cbsnews.com/amp/news/angeles-national-forest-hikers-rescued-after-deadly-mountain-ice-disaster",
+]
+
+[[event]]
+id = "2017-02-04-devils-backbone"
+kind = "ice"
+date = 2017-02-04
+date_slack_days = 1
+area = "baldy"
+peak = "harwood"
+summary = "A hiker missing since Saturday was found dead four days later, having apparently fallen from the Devil's Backbone to the Lytle Creek side; the ridge was slick with ice and snow. Nobody saw the fall, so its day is not certain. The Backbone runs along Mt. Harwood, which is why it is placed there."
+sources = ["https://www.nbclosangeles.com/news/body-found-on-mount-baldy-after-apparent-hiking-fall/30394/"]
+
+[[event]]
+id = "2018-03-25-high-creek-trail"
+kind = "ice"
+date = 2018-03-25
+area = "gorgonio"
+peak = "san_gorgonio"
+elev_m = [2800, 3000]
+summary = "A hiker on the High Creek Trail on San Gorgonio lost his footing in the late afternoon and fell about 100 ft down a steep, ice-covered slope at about 9,500 ft; he was hoisted out injured."
+sources = ["https://local.nixle.com/alert/6479973/"]
+
+[[event]]
+id = "2019-01-21-san-gorgonio-7800"
+kind = "ice"
+date = 2019-01-21
+area = "gorgonio"
+elev_m = [2280, 2480]
+summary = "A hiker slid about 150 ft on a trail covered with snow and ice at the 7,800 ft level on San Gorgonio in the afternoon and was hoisted out injured. The report does not name the trail."
+sources = ["https://nixle.us/APK8N"]
+
+[[event]]
+id = "2019-01-22-baden-powell"
+kind = "ice"
+date = 2019-01-22
+area = "crest"
+peak = "baden_powell"
+summary = "A solo hiker descending Mt. Baden-Powell slid down a steep, icy slope into trees about a mile below the summit and was airlifted. Known from his own account."
+sources = ["https://socialhiker.net/?p=38275"]
+
+[[event]]
+id = "2019-01-26-south-fork-trail"
+kind = "ice"
+date = 2019-01-26
+area = "gorgonio"
+summary = "A man slid down an ice chute on the South Fork Trail near Jenks Lake in the afternoon and was found dead that night."
+sources = ["https://nixle.us/APYDQ"]
+
+[[event]]
+id = "2019-02-17-baden-powell"
+kind = "ice"
+date = 2019-02-17
+area = "crest"
+peak = "baden_powell"
+summary = "A woman slipped about 150 ft near the summit of Mt. Baden-Powell and was found toward the bottom of an icy slope; she was rescued by helicopter."
+sources = ["https://www.nbclosangeles.com/news/watch-rescuers-save-woman-after-150-foot-plummet/6576/"]
+
+[[event]]
+id = "2019-12-14-mt-baldy-searcher"
+kind = "ice"
+date = 2019-12-14
+area = "baldy"
+summary = "A search-and-rescue volunteer looking for a missing hiker on Mt. Baldy became separated from his partner on Saturday afternoon and was found dead on ice and snow, believed to have fallen. The report does not say where on the mountain."
+sources = ["https://www.cbsnews.com/news/missing-hiker-tim-staples-beloved-community-member-dies-missing-hiker-california-2019-12-15"]
+
+[[event]]
+id = "2021-12-16-icehouse-canyon"
+kind = "ice"
+date = 2021-12-16
+area = "cucamonga"
+summary = "A hiker slid more than 100 ft down an ice chute in Icehouse Canyon, the first of four such rescues there in a week."
+sources = ["https://cbsnews.com/losangeles/news/helicopter-crews-rescue-4-hikers-1-week-treacherous-ice-house-canyon"]
+
+[[event]]
+id = "2021-12-18-icehouse-canyon"
+kind = "ice"
+date = 2021-12-18
+area = "cucamonga"
+summary = "A hiker fell about 100 ft in icy conditions in Icehouse Canyon, the second rescue of that week."
+sources = ["https://cbsnews.com/losangeles/news/helicopter-crews-rescue-4-hikers-1-week-treacherous-ice-house-canyon"]
+
+[[event]]
+id = "2021-12-19-icehouse-canyon"
+kind = "ice"
+date = 2021-12-19
+area = "cucamonga"
+summary = "A hiker slipped on ice near Icehouse Saddle and slid about 300 yards, the third rescue of that week."
+sources = [
+    "https://cbsnews.com/losangeles/news/helicopter-crews-rescue-4-hikers-1-week-treacherous-ice-house-canyon",
+    "https://www.cbsnews.com/losangeles/news/authorities-rescue-hiker-who-fell-over-300-yards-down-ice-house-canyon/",
+]
+
+[[event]]
+id = "2021-12-21-icehouse-saddle"
+kind = "ice"
+date = 2021-12-21
+area = "cucamonga"
+elev_m = [2220, 2420]
+summary = "A hiker slid about 150 ft on a thick patch of ice on Icehouse Saddle and was hoisted from about 7,600 ft, the fourth rescue of that week."
+sources = ["https://cbsnews.com/losangeles/news/helicopter-crews-rescue-4-hikers-1-week-treacherous-ice-house-canyon"]
+
+[[event]]
+id = "2022-01-23-cucamonga-saddle"
+kind = "ice"
+date = 2022-01-23
+area = "cucamonga"
+peak = "cucamonga"
+summary = "A hiker on the way to Cucamonga Peak fell or slid about 20 ft on steep, icy terrain at Cucamonga Saddle around midday and was hoisted out."
+sources = ["https://nixle.us/DDA5X"]
+
+[[event]]
+id = "2022-01-27-skyline-trail"
+kind = "ice"
+date = 2022-01-27
+area = "jacinto"
+peak = "san_jacinto"
+elev_m = [2340, 2440]
+summary = "A state park ranger on a rescue on the Skyline Trail on San Jacinto slipped on ice in the evening and fell about 100 ft, just below 8,000 ft."
+sources = ["https://www.yahoo.com/news/chopper-comes-aid-state-park-163938845.html"]
+
+[[event]]
+id = "2022-12-17-mt-baldy"
+kind = "ice"
+date = 2022-12-17
+area = "baldy"
+summary = "Two hikers slid about 20 ft on steep, icy terrain on Mt. Baldy on a Saturday morning; four hikers and their dogs were hoisted out. The reports do not say where on the mountain."
+sources = [
+    "https://www.ibtimes.com/hikers-dogs-stuck-mt-baldys-steep-icy-terrain-california-rescued-choppers-3648772",
+    "https://cbsnews.com/losangeles/news/rescue-crews-save-four-hikers-their-dogs-after-getting-trapped-in-icy-terrain-of-mt-baldy",
+]
+
+[[event]]
+id = "2022-12-24-cucamonga-peak"
+kind = "ice"
+date = 2022-12-24
+area = "cucamonga"
+peak = "cucamonga"
+summary = "A hiker descending Cucamonga Peak on Christmas Eve slipped on ice and fell about 200 ft; he was rescued."
+sources = ["https://www.cbsnews.com/losangeles/news/hiker-recovering-after-200-foot-fall-while-hiking-near-cucamonga-peak"]
+
+[[event]]
+id = "2023-01-08-baldy-bowl"
+kind = "ice"
+date = 2023-01-08
+area = "baldy"
+peak = "baldy"
+aspects = ["SE", "S", "SW"]
+summary = "A hiker slid 500 to 700 ft down the steep, icy Baldy Bowl on a Sunday and died. The sheriff said it was the second such slide on ice on Mt. Baldy in two weeks; the earlier one could not be traced. The bowl's aspect is from the map, not the sources."
+sources = [
+    "https://www.pressdemocrat.com/2023/01/13/hiker-dies-after-700-foot-slide-down-icy-southern-california-mountain/",
+    "https://abc7.com/post/mount-baldy-hiking-deaths-safety/12699102/",
+]
+
+# Listed but not tested
+
+[[event]]
+id = "2017-03-11-devils-backbone"
+kind = "ice"
+date = 2017-03-11
+area = "baldy"
+peak = "harwood"
+tested = false
+why_not = "no source says the surface was ice or hard snow; one says the snow was starting to melt"
+summary = "A hiker fell about 300 ft from the Devil's Backbone on a Saturday morning and died; a second hiker was injured."
+sources = [
+    "https://www.cbsnews.com/amp/losangeles/news/1-hiker-killed-second-injured-in-fall-on-mount-baldy",
+    "https://sbcsentinel.com/2026/01/three-dead-off-devils-backbone/",
+]
+
+[[event]]
+id = "2022-01-30-tahquitz-south-ridge"
+kind = "ice"
+date = 2022-01-30
+area = "none"
+tested = false
+why_not = "Tahquitz Peak is not one of the modelled peaks"
+summary = "A hiker fell to his death on the South Ridge Trail near Tahquitz Peak on a Sunday afternoon; officials said snow and ice played a role."
+sources = ["https://laist.com/news/los-angeles-activities/hiker-falls-to-death-near-idyllwild-authorities-have-warned-of-icy-conditions-in-local-mountains"]
+
+[[event]]
+id = "2025-12-29-devils-backbone"
+kind = "ice"
+date = 2025-12-29
+area = "baldy"
+peak = "harwood"
+tested = false
+why_not = "no source reports ice or hard snow where they fell that day; the reports give high wind and a storm the week before"
+summary = "A 19-year-old fell about 500 ft from the Devil's Backbone late in the morning, and two more hikers were found dead nearby; investigators believe they fell the same day."
+sources = [
+    "https://sbcsentinel.com/2026/01/three-dead-off-devils-backbone/",
+    "https://www.nbclosangeles.com/news/local/hikers-dead-mount-baldy-search/3824366/",
+    "https://www.cbsnews.com/losangeles/news/missing-hikers-found-dead-mt-baldy",
+    "https://www.cbsnews.com/losangeles/news/guatemalan-nationals-identified-mt-baldy-hikers-found-dead",
+]
