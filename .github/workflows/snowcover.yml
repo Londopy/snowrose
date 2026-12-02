@@ -11,6 +11,10 @@ on:
       winters:
         description: Winters to archive, as a JSON list of the years they start in
         default: "[2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]"
+      fresh:
+        description: Drop what is archived for these winters and read them again
+        type: boolean
+        default: false
 
 permissions:
   contents: write   # pushes the hindcast branch
@@ -42,9 +46,13 @@ jobs:
       - name: Archive the winter's scenes
         env:
           WINTER: ${{ matrix.winter }}
+          FRESH: ${{ inputs.fresh }}
         run: |
           git -C hindcast config user.name "github-actions[bot]"
           git -C hindcast config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$FRESH" = "true" ]; then
+            git -C hindcast rm -q --ignore-unmatch "snowcover/*/$WINTER.json"
+          fi
           areas=$(python -c "from socal_snow import config; print(' '.join(config.area_names(config.load_config())))")
           failed=0
           for area in $areas; do
