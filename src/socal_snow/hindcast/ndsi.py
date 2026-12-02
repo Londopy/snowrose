@@ -15,7 +15,7 @@ CLOUD = (0, 1, 8, 9, 10)  # classes that hide the ground: nothing, saturated, cl
 # The darkest hundredth of 223 scenes' ground: under 700 on every scene without the offset that
 # was mostly clear, bar one at 896, and 986 or more on every scene with it.
 FLOOR_PLAIN, FLOOR_OFFSET = 850, 950
-FLOOR_PIXELS, FLOOR_CLEAR = 1000, 0.25
+FLOOR_PIXELS, FLOOR_CLEAR = 1000, 0.5
 
 
 def catalogue_offset(properties):
@@ -25,20 +25,28 @@ def catalogue_offset(properties):
     return 0 if old or properties.get("earthsearch:boa_offset_applied") else None
 
 
-def offset_from(green, swir, classes):
-    """What to add to band values before they are reflectance times 10000, told from the darkest
-    ground in view. Shadow and snow are near zero in one band or the other, so the darkest
-    hundredth sits near 0 on plain values and near 1000 on values that carry the offset. Dark
-    ground settles it however little shows; a floor near 1000 only counts on a mostly clear
-    window, because cloud gaps are bright. None when it cannot be told."""
+def dark_floor(green, swir, classes):
+    """The darkest hundredth of the ground in a window, how many of its pixels are ground, and
+    how many hold data at all. No floor on too little ground."""
     live = (green > 0) & (swir > 0)
     ground = live & ~np.isin(classes, CLOUD)
-    if ground.sum() < FLOOR_PIXELS:
-        return None
-    floor = np.percentile(np.minimum(green, swir)[ground], 1)
-    if floor < FLOOR_PLAIN:
+    seen = int(ground.sum())
+    floor = float(np.percentile(np.minimum(green, swir)[ground], 1)) if seen >= FLOOR_PIXELS else None
+    return floor, seen, int(live.sum())
+
+
+def offset_from(views):
+    """What to add to a scene's band values before they are reflectance times 10000, told from
+    the dark floor of each window looked at. Shadow and snow are near zero in one band or the
+    other, so the floor sits near 0 on plain values and near 1000 on values that carry the
+    offset. Dark ground in any one window settles it, since the offset leaves none anywhere. A
+    floor near 1000 only counts if every window has it and half of what was looked at is clear:
+    fresh snow under broken cloud has no dark ground either. None when it cannot be told."""
+    floors = [floor for floor, _, _ in views if floor is not None]
+    if any(floor < FLOOR_PLAIN for floor in floors):
         return 0
-    if floor >= FLOOR_OFFSET and ground.sum() >= FLOOR_CLEAR * live.sum():
+    ground, live = sum(v[1] for v in views), sum(v[2] for v in views)
+    if floors and min(floors) >= FLOOR_OFFSET and ground >= FLOOR_CLEAR * live:
         return OFFSET
     return None
 

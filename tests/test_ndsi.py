@@ -45,36 +45,58 @@ def view(shadow, cloud=0, n=40000):
     return green, swir, classes
 
 
+def told(*views):
+    return ndsi.offset_from([ndsi.dark_floor(*v) for v in views])
+
+
 # the darkest hundredth of two real windows: 231 on S2B_11SMT_20220314_0_L2A, whose values are
 # plain reflectance, and 1121 on S2A_11SMT_20220207_0_L2A, which still carries the added 1000.
 # The catalogue describes the two alike.
 @pytest.mark.parametrize("shadow, offset", [(231, 0), (1121, -1000), (849, 0), (850, None), (949, None), (950, -1000)])
 def test_the_darkest_ground_shows_whether_the_offset_is_on(shadow, offset):
-    assert ndsi.offset_from(*view(shadow)) == offset
+    assert told(view(shadow)) == offset
 
 
 def test_cloud_is_left_out_of_the_darkest_ground():
     green, swir, classes = view(1121)
     swir[-10000:], classes[-10000:] = 40, 9
-    assert ndsi.offset_from(green, swir, classes) == -1000
+    assert told((green, swir, classes)) == -1000
 
 
 def test_a_little_ground_seen_through_cloud_cannot_show_the_offset():
     # S2B_11SNT_20250305_0_L2A has no offset, but the 2,016 pixels in 160,000 that are not called
     # cloud are no darker than 1537
-    assert ndsi.offset_from(*view(1121, cloud=33000)) is None
+    assert told(view(1121, cloud=33000)) is None
     # dark ground through the same gap still shows there is none
-    assert ndsi.offset_from(*view(231, cloud=33000)) == 0
+    assert told(view(231, cloud=33000)) == 0
 
 
 def test_too_few_pixels_say_nothing():
-    assert ndsi.offset_from(*view(231, n=900)) is None
+    assert told(view(231, n=900)) is None and told() is None
 
 
 def test_missing_band_values_are_not_dark_ground():
     green, swir, classes = view(1121)
     swir[-3000:] = 0
-    assert ndsi.offset_from(green, swir, classes) == -1000
+    assert told((green, swir, classes)) == -1000
+
+
+def test_dark_ground_around_one_area_settles_it_for_the_scene():
+    # S2B_11SNT_20220321_2_L2A has no offset. Around San Jacinto it was half cloud over fresh snow
+    # with a floor of 1028; around San Gorgonio it was clear with a floor of 539.
+    jacinto, gorgonio = view(1028, cloud=21000), view(539)
+    assert told(jacinto, gorgonio) == 0 and told(gorgonio, jacinto) == 0
+
+
+def test_the_offset_needs_its_floor_around_every_area():
+    assert told(view(1121), view(1090)) == -1000
+    assert told(view(1121), view(900)) is None
+
+
+def test_clear_ground_is_counted_over_all_the_areas():
+    overcast = view(1121, cloud=40000)
+    assert told(view(1121), overcast) == -1000  # half of it clear
+    assert told(view(1121), overcast, overcast) is None
 
 
 def test_rounding_goes_to_the_nearest_whole_value():

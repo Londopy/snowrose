@@ -121,13 +121,14 @@ patchy:
 `offset` is what was added to the band values before the index was worked out. Since January
 2022 ESA adds 1000 to every band value. The catalogue's copies mostly have it taken off again,
 but its flag for that is wrong on some scenes. A scene older than the change, or one the
-catalogue says is corrected, is used as it is. For the rest the darkest hundredth of the ground
-in view decides: shadow and snow are near zero in one band or the other, so that floor sits near
-0 without the offset and near 1000 with it. Under 850 the values are used as they are; at 950 or
-more on a window at least a quarter clear, 1000 is taken off.
+catalogue says is corrected, is used as it is. For the rest the ground around every area the
+scene reaches is looked at, and the darkest hundredth of each decides: shadow and snow are near
+zero in one band or the other, so that floor sits near 0 without the offset and near 1000 with
+it. A floor under 850 around any one area means the values are used as they are. A floor of 950
+or more around every area, with at least half the ground clear, means 1000 is taken off.
 
 A scene with no index says why in `no_index`: `"bands"` when its band files were not in the
-bucket, `"offset"` when the floor fell between the two or too little ground showed.
+bucket, `"offset"` when the floors fell between the two or too little ground showed.
 
 These are observations, not model output, but neither test is ground truth: snow under trees
 reads as vegetation, and bright cloud and snow are sometimes confused.

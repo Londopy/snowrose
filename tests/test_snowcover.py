@@ -7,6 +7,7 @@ import pytest
 from socal_snow import config
 from socal_snow.hindcast import snowcover
 from socal_snow.hindcast.scenes import Scene
+from socal_snow.hindcast.utm import to_utm
 from socal_snow.hindcast.zonecells import ZoneCells
 from tests.tiffs import Served, make_tiff
 
@@ -117,23 +118,53 @@ def shaded(shadow):
     return {GREEN_URL: make_tiff(np.repeat(np.repeat(green, 2, axis=0), 2, axis=1), 32), SWIR_URL: make_tiff(swir, 16)}
 
 
-def test_the_offset_is_told_from_the_pixels_when_the_catalogue_cannot_say():
+def box(rows, cols):
+    """The ground under a block of the scene's pixels: west, south, east, north."""
+    return (ORIGIN[0] + cols[0] * 20.0, ORIGIN[1] - rows[1] * 20.0, ORIGIN[0] + cols[1] * 20.0, ORIGIN[1] - rows[0] * 20.0)
+
+
+WHOLE = box((0, 60), (0, 60))
+
+
+def told(files, boxes, cells=((0, 0), (20, 30), (59, 59))):
     classes = np.full((60, 60), GROUND, np.uint8)
-    cells = cells_at([(0, 0), (20, 30), (59, 59)])
-    files = {URL: make_tiff(classes, 16)}
-    on = snowcover.observe(scene(offset=None), cells, 1, Served(files | shaded(1100)), SETTINGS, {})
+    http = Served({URL: make_tiff(classes, 16)} | files)
+    return snowcover.observe(scene(offset=None), cells_at(list(cells)), 1, http, SETTINGS, {}, boxes)
+
+
+def test_the_offset_is_told_from_the_pixels_when_the_catalogue_cannot_say():
+    on = told(shaded(1100), [WHOLE])
     assert (on.offset, on.index.sum(), on.no_index) == (-1000, 1, None)
-    off = snowcover.observe(scene(offset=None), cells, 1, Served(files | shaded(100)), SETTINGS, {})
+    off = told(shaded(100), [WHOLE])
     assert (off.offset, off.index.sum(), off.no_index) == (0, 0, None)
 
 
 def test_an_offset_that_cannot_be_told_leaves_the_index_unknown():
-    classes = np.full((60, 60), SNOW, np.uint8)
-    # a window of two pixels is too little to go on
-    http = Served({URL: make_tiff(classes, 16)} | bands(classes.shape, [(20, 30)]))
-    obs = snowcover.observe(scene(offset=None), cells_at([(20, 30), (20, 31)]), 1, http, SETTINGS, {})
-    assert obs.index is None and obs.no_index == "offset" and obs.offset is None
-    assert (obs.valid.sum(), obs.snow.sum()) == (2, 2)
+    for files, boxes in ((shaded(900), [WHOLE]), (shaded(1100), [])):
+        obs = told(files, boxes)
+        assert obs.index is None and obs.no_index == "offset" and obs.offset is None
+        assert (obs.valid.sum(), obs.snow.sum()) == (3, 0)
+
+
+def test_dark_ground_around_another_area_settles_the_offset():
+    # the west half looks like values that carry the offset; shadow in the east half shows they do not
+    green, swir = np.full((60, 60), 3500, np.uint16), np.full((60, 60), 4000, np.uint16)
+    green[:6, :30], swir[:6, :30] = 1250, 1100
+    green[:6, 30:], swir[:6, 30:] = 250, 100
+    green[20, 10], swir[20, 10] = 2000, 1100
+    files = {GREEN_URL: make_tiff(np.repeat(np.repeat(green, 2, axis=0), 2, axis=1), 32), SWIR_URL: make_tiff(swir, 16)}
+    west, east = box((0, 60), (0, 30)), box((0, 60), (30, 60))
+    alone = told(files, [west], cells=[(20, 10)])
+    assert (alone.offset, alone.index.sum()) == (-1000, 1)
+    both = told(files, [west, east], cells=[(20, 10)])
+    assert (both.offset, both.index.sum()) == (0, 0)
+
+
+def test_an_area_the_scene_does_not_reach_is_passed_over():
+    off_the_scene, half_on = box((200, 260), (0, 60)), box((-30, 40), (-30, 40))
+    assert told(shaded(1100), [off_the_scene, WHOLE]).offset == -1000
+    # the part on the scene, its first 40 rows and columns, holds enough shadow to go on
+    assert told(shaded(100), [off_the_scene, half_on]).offset == 0
 
 
 def test_bands_are_not_read_for_a_scene_of_cloud():
@@ -380,3 +411,32 @@ def test_a_file_archived_for_other_zones_is_refused(tmp_path, monkeypatch, zones
     with pytest.raises(ValueError, match=r"baldy.*2022\.json.*other zones"):
         archive(tmp_path, monkeypatch, found, files, zones=zones)
     assert len(snowcover.load_winter(tmp_path, "baldy", 2022)) == 1
+
+
+def test_every_area_has_ground_for_telling_the_offset():
+    boxes = snowcover.area_boxes(CFG)
+    assert len(boxes) == len(config.area_names(CFG))
+    east, north = to_utm(np.array([34.2889]), np.array([-117.6462]), 11)  # Mt. Baldy's summit
+    holding = [b for b in boxes if b[0] < east[0] < b[2] and b[1] < north[0] < b[3]]
+    assert len(holding) == 1
+    west, south, right, top = holding[0]
+    assert min(east[0] - west, right - east[0], north[0] - south, top - north[0]) >= 2000
+
+
+def test_the_archive_tells_the_offset_from_the_ground_around_the_areas(tmp_path, monkeypatch):
+    east, north = to_utm(np.array([34.2889]), np.array([-117.6462]), 11)
+    origin = (float(east[0]) // 20 * 20 - 3000, float(north[0]) // 20 * 20 + 3000)  # Mt. Baldy mid-scene
+    base = "https://example.test/S2A_11SMT_20220207_0_L2A/"
+    found = Scene("S2A_11SMT_20220207_0_L2A", datetime(2022, 2, 7, 18, 44, tzinfo=timezone.utc), "11SMT", origin,
+                  20.0, (300, 300), base + "SCL.tif", base + "B03.tif", base + "B11.tif", None)  # fmt: skip
+    green, swir = np.full((300, 300), 3500, np.uint16), np.full((300, 300), 4000, np.uint16)
+    green[:60], swir[:60] = 1250, 1100
+    green[150, 150], swir[150, 150] = 2000, 1100
+    files = {found.scl_url: make_tiff(np.full((300, 300), GROUND, np.uint8), 64), found.swir_url: make_tiff(swir, 64),
+             found.green_url: make_tiff(np.repeat(np.repeat(green, 2, axis=0), 2, axis=1), 128)}  # fmt: skip
+    cells = ZoneCells(np.zeros(1, int), np.full(1, 2), np.full(1, 4),
+                      np.array([origin[0] + 150.5 * 20]), np.array([origin[1] - 150.5 * 20]))  # fmt: skip
+    monkeypatch.setattr(snowcover.scenes, "search", lambda *a: ([found], {"skipped": 0, "unreadable": 0}))
+    snowcover.archive_winter(tmp_path, "baldy", 2021, cells, Zoned, Served(files), CFG, SETTINGS, {})
+    (only,) = snowcover.load_winter(tmp_path, "baldy", 2021)
+    assert (only.offset, only.index.sum(), only.no_index) == (-1000, 1, None)
