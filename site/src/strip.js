@@ -39,8 +39,13 @@ function bar(surface, firstValid, issued, now, steep) {
       ...runs.slice(1).map((run) => s("line", { class: "cut", x1: pct(run.from), x2: pct(run.from), y1: 0, y2: "100%" })),
       s("rect", { class: "edge", width: "100%", height: "100%" }),
       ...cells),
-    runs.map((run) => h("span", { class: `run s${run.state} n${SURFACE[run.state].length}`, style: `left:${pct(run.from)};width:${pct(run.to - run.from)}` },
-      h("span", { class: "lab" }, SURFACE[run.state]))),
+    runs.map((run) => {
+      // a run the marker falls in is named on the longer side of it, so the name is never cut
+      const cut = at > run.from && at < run.to;
+      const [from, to] = cut ? (at - run.from >= run.to - at ? [run.from, at] : [at, run.to]) : [run.from, run.to];
+      return h("span", { class: `run s${run.state} n${SURFACE[run.state].length}`, style: `left:${pct(from)};width:${pct(to - from)}` },
+        h("span", { class: "lab" }, SURFACE[run.state]));
+    }),
     at >= 0 && at < SLOTS ? h("i", { class: "nowline", style: `left:${pct(at)}`, "data-now-slot": Math.floor(at) }) : null);
 }
 
