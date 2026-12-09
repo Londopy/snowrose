@@ -1,0 +1,129 @@
+import { expect, test } from "@playwright/test";
+
+import { fixture, open } from "./serve.js";
+
+const hour = fixture("out/baldy/latest.json");
+const baldy = hour.peaks.baldy;
+
+test("the notice, the center link and the cannot-see line show without a click", async ({ page }) => {
+  await open(page);
+  await expect(page.getByText(hour.notice)).toBeVisible();
+  await expect(page.getByRole("link", { name: "So Cal Snow Avalanche Center" })).toHaveAttribute("href", "https://socalsnow.org");
+  await expect(page.getByText("The model cannot see cornices, gully cross-loading, rockfall or when cloud arrives.")).toBeVisible();
+});
+
+test("the peak, how old its newest hour is, and only bands with steep ground", async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mt. Baldy (San Antonio)");
+  await expect(page.locator(".sub")).toContainText("Newest model hour ended 9 pm on 8 December, 20 minutes ago.");
+  const bands = page.getByRole("group", { name: "Elevation band", exact: true }).getByRole("button");
+  await expect(bands).toHaveText(["7,500 to 8,500 ft", "8,500 to 9,500 ft", "9,500 to 10,500 ft"]);
+  await expect(bands.last()).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the surface rose has every zone and counts the ice", async ({ page }) => {
+  await open(page);
+  const zones = page.locator("#surface .rose [data-zone]");
+  await expect(zones).toHaveCount(40);
+  for (const z of [0, 7, 12, 27, 32, 39]) {
+    const name = await zones.nth(z).getAttribute("aria-label");
+    expect(name.includes("no steep ground")).toBe(!baldy.has_terrain[z]);
+  }
+  await expect(zones.nth(27)).toHaveAttribute("aria-label", "SE, 9,500 to 10,500 ft: Ice");
+  await expect(zones.nth(16)).toHaveAttribute("aria-label", "N, 8,500 to 9,500 ft: Wind-affected");
+  const steep = baldy.has_terrain.filter(Boolean).length;
+  const ice = baldy.surface.filter((s, z) => s === 4 && baldy.has_terrain[z]).length;
+  expect([ice, steep]).toEqual([17, 24]);
+  await expect(page.locator("#surface .count")).toHaveText("Ice on 17 of 24 zones with steep ground.");
+});
+
+test("today has a row per aspect, east first, with forecast hours and the time now marked", async ({ page }) => {
+  await open(page);
+  const rows = page.locator("#today .row");
+  await expect(rows.locator(".aspect")).toHaveText(["E", "SE", "S", "SW", "W", "NW", "N", "NE"]);
+  for (const row of await rows.all()) {
+    await expect(row.locator("[data-slot]")).toHaveCount(24);
+    await expect(row.locator("[data-slot][data-forecast]")).toHaveCount(3);
+    await expect(row.locator("[data-slot='20']")).not.toHaveAttribute("data-forecast");
+    await expect(row.locator("[data-now-slot]")).toHaveAttribute("data-now-slot", "21");
+  }
+  await expect(rows.nth(1).locator("[data-slot='9']")).toHaveAttribute("data-state", "6");
+  await expect(rows.nth(1).locator(".say")).toHaveText("Ice until about 7 am. Wet from 8 am. Refreezes about 4 pm.");
+  await expect(rows.nth(6).locator(".say")).toHaveText("Wind-affected until about 10 pm. Firm from 10 pm.");
+});
+
+test("a zone is reached with Tab and chosen with Enter, and its levels are read out", async ({ page }) => {
+  await open(page);
+  for (let i = 0; i < 40; i += 1) {
+    await page.keyboard.press("Tab");
+    if (await page.evaluate(() => document.activeElement.hasAttribute("data-zone"))) break;
+  }
+  await expect(page.locator(":focus")).toHaveAttribute("data-zone", "24");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  const word = (v) => (v >= 75 ? "strong signal" : v >= 45 ? "elevated" : v >= 20 ? "watch" : "none noted");
+  const picked = page.locator("#zone");
+  await expect(picked).toContainText("E, 9,500 to 10,500 ft");
+  await expect(picked).toContainText(`New snow: ${word(baldy.storm[26])}`);
+  await expect(picked).toContainText(`Wind-drifted snow: ${word(baldy.wind[26])}`);
+  await expect(picked).toContainText(`Wet snow: ${word(baldy.wet[26])}`);
+  await expect(picked).toContainText(`Buried weak layer: ${word(baldy.persistent[26])}`);
+  await expect(picked).toContainText("Surface: Ice");
+  await expect(page.locator(":focus")).toHaveAttribute("data-zone", "26");
+  await expect(page).toHaveURL(/aspect=E/);
+});
+
+test("ground that is not steep is never read as a level", async ({ page }) => {
+  await open(page);
+  const flat = page.locator("#concerns .rose [data-zone][aria-disabled='true']");
+  await expect(flat).toHaveCount(5 * 16);
+  for (const name of await flat.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")))) {
+    expect(name).toContain("no steep ground");
+    expect(name).not.toContain("none noted");
+  }
+});
+
+test("the peak and band live in the address", async ({ page }) => {
+  await open(page, { query: "?peak=harwood&band=1" });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mt. Harwood");
+  const bands = page.getByRole("group", { name: "Elevation band", exact: true }).getByRole("button");
+  await expect(bands).toHaveCount(4);
+  await expect(bands.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await bands.nth(2).click();
+  await expect(page).toHaveURL(/band=2/);
+  await expect(page.locator("#today h2")).toContainText("8,500 to 9,500 ft");
+  await page.getByRole("navigation", { name: "Peak" }).getByRole("link", { name: "Thunder Mountain" }).click();
+  await expect(page).toHaveURL(/peak=thunder/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Thunder Mountain");
+});
+
+test("a band with no steep ground in the address falls back to the highest that has some", async ({ page }) => {
+  await open(page, { query: "?peak=baldy&band=4" });
+  const bands = page.getByRole("group", { name: "Elevation band", exact: true }).getByRole("button");
+  await expect(bands.last()).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#today h2")).toContainText("9,500 to 10,500 ft");
+});
+
+test("nothing fails to load and nothing scrolls sideways at any width", async ({ page }) => {
+  const problems = await open(page);
+  await expect(page.locator("#today .row")).toHaveCount(8);
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    expect(scroll, `at ${width} wide`).toBeLessThanOrEqual(inner);
+  }
+  expect(problems).toEqual([]);
+});
+
+test.describe("on a device in another time zone", () => {
+  test.use({ timezoneId: "Asia/Tokyo" });
+
+  test("times are still Pacific and the day is still cut at UTC-8", async ({ page }) => {
+    await open(page);
+    await expect(page.locator(".sub")).toContainText("ended 9 pm on 8 December");
+    await expect(page.locator("#today h2")).toContainText("Tue 8 Dec");
+    await expect(page.locator("#today .row").first().locator("[data-now-slot]")).toHaveAttribute("data-now-slot", "21");
+    await expect(page.locator("#today .axis")).toContainText("midnight");
+  });
+});

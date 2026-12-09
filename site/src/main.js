@@ -1,0 +1,246 @@
+import "@fontsource/overpass/latin-400.css";
+import "@fontsource/overpass/latin-600.css";
+import "@fontsource/overpass/latin-700.css";
+import "@fontsource/overpass/latin-800.css";
+import "./style.css";
+
+import { level, zone } from "./concern.js";
+import * as copy from "./copy.js";
+import { load } from "./data.js";
+import { h, s } from "./dom.js";
+import { levelList } from "./levels.js";
+import { patterns } from "./patterns.js";
+import { rose } from "./rose.js";
+import { axis, dayRows } from "./strip.js";
+import { ageHours, clock, dateLabel, dayLabel } from "./time.js";
+import { compass, fahrenheit, feet, inches, mph } from "./units.js";
+import { liveView } from "./view.js";
+import { bandFeet, countState, steepBands, topOfBand } from "./zones.js";
+
+const AREA = "baldy";
+const ICE = 4;
+const WATER_BINS_IN = [1, 4, 10];
+const PROBLEMS = Object.keys(copy.PROBLEMS);
+
+const app = document.getElementById("app");
+const part = (id) => document.getElementById(id);
+let view;
+let state;
+let shown;
+
+function readState() {
+  const asked = new URLSearchParams(location.search);
+  const { peaks, aspects } = view.head;
+  const peak = Object.hasOwn(peaks, asked.get("peak")) ? asked.get("peak") : Object.keys(peaks)[0];
+  const steep = steepBands(peaks[peak].cells);
+  const band = steep.includes(Number.parseInt(asked.get("band"), 10)) ? Number(asked.get("band")) : steep.at(-1);
+  const aspect = aspects.indexOf(asked.get("aspect"));
+  const onSteep = aspect >= 0 && view.hour.peaks[peak].has_terrain[zone(band, aspect)];
+  return { peak, band, aspect: onSteep ? aspect : null };
+}
+
+function address({ peak, band, aspect }) {
+  const query = new URLSearchParams({ peak, band });
+  if (aspect != null) query.set("aspect", view.head.aspects[aspect]);
+  return `?${query}`;
+}
+
+function show() {
+  shown = location.search;
+  state = readState();
+  draw();
+}
+
+function go(change) {
+  history.pushState(null, "", address({ ...state, ...change }));
+  show();
+}
+
+const bandText = (band) => copy.page.band(...bandFeet(view.head.band_edges_m, band).map(copy.fmt.feet));
+const zoneText = (z) => copy.page.zone(view.head.aspects[z % 8], bandText(Math.floor(z / 8)));
+const picked = () => (state.aspect == null ? null : zone(state.band, state.aspect));
+const pickZone = (z) => go({ band: Math.floor(z / 8), aspect: z % 8 });
+
+function swatch(fill, label) {
+  return h("li", {}, s("svg", { width: 26, height: 16, "aria-hidden": "true" },
+    s("rect", { width: 26, height: 16, fill: `url(#${fill})` }), s("rect", { class: "edge", width: 26, height: 16 })), label);
+}
+
+const legend = (entries) => h("ul", { class: "legend" }, entries.map(([fill, label]) => swatch(fill, label)));
+
+function drawPeaks() {
+  part("peaks").replaceChildren(...Object.entries(view.head.peaks).map(([slug, peak]) => h("a", {
+    href: address({ ...state, peak: slug, aspect: null }),
+    "aria-current": slug === state.peak ? "page" : null,
+    "data-key": `peak:${slug}`,
+    onclick: (event) => {
+      event.preventDefault();
+      go({ peak: slug, aspect: null });
+    },
+  }, peak.name)));
+}
+
+function bandButton(band) {
+  const [lo, hi] = bandFeet(view.head.band_edges_m, band).map(copy.fmt.feet);
+  return h("button", { type: "button", "aria-pressed": String(band === state.band), "data-key": `band:${band}`, onclick: () => go({ band }) },
+    h("span", {}, lo), h("span", { class: "to" }, copy.page.to), h("span", {}, copy.page.feet(hi)));
+}
+
+function drawHead() {
+  const peak = view.head.peaks[state.peak];
+  const { valid, peaks } = view.hour;
+  const w = peaks[state.peak].weather;
+  const fact = (label, value) => h("div", {}, h("dt", {}, label), h("dd", {}, value));
+  part("head").replaceChildren(
+    h("div", { class: "title" },
+      h("h1", {}, peak.name),
+      h("p", { class: "sub" }, copy.page.summit(copy.fmt.feet(peak.summit_ft)), " ",
+        copy.page.newest(clock(valid), dateLabel(valid), copy.ago(ageHours(valid, view.now))))),
+    h("div", { class: "bands", role: "group", "aria-label": copy.page.bands },
+      h("span", { class: "label", "aria-hidden": "true" }, copy.page.bands),
+      steepBands(peak.cells).map(bandButton)),
+    h("dl", { class: "weather", "aria-label": copy.weather.label(clock(valid)) },
+      fact(copy.weather.air, copy.fmt.temp(fahrenheit(w.t_c[state.band]))),
+      fact(copy.weather.wind, copy.weather.windFrom(copy.fmt.speed(mph(w.wind_ms)), compass(w.wind_from_deg))),
+      fact(copy.weather.cloud, copy.fmt.percent(w.cloud_pct)),
+      w.snow_level_m == null ? null
+        : fact(copy.weather.snowLevel, copy.page.feet(copy.fmt.feet(Math.round(feet(w.snow_level_m) / 100) * 100)))),
+  );
+}
+
+// a rose's zones from a reading per zone; ground that is not steep is drawn and named as such
+function zonesOf(hasTerrain, read) {
+  return hasTerrain.map((steep, z) => {
+    const [fill, reading] = steep ? read(z) : ["p-flat", copy.page.noSteep];
+    return { off: !steep, fill: `url(#${fill})`, name: copy.page.zoneLine(zoneText(z), reading) };
+  });
+}
+
+function drawSurface() {
+  const now = view.hour.peaks[state.peak];
+  const zones = zonesOf(now.has_terrain, (z) => [`p-s${now.surface[z]}`, copy.SURFACE[now.surface[z]]]);
+  part("surface").replaceChildren(
+    h("h2", {}, copy.surface.heading(clock(view.hour.valid))),
+    rose({ id: "surface", label: copy.surface.rose, zones, aspects: view.head.aspects, band: state.band, picked: picked(), onPick: pickZone }),
+    h("p", { class: "count" }, copy.surface.count(...countState(now.surface, now.has_terrain, ICE))),
+    h("p", { class: "hint" }, copy.surface.hint),
+    legend([...[1, 2, 3, 4, 5, 6, 0].map((c) => [`p-s${c}`, copy.SURFACE[c]]), ["p-flat", copy.surface.flat]]),
+  );
+}
+
+function dayLevels(day) {
+  const entries = PROBLEMS.map((key) => {
+    const top = topOfBand(day[key], day.has_terrain, state.band, view.head.levels);
+    const names = top.aspects.map((a) => view.head.aspects[a]).join(", ");
+    return { name: copy.PROBLEMS[key], word: top.word, where: names && copy.concerns.on(names) };
+  });
+  return h("div", { class: "daylevels" }, h("h3", {}, copy.today.levels), levelList(entries));
+}
+
+function drawToday() {
+  const title = h("h2", {}, copy.today.heading, " ", h("small", {}, copy.today.sub(dayLabel(view.day), bandText(state.band))));
+  if (!view.today) {
+    part("today").replaceChildren(title, h("p", {}, copy.today.unreached));
+    return;
+  }
+  const day = view.today.peaks[state.peak];
+  part("today").replaceChildren(
+    title,
+    dayRows({
+      id: "today", day, band: state.band, aspects: view.head.aspects, firstValid: view.today.first_valid,
+      issued: view.issued, now: view.now, picked: state.aspect, onAspect: (aspect) => go({ aspect }),
+    }),
+    axis(view.today.first_valid),
+    h("p", { class: "hint" }, copy.today.key),
+    dayLevels(day),
+  );
+}
+
+function waterBin(mm) {
+  if (mm <= 0) return 0;
+  return 1 + WATER_BINS_IN.filter((edge) => inches(mm) >= edge).length;
+}
+
+function drawConcerns() {
+  const now = view.hour.peaks[state.peak];
+  const shared = { aspects: view.head.aspects, band: state.band, picked: picked(), onPick: pickZone, small: true };
+  const figure = (id, name, zones) => h("figure", {},
+    rose({ ...shared, id, label: copy.concerns.rose(name), zones }), h("figcaption", {}, name));
+  const roses = PROBLEMS.map((key) => figure(key, copy.PROBLEMS[key], zonesOf(now.has_terrain, (z) => {
+    const word = level(now[key][z], view.head.levels);
+    return [`p-l${copy.LEVELS.indexOf(word)}`, word];
+  })));
+  const water = figure("water", copy.concerns.water, zonesOf(now.has_terrain,
+    (z) => [`p-w${waterBin(now.swe_mm[z])}`, copy.concerns.waterValue(inches(now.swe_mm[z]))]));
+  part("concerns-body").replaceChildren(
+    h("h2", {}, copy.concerns.heading(clock(view.hour.valid))),
+    h("div", { class: "roses" }, roses, water),
+    h("div", { class: "keys" },
+      legend(copy.LEVELS.map((word, i) => [`p-l${i}`, word])),
+      legend(copy.concerns.waterBins.map((label, i) => [`p-w${i}`, label]))),
+  );
+}
+
+function drawZone() {
+  const z = picked();
+  if (z == null) {
+    part("zone").replaceChildren(h("p", { class: "hint" }, copy.concerns.pick));
+    return;
+  }
+  const now = view.hour.peaks[state.peak];
+  part("zone").replaceChildren(
+    h("h3", {}, zoneText(z)),
+    levelList(PROBLEMS.map((key) => ({ name: copy.PROBLEMS[key], word: level(now[key][z], view.head.levels) }))),
+    h("p", {}, copy.concerns.surface(copy.SURFACE[now.surface[z]])),
+    h("p", {}, copy.concerns.onGround(copy.concerns.waterValue(inches(now.swe_mm[z])))),
+    h("button", { type: "button", class: "plain", "data-key": "zone:clear", onclick: () => go({ aspect: null }) }, copy.concerns.clear),
+  );
+}
+
+function draw() {
+  const key = document.activeElement?.dataset.key;
+  drawPeaks();
+  drawHead();
+  drawSurface();
+  drawToday();
+  drawConcerns();
+  drawZone();
+  if (key) app.querySelector(`[data-key="${key}"]`)?.focus();
+}
+
+function mount() {
+  const links = Object.entries(copy.page.nav).map(([id, label]) => h("a", { href: `#${id}` }, label));
+  app.replaceChildren(
+    h("a", { class: "skip", href: "#main" }, copy.page.skip),
+    patterns(),
+    h("header", { class: "top" }, h("div", { class: "wrap" },
+      h("a", { class: "brand", href: "./" }, copy.page.brand, " ", h("small", {}, copy.page.areas[AREA])),
+      h("nav", { "aria-label": copy.page.sections }, links))),
+    h("div", { class: "notice" }, h("div", { class: "wrap" },
+      h("p", {}, h("strong", {}, copy.NOTICE), " ", copy.page.centerBefore,
+        h("a", { href: copy.CENTER_URL }, copy.CENTER_LINK), copy.page.centerAfter),
+      h("p", {}, copy.CANNOT_SEE))),
+    h("main", { id: "main", class: "wrap" },
+      h("nav", { id: "peaks", class: "peaks", "aria-label": copy.page.peaks }),
+      h("div", { id: "head", class: "head" }),
+      h("div", { class: "cols" },
+        h("section", { id: "surface", class: "plate" }),
+        h("section", { id: "today", class: "plate" })),
+      h("section", { id: "concerns", class: "plate" },
+        h("div", { id: "concerns-body" }),
+        h("div", { id: "zone", class: "zone-read", "aria-live": "polite" }))),
+  );
+}
+
+async function start() {
+  view = liveView(await load(AREA), new Date());
+  mount();
+  show();
+}
+
+// a section link changes only the hash, which needs no redraw
+window.addEventListener("popstate", () => {
+  if (view && location.search !== shown) show();
+});
+
+start();
