@@ -1,0 +1,1716 @@
+{
+ "notice": "Experimental model run. Not validated against field observations. Not an avalanche forecast.",
+ "source": "Contains modified Copernicus Sentinel data 2016-2026, processed by ESA.",
+ "model": {
+  "socal_snowpack": "204ff71372ec",
+  "socal_snow": "0.1.0",
+  "params": "b92c093f9cfb",
+  "ingest": "79a99dfeba7b"
+ },
+ "model_ends": "29 April",
+ "settings": {
+  "min_valid_frac": 0.5,
+  "snow_frac": 0.5,
+  "model_swe_mm": 10.0,
+  "min_episode_days": 5,
+  "min_snow_days": 14,
+  "within_days": 7,
+  "min_winters": 3
+ },
+ "tests": [
+  "classification",
+  "index"
+ ],
+ "notes": [],
+ "winters": [
+  {
+   "winter": "2016-17",
+   "scenes": 78,
+   "scene_days": 32,
+   "zone_scenes": 19886,
+   "judged": {
+    "classification": 13337,
+    "index": 13337
+   }
+  },
+  {
+   "winter": "2017-18",
+   "scenes": 247,
+   "scene_days": 83,
+   "zone_scenes": 50840,
+   "judged": {
+    "classification": 25391,
+    "index": 25391
+   }
+  },
+  {
+   "winter": "2018-19",
+   "scenes": 349,
+   "scene_days": 95,
+   "zone_scenes": 56722,
+   "judged": {
+    "classification": 31526,
+    "index": 31526
+   }
+  },
+  {
+   "winter": "2019-20",
+   "scenes": 478,
+   "scene_days": 95,
+   "zone_scenes": 57545,
+   "judged": {
+    "classification": 42184,
+    "index": 42184
+   }
+  },
+  {
+   "winter": "2020-21",
+   "scenes": 535,
+   "scene_days": 96,
+   "zone_scenes": 58368,
+   "judged": {
+    "classification": 44655,
+    "index": 44655
+   }
+  },
+  {
+   "winter": "2021-22",
+   "scenes": 310,
+   "scene_days": 97,
+   "zone_scenes": 58331,
+   "judged": {
+    "classification": 45180,
+    "index": 45103
+   }
+  },
+  {
+   "winter": "2022-23",
+   "scenes": 241,
+   "scene_days": 96,
+   "zone_scenes": 57938,
+   "judged": {
+    "classification": 38169,
+    "index": 38169
+   }
+  },
+  {
+   "winter": "2023-24",
+   "scenes": 226,
+   "scene_days": 89,
+   "zone_scenes": 55187,
+   "judged": {
+    "classification": 41988,
+    "index": 41988
+   }
+  },
+  {
+   "winter": "2024-25",
+   "scenes": 267,
+   "scene_days": 94,
+   "zone_scenes": 59732,
+   "judged": {
+    "classification": 39751,
+    "index": 39751
+   }
+  },
+  {
+   "winter": "2025-26",
+   "scenes": 312,
+   "scene_days": 105,
+   "zone_scenes": 66635,
+   "judged": {
+    "classification": 47896,
+    "index": 47896
+   }
+  }
+ ],
+ "melt_out": {
+  "classification": {
+   "aspect": [
+    {
+     "group": "N",
+     "zone_winters": 990,
+     "compared": 707,
+     "within": 177,
+     "early": 528,
+     "late": 2,
+     "median_days": -19.0,
+     "bounds": 9,
+     "censored": 228,
+     "left_out": 55,
+     "winters": 10,
+     "after_record": 7
+    },
+    {
+     "group": "NE",
+     "zone_winters": 990,
+     "compared": 858,
+     "within": 171,
+     "early": 678,
+     "late": 9,
+     "median_days": -22.0,
+     "bounds": 12,
+     "censored": 81,
+     "left_out": 51,
+     "winters": 10,
+     "after_record": 10
+    },
+    {
+     "group": "E",
+     "zone_winters": 1050,
+     "compared": 936,
+     "within": 203,
+     "early": 712,
+     "late": 21,
+     "median_days": -20.0,
+     "bounds": 12,
+     "censored": 0,
+     "left_out": 114,
+     "winters": 10,
+     "after_record": 7
+    },
+    {
+     "group": "SE",
+     "zone_winters": 1090,
+     "compared": 848,
+     "within": 266,
+     "early": 549,
+     "late": 33,
+     "median_days": -13.0,
+     "bounds": 3,
+     "censored": 0,
+     "left_out": 242,
+     "winters": 10,
+     "after_record": 8
+    },
+    {
+     "group": "S",
+     "zone_winters": 1010,
+     "compared": 740,
+     "within": 329,
+     "early": 382,
+     "late": 29,
+     "median_days": -8.0,
+     "bounds": 0,
+     "censored": 0,
+     "left_out": 270,
+     "winters": 10,
+     "after_record": 1
+    },
+    {
+     "group": "SW",
+     "zone_winters": 1060,
+     "compared": 805,
+     "within": 323,
+     "early": 454,
+     "late": 28,
+     "median_days": -10.0,
+     "bounds": 3,
+     "censored": 0,
+     "left_out": 255,
+     "winters": 10,
+     "after_record": 12
+    },
+    {
+     "group": "W",
+     "zone_winters": 1030,
+     "compared": 897,
+     "within": 250,
+     "early": 634,
+     "late": 13,
+     "median_days": -17.0,
+     "bounds": 5,
+     "censored": 2,
+     "left_out": 131,
+     "winters": 10,
+     "after_record": 8
+    },
+    {
+     "group": "NW",
+     "zone_winters": 1010,
+     "compared": 803,
+     "within": 143,
+     "early": 655,
+     "late": 5,
+     "median_days": -24.0,
+     "bounds": 8,
+     "censored": 94,
+     "left_out": 113,
+     "winters": 10,
+     "after_record": 10
+    }
+   ],
+   "band": [
+    {
+     "group": "6,600-7,500 ft",
+     "zone_winters": 1460,
+     "compared": 909,
+     "within": 488,
+     "early": 375,
+     "late": 46,
+     "median_days": -4.0,
+     "bounds": 5,
+     "censored": 21,
+     "left_out": 530,
+     "winters": 10,
+     "after_record": 5
+    },
+    {
+     "group": "7,500-8,500 ft",
+     "zone_winters": 2140,
+     "compared": 1659,
+     "within": 626,
+     "early": 971,
+     "late": 62,
+     "median_days": -10.0,
+     "bounds": 14,
+     "censored": 82,
+     "left_out": 399,
+     "winters": 10,
+     "after_record": 7
+    },
+    {
+     "group": "8,500-9,500 ft",
+     "zone_winters": 2180,
+     "compared": 1857,
+     "within": 504,
+     "early": 1327,
+     "late": 26,
+     "median_days": -18.0,
+     "bounds": 7,
+     "censored": 114,
+     "left_out": 209,
+     "winters": 10,
+     "after_record": 14
+    },
+    {
+     "group": "9,500-10,500 ft",
+     "zone_winters": 1500,
+     "compared": 1332,
+     "within": 194,
+     "early": 1132,
+     "late": 6,
+     "median_days": -31.0,
+     "bounds": 11,
+     "censored": 94,
+     "left_out": 74,
+     "winters": 10,
+     "after_record": 16
+    },
+    {
+     "group": "10,500-11,500 ft",
+     "zone_winters": 950,
+     "compared": 837,
+     "within": 50,
+     "early": 787,
+     "late": 0,
+     "median_days": -38.0,
+     "bounds": 15,
+     "censored": 94,
+     "left_out": 19,
+     "winters": 10,
+     "after_record": 21
+    }
+   ],
+   "winter": [
+    {
+     "group": "2016-17",
+     "zone_winters": 823,
+     "compared": 746,
+     "within": 222,
+     "early": 507,
+     "late": 17,
+     "median_days": -18.0,
+     "bounds": 23,
+     "censored": 11,
+     "left_out": 66,
+     "winters": 1,
+     "after_record": 3
+    },
+    {
+     "group": "2017-18",
+     "zone_winters": 823,
+     "compared": 294,
+     "within": 181,
+     "early": 109,
+     "late": 4,
+     "median_days": -4.0,
+     "bounds": 0,
+     "censored": 0,
+     "left_out": 529,
+     "winters": 1,
+     "after_record": 0
+    },
+    {
+     "group": "2018-19",
+     "zone_winters": 823,
+     "compared": 770,
+     "within": 144,
+     "early": 623,
+     "late": 3,
+     "median_days": -20.0,
+     "bounds": 7,
+     "censored": 45,
+     "left_out": 8,
+     "winters": 1,
+     "after_record": 37
+    },
+    {
+     "group": "2019-20",
+     "zone_winters": 823,
+     "compared": 716,
+     "within": 302,
+     "early": 351,
+     "late": 63,
+     "median_days": -7.0,
+     "bounds": 0,
+     "censored": 65,
+     "left_out": 42,
+     "winters": 1,
+     "after_record": 2
+    },
+    {
+     "group": "2020-21",
+     "zone_winters": 823,
+     "compared": 662,
+     "within": 201,
+     "early": 455,
+     "late": 6,
+     "median_days": -14.0,
+     "bounds": 0,
+     "censored": 0,
+     "left_out": 161,
+     "winters": 1,
+     "after_record": 0
+    },
+    {
+     "group": "2021-22",
+     "zone_winters": 823,
+     "compared": 779,
+     "within": 91,
+     "early": 676,
+     "late": 12,
+     "median_days": -33.0,
+     "bounds": 12,
+     "censored": 0,
+     "left_out": 44,
+     "winters": 1,
+     "after_record": 12
+    },
+    {
+     "group": "2022-23",
+     "zone_winters": 823,
+     "compared": 599,
+     "within": 75,
+     "early": 517,
+     "late": 7,
+     "median_days": -20.0,
+     "bounds": 10,
+     "censored": 224,
+     "left_out": 0,
+     "winters": 1,
+     "after_record": 1
+    },
+    {
+     "group": "2023-24",
+     "zone_winters": 823,
+     "compared": 762,
+     "within": 153,
+     "early": 604,
+     "late": 5,
+     "median_days": -23.0,
+     "bounds": 0,
+     "censored": 60,
+     "left_out": 1,
+     "winters": 1,
+     "after_record": 0
+    },
+    {
+     "group": "2024-25",
+     "zone_winters": 823,
+     "compared": 672,
+     "within": 230,
+     "early": 424,
+     "late": 18,
+     "median_days": -15.0,
+     "bounds": 0,
+     "censored": 0,
+     "left_out": 151,
+     "winters": 1,
+     "after_record": 4
+    },
+    {
+     "group": "2025-26",
+     "zone_winters": 823,
+     "compared": 594,
+     "within": 263,
+     "early": 326,
+     "late": 5,
+     "median_days": -9.0,
+     "bounds": 0,
+     "censored": 0,
+     "left_out": 229,
+     "winters": 1,
+     "after_record": 4
+    }
+   ],
+   "all": {
+    "group": "all",
+    "zone_winters": 8230,
+    "compared": 6594,
+    "within": 1862,
+    "early": 4592,
+    "late": 140,
+    "median_days": -16.0,
+    "bounds": 52,
+    "censored": 405,
+    "left_out": 1231,
+    "winters": 10,
+    "after_record": 63
+   }
+  },
+  "index": {
+   "aspect": [
+    {
+     "group": "N",
+     "zone_winters": 990,
+     "compared": 684,
+     "within": 265,
+     "early": 395,
+     "late": 24,
+     "median_days": -10.0,
+     "bounds": 6,
+     "censored": 228,
+     "left_out": 78,
+     "winters": 10,
+     "after_record": 12
+    },
+    {
+     "group": "NE",
+     "zone_winters": 990,
+     "compared": 836,
+     "within": 295,
+     "early": 517,
+     "late": 24,
+     "median_days": -13.0,
+     "bounds": 7,
+     "censored": 79,
+     "left_out": 75,
+     "winters": 10,
+     "after_record": 5
+    },
+    {
+     "group": "E",
+     "zone_winters": 1050,
+     "compared": 881,
+     "within": 356,
+     "early": 480,
+     "late": 45,
+     "median_days": -9.0,
+     "bounds": 3,
+     "censored": 0,
+     "left_out": 169,
+     "winters": 10,
+     "after_record": 5
+    },
+    {
+     "group": "SE",
+     "zone_winters": 1090,
+     "compared": 766,
+     "within": 408,
+     "early": 310,
+     "late": 48,
+     "median_days": -5.0,
+     "bounds": 0,
+     "censored": 0,
+     "left_out": 324,
+     "winters": 10,
+     "after_record": 0
+    },
+    {
+     "group": "S",
+     "zone_winters": 1010,
+     "compared": 639,
+     "within": 362,
+     "early": 229,
+     "late": 48,
+     "median_days": -3.0,
+     "bounds": 0,
+     "censored": 0,
+     "left_out": 371,
+     "winters": 10,
+     "after_record": 0
+    },
+    {
+     "group": "SW",
+     "zone_winters": 1060,
+     "compared": 727,
+     "within": 389,
+     "early": 284,
+     "late": 54,
+     "median_days": -4.0,
+     "bounds": 2,
+     "censored": 0,
+     "left_out": 333,
+     "winters": 10,
+     "after_record": 3
+    },
+    {
+     "group": "W",
+     "zone_winters": 1030,
+     "compared": 846,
+     "within": 397,
+     "early": 409,
+     "late": 40,
+     "median_days": -7.0,
+     "bounds": 3,
+     "censored": 1,
+     "left_out": 183,
+     "winters": 10,
+     "after_record": 8
+    },
+    {
+     "group": "NW",
+     "zone_winters": 1010,
+     "compared": 775,
+     "within": 250,
+     "early": 500,
+     "late": 25,
+     "median_days": -12.0,
+     "bounds": 3,
+     "censored": 93,
+     "left_out": 142,
+     "winters": 10,
+     "after_record": 7
+    }
+   ],
+   "band": [
+    {
+     "group": "6,600-7,500 ft",
+     "zone_winters": 1460,
+     "compared": 781,
+     "within": 602,
+     "early": 110,
+     "late": 69,
+     "median_days": 0.0,
+     "bounds": 4,
+     "censored": 19,
+     "left_out": 660,
+     "winters": 10,
+     "after_record": 4
+    },
+    {
+     "group": "7,500-8,500 ft",
+     "zone_winters": 2140,
+     "compared": 1501,
+     "within": 885,
+     "early": 500,
+     "late": 116,
+     "median_days": -3.0,
+     "bounds": 12,
+     "censored": 82,
+     "left_out": 557,
+     "winters": 10,
+     "after_record": 6
+    },
+    {
+     "group": "8,500-9,500 ft",
+     "zone_winters": 2180,
+     "compared": 1736,
+     "within": 738,
+     "early": 921,
+     "late": 77,
+     "median_days": -9.0,
+     "bounds": 5,
+     "censored": 113,
+     "left_out": 331,
+     "winters": 10,
+     "after_record": 12
+    },
+    {
+     "group": "9,500-10,500 ft",
+     "zone_winters": 1500,
+     "compared": 1305,
+     "within": 329,
+     "early": 943,
+     "late": 33,
+     "median_days": -18.0,
+     "bounds": 2,
+     "censored": 93,
+     "left_out": 102,
+     "winters": 10,
+     "after_record": 8
+    },
+    {
+     "group": "10,500-11,500 ft",
+     "zone_winters": 950,
+     "compared": 831,
+     "within": 168,
+     "early": 650,
+     "late": 13,
+     "median_days": -20.0,
+     "bounds": 1,
+     "censored": 94,
+     "left_out": 25,
+     "winters": 10,
+     "after_record": 10
+    }
+   ],
+   "winter": [
+    {
+     "group": "2016-17",
+     "zone_winters": 823,
+     "compared": 702,
+     "within": 251,
+     "early": 414,
+     "late": 37,
+     "median_days": -10.0,
+     "bounds": 10,
+     "censored": 9,
+     "left_out": 112,
+     "winters": 1,
+     "after_record": 0
+    },
+    {
+     "group": "2017-18",
+     "zone_winters": 823,
+     "compared": 260,
+     "within": 172,
+     "early": 81,
+     "late": 7,
+     "median_days": -2.5,
+     "bounds": 0,
+     "censored": 0,
+     "left_out": 563,
+     "winters": 1,
+     "after_record": 0
+    },
+    {
+     "group": "2018-19",
+     "zone_winters": 823,
+     "compared": 764,
+     "within": 307,
+     "early": 442,
+     "late": 15,
+     "median_days": -11.0,
+     "bounds": 1,
+     "censored": 44,
+     "left_out": 15,
+     "winters": 1,
+     "after_record": 27
+    },
+    {
+     "group": "2019-20",
+     "zone_winters": 823,
+     "compared": 663,
+     "within": 335,
+     "early": 226,
+     "late": 102,
+     "median_days": -4.0,
+     "bounds": 0,
+     "censored": 65,
+     "left_out": 95,
+     "winters": 1,
+     "after_record": 0
+    },
+    {
+     "group": "2020-21",
+     "zone_winters": 823,
+     "compared": 553,
+     "within": 251,
+     "early": 289,
+     "late": 13,
+     "median_days": -9.0,
+     "bounds": 0,
+     "censored": 0,
+     "left_out": 270,
+     "winters": 1,
+     "after_record": 0
+    },
+    {
+     "group": "2021-22",
+     "zone_winters": 823,
+     "compared": 755,
+     "within": 225,
+     "early": 495,
+     "late": 35,
+     "median_days": -14.0,
+     "bounds": 10,
+     "censored": 0,
+     "left_out": 68,
+     "winters": 1,
+     "after_record": 10
+    },
+    {
+     "group": "2022-23",
+     "zone_winters": 823,
+     "compared": 597,
+     "within": 273,
+     "early": 315,
+     "late": 9,
+     "median_days": -9.0,
+     "bounds": 3,
+     "censored": 223,
+     "left_out": 3,
+     "winters": 1,
+     "after_record": 0
+    },
+    {
+     "group": "2023-24",
+     "zone_winters": 823,
+     "compared": 756,
+     "within": 298,
+     "early": 443,
+     "late": 15,
+     "median_days": -13.0,
+     "bounds": 0,
+     "censored": 60,
+     "left_out": 7,
+     "winters": 1,
+     "after_record": 1
+    },
+    {
+     "group": "2024-25",
+     "zone_winters": 823,
+     "compared": 626,
+     "within": 317,
+     "early": 269,
+     "late": 40,
+     "median_days": -3.0,
+     "bounds": 0,
+     "censored": 0,
+     "left_out": 197,
+     "winters": 1,
+     "after_record": 1
+    },
+    {
+     "group": "2025-26",
+     "zone_winters": 823,
+     "compared": 478,
+     "within": 293,
+     "early": 150,
+     "late": 35,
+     "median_days": -1.0,
+     "bounds": 0,
+     "censored": 0,
+     "left_out": 345,
+     "winters": 1,
+     "after_record": 1
+    }
+   ],
+   "all": {
+    "group": "all",
+    "zone_winters": 8230,
+    "compared": 6154,
+    "within": 2722,
+    "early": 3124,
+    "late": 308,
+    "median_days": -8.0,
+    "bounds": 24,
+    "censored": 401,
+    "left_out": 1675,
+    "winters": 10,
+    "after_record": 40
+   }
+  }
+ },
+ "verdicts": [
+  {
+   "aspect": "N",
+   "classification": "early by a median of 19 days",
+   "index": "early by a median of 10 days",
+   "agree": true
+  },
+  {
+   "aspect": "NE",
+   "classification": "early by a median of 22 days",
+   "index": "early by a median of 13 days",
+   "agree": true
+  },
+  {
+   "aspect": "E",
+   "classification": "early by a median of 20 days",
+   "index": "early by a median of 9 days",
+   "agree": true
+  },
+  {
+   "aspect": "SE",
+   "classification": "early by a median of 13 days",
+   "index": "within about a week",
+   "agree": false
+  },
+  {
+   "aspect": "S",
+   "classification": "early by a median of 8 days",
+   "index": "within about a week",
+   "agree": false
+  },
+  {
+   "aspect": "SW",
+   "classification": "early by a median of 10 days",
+   "index": "within about a week",
+   "agree": false
+  },
+  {
+   "aspect": "W",
+   "classification": "early by a median of 17 days",
+   "index": "early by a median of 7 days",
+   "agree": true
+  },
+  {
+   "aspect": "NW",
+   "classification": "early by a median of 24 days",
+   "index": "early by a median of 12 days",
+   "agree": true
+  }
+ ],
+ "on_the_day": {
+  "classification": {
+   "aspect": [
+    {
+     "group": "N",
+     "judged": 22734,
+     "agree": 18786,
+     "model_bare_scene_snow": 2502,
+     "model_snow_scene_bare": 1446
+    },
+    {
+     "group": "NE",
+     "judged": 30160,
+     "agree": 23891,
+     "model_bare_scene_snow": 5147,
+     "model_snow_scene_bare": 1122
+    },
+    {
+     "group": "E",
+     "judged": 36776,
+     "agree": 26447,
+     "model_bare_scene_snow": 9920,
+     "model_snow_scene_bare": 409
+    },
+    {
+     "group": "SE",
+     "judged": 38803,
+     "agree": 29869,
+     "model_bare_scene_snow": 8582,
+     "model_snow_scene_bare": 352
+    },
+    {
+     "group": "S",
+     "judged": 35399,
+     "agree": 28958,
+     "model_bare_scene_snow": 6126,
+     "model_snow_scene_bare": 315
+    },
+    {
+     "group": "SW",
+     "judged": 37060,
+     "agree": 29220,
+     "model_bare_scene_snow": 7468,
+     "model_snow_scene_bare": 372
+    },
+    {
+     "group": "W",
+     "judged": 31280,
+     "agree": 22979,
+     "model_bare_scene_snow": 7820,
+     "model_snow_scene_bare": 481
+    },
+    {
+     "group": "NW",
+     "judged": 21999,
+     "agree": 16629,
+     "model_bare_scene_snow": 4269,
+     "model_snow_scene_bare": 1101
+    }
+   ],
+   "month": [
+    {
+     "group": "November",
+     "judged": 42001,
+     "agree": 39293,
+     "model_bare_scene_snow": 1174,
+     "model_snow_scene_bare": 1534
+    },
+    {
+     "group": "December",
+     "judged": 31432,
+     "agree": 26912,
+     "model_bare_scene_snow": 3451,
+     "model_snow_scene_bare": 1069
+    },
+    {
+     "group": "January",
+     "judged": 35094,
+     "agree": 27345,
+     "model_bare_scene_snow": 6265,
+     "model_snow_scene_bare": 1484
+    },
+    {
+     "group": "February",
+     "judged": 42745,
+     "agree": 32668,
+     "model_bare_scene_snow": 8915,
+     "model_snow_scene_bare": 1162
+    },
+    {
+     "group": "March",
+     "judged": 47922,
+     "agree": 34480,
+     "model_bare_scene_snow": 13190,
+     "model_snow_scene_bare": 252
+    },
+    {
+     "group": "April",
+     "judged": 55017,
+     "agree": 36081,
+     "model_bare_scene_snow": 18839,
+     "model_snow_scene_bare": 97
+    }
+   ]
+  },
+  "index": {
+   "aspect": [
+    {
+     "group": "N",
+     "judged": 22722,
+     "agree": 19098,
+     "model_bare_scene_snow": 1869,
+     "model_snow_scene_bare": 1755
+    },
+    {
+     "group": "NE",
+     "judged": 30147,
+     "agree": 24545,
+     "model_bare_scene_snow": 3785,
+     "model_snow_scene_bare": 1817
+    },
+    {
+     "group": "E",
+     "judged": 36767,
+     "agree": 29496,
+     "model_bare_scene_snow": 6619,
+     "model_snow_scene_bare": 652
+    },
+    {
+     "group": "SE",
+     "judged": 38793,
+     "agree": 32975,
+     "model_bare_scene_snow": 5296,
+     "model_snow_scene_bare": 522
+    },
+    {
+     "group": "S",
+     "judged": 35394,
+     "agree": 31080,
+     "model_bare_scene_snow": 3853,
+     "model_snow_scene_bare": 461
+    },
+    {
+     "group": "SW",
+     "judged": 37054,
+     "agree": 31603,
+     "model_bare_scene_snow": 4907,
+     "model_snow_scene_bare": 544
+    },
+    {
+     "group": "W",
+     "judged": 31272,
+     "agree": 25081,
+     "model_bare_scene_snow": 5471,
+     "model_snow_scene_bare": 720
+    },
+    {
+     "group": "NW",
+     "judged": 21985,
+     "agree": 17421,
+     "model_bare_scene_snow": 3048,
+     "model_snow_scene_bare": 1516
+    }
+   ],
+   "month": [
+    {
+     "group": "November",
+     "judged": 42001,
+     "agree": 39773,
+     "model_bare_scene_snow": 635,
+     "model_snow_scene_bare": 1593
+    },
+    {
+     "group": "December",
+     "judged": 31432,
+     "agree": 27488,
+     "model_bare_scene_snow": 2384,
+     "model_snow_scene_bare": 1560
+    },
+    {
+     "group": "January",
+     "judged": 35094,
+     "agree": 28375,
+     "model_bare_scene_snow": 4741,
+     "model_snow_scene_bare": 1978
+    },
+    {
+     "group": "February",
+     "judged": 42668,
+     "agree": 34750,
+     "model_bare_scene_snow": 6149,
+     "model_snow_scene_bare": 1769
+    },
+    {
+     "group": "March",
+     "judged": 47922,
+     "agree": 38341,
+     "model_bare_scene_snow": 8849,
+     "model_snow_scene_bare": 732
+    },
+    {
+     "group": "April",
+     "judged": 55017,
+     "agree": 42572,
+     "model_bare_scene_snow": 12090,
+     "model_snow_scene_bare": 355
+    }
+   ]
+  }
+ },
+ "coverage": {
+  "months": [
+   "November",
+   "December",
+   "January",
+   "February",
+   "March",
+   "April",
+   "May",
+   "June"
+  ],
+  "zone_scenes": [
+   [
+    7365,
+    7578,
+    8307,
+    7713,
+    8370,
+    8169,
+    8262,
+    8370
+   ],
+   [
+    7417,
+    7632,
+    8364,
+    7759,
+    8424,
+    8221,
+    8318,
+    8424
+   ],
+   [
+    7981,
+    8214,
+    8997,
+    8331,
+    9054,
+    8834,
+    8946,
+    9054
+   ],
+   [
+    8337,
+    8584,
+    9400,
+    8697,
+    9456,
+    9224,
+    9346,
+    9456
+   ],
+   [
+    7677,
+    7898,
+    8651,
+    8011,
+    8706,
+    8496,
+    8602,
+    8706
+   ],
+   [
+    8082,
+    8320,
+    9112,
+    8434,
+    9168,
+    8944,
+    9060,
+    9168
+   ],
+   [
+    7723,
+    7948,
+    8710,
+    8079,
+    8772,
+    8560,
+    8662,
+    8772
+   ],
+   [
+    7623,
+    7844,
+    8594,
+    7965,
+    8652,
+    8443,
+    8546,
+    8652
+   ]
+  ],
+  "judged": {
+   "classification": [
+    [
+     2852,
+     1384,
+     1706,
+     4565,
+     5696,
+     6711,
+     6568,
+     6812
+    ],
+    [
+     4569,
+     3134,
+     4293,
+     5447,
+     5973,
+     6927,
+     6669,
+     6913
+    ],
+    [
+     6329,
+     5275,
+     5808,
+     5902,
+     6317,
+     7348,
+     7181,
+     7591
+    ],
+    [
+     6881,
+     5653,
+     6134,
+     6134,
+     6547,
+     7665,
+     7529,
+     7970
+    ],
+    [
+     6319,
+     5137,
+     5596,
+     5631,
+     5917,
+     6993,
+     6915,
+     7357
+    ],
+    [
+     6609,
+     5370,
+     5836,
+     5897,
+     6223,
+     7333,
+     7250,
+     7672
+    ],
+    [
+     5428,
+     3887,
+     4227,
+     5238,
+     5784,
+     6908,
+     6852,
+     7286
+    ],
+    [
+     3014,
+     1592,
+     1494,
+     3931,
+     5465,
+     6695,
+     6705,
+     7033
+    ]
+   ],
+   "index": [
+    [
+     2852,
+     1384,
+     1706,
+     4553,
+     5696,
+     6711,
+     6568,
+     6812
+    ],
+    [
+     4569,
+     3134,
+     4293,
+     5434,
+     5973,
+     6927,
+     6669,
+     6913
+    ],
+    [
+     6329,
+     5275,
+     5808,
+     5893,
+     6317,
+     7348,
+     7181,
+     7591
+    ],
+    [
+     6881,
+     5653,
+     6134,
+     6124,
+     6547,
+     7665,
+     7529,
+     7970
+    ],
+    [
+     6319,
+     5137,
+     5596,
+     5626,
+     5917,
+     6993,
+     6915,
+     7357
+    ],
+    [
+     6609,
+     5370,
+     5836,
+     5891,
+     6223,
+     7333,
+     7250,
+     7672
+    ],
+    [
+     5428,
+     3887,
+     4227,
+     5230,
+     5784,
+     6908,
+     6852,
+     7286
+    ],
+    [
+     3014,
+     1592,
+     1494,
+     3917,
+     5465,
+     6695,
+     6705,
+     7033
+    ]
+   ]
+  }
+ },
+ "sensitivity": [
+  {
+   "setting": "as set",
+   "value": null,
+   "within": {
+    "classification": [
+     [
+      177,
+      707
+     ],
+     [
+      171,
+      858
+     ],
+     [
+      203,
+      936
+     ],
+     [
+      266,
+      848
+     ],
+     [
+      329,
+      740
+     ],
+     [
+      323,
+      805
+     ],
+     [
+      250,
+      897
+     ],
+     [
+      143,
+      803
+     ]
+    ],
+    "index": [
+     [
+      265,
+      684
+     ],
+     [
+      295,
+      836
+     ],
+     [
+      356,
+      881
+     ],
+     [
+      408,
+      766
+     ],
+     [
+      362,
+      639
+     ],
+     [
+      389,
+      727
+     ],
+     [
+      397,
+      846
+     ],
+     [
+      250,
+      775
+     ]
+    ]
+   }
+  },
+  {
+   "setting": "model_swe_mm",
+   "value": 5.0,
+   "within": {
+    "classification": [
+     [
+      182,
+      705
+     ],
+     [
+      187,
+      862
+     ],
+     [
+      230,
+      945
+     ],
+     [
+      300,
+      872
+     ],
+     [
+      355,
+      755
+     ],
+     [
+      355,
+      832
+     ],
+     [
+      273,
+      906
+     ],
+     [
+      147,
+      804
+     ]
+    ],
+    "index": [
+     [
+      268,
+      682
+     ],
+     [
+      311,
+      838
+     ],
+     [
+      378,
+      886
+     ],
+     [
+      428,
+      780
+     ],
+     [
+      377,
+      647
+     ],
+     [
+      407,
+      745
+     ],
+     [
+      417,
+      851
+     ],
+     [
+      259,
+      776
+     ]
+    ]
+   }
+  },
+  {
+   "setting": "model_swe_mm",
+   "value": 20.0,
+   "within": {
+    "classification": [
+     [
+      155,
+      704
+     ],
+     [
+      150,
+      853
+     ],
+     [
+      158,
+      914
+     ],
+     [
+      223,
+      817
+     ],
+     [
+      274,
+      703
+     ],
+     [
+      283,
+      777
+     ],
+     [
+      217,
+      875
+     ],
+     [
+      132,
+      800
+     ]
+    ],
+    "index": [
+     [
+      255,
+      685
+     ],
+     [
+      271,
+      833
+     ],
+     [
+      329,
+      864
+     ],
+     [
+      371,
+      746
+     ],
+     [
+      336,
+      619
+     ],
+     [
+      364,
+      706
+     ],
+     [
+      347,
+      827
+     ],
+     [
+      240,
+      772
+     ]
+    ]
+   }
+  },
+  {
+   "setting": "snow_frac",
+   "value": 0.3,
+   "within": {
+    "classification": [
+     [
+      142,
+      714
+     ],
+     [
+      114,
+      866
+     ],
+     [
+      153,
+      964
+     ],
+     [
+      237,
+      885
+     ],
+     [
+      277,
+      763
+     ],
+     [
+      296,
+      852
+     ],
+     [
+      182,
+      928
+     ],
+     [
+      126,
+      820
+     ]
+    ],
+    "index": [
+     [
+      217,
+      717
+     ],
+     [
+      213,
+      856
+     ],
+     [
+      305,
+      921
+     ],
+     [
+      353,
+      805
+     ],
+     [
+      370,
+      691
+     ],
+     [
+      402,
+      778
+     ],
+     [
+      349,
+      900
+     ],
+     [
+      194,
+      808
+     ]
+    ]
+   }
+  },
+  {
+   "setting": "snow_frac",
+   "value": 0.7,
+   "within": {
+    "classification": [
+     [
+      209,
+      682
+     ],
+     [
+      220,
+      838
+     ],
+     [
+      267,
+      905
+     ],
+     [
+      309,
+      816
+     ],
+     [
+      347,
+      703
+     ],
+     [
+      362,
+      781
+     ],
+     [
+      306,
+      870
+     ],
+     [
+      173,
+      770
+     ]
+    ],
+    "index": [
+     [
+      299,
+      635
+     ],
+     [
+      336,
+      785
+     ],
+     [
+      404,
+      815
+     ],
+     [
+      394,
+      706
+     ],
+     [
+      335,
+      579
+     ],
+     [
+      360,
+      668
+     ],
+     [
+      422,
+      779
+     ],
+     [
+      315,
+      704
+     ]
+    ]
+   }
+  }
+ ],
+ "tests_agree": {
+  "judged_by_both": 370000,
+  "both_snow": 127346,
+  "both_bare": 211449,
+  "classification_only": 28812,
+  "index_only": 2393
+ }
+}
