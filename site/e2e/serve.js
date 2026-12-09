@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const FIXTURES = fileURLToPath(new URL("../fixtures/", import.meta.url));
-const DATA = "https://raw.githubusercontent.com/Londopy/socal-snow/data/";
+const DATA = "https://raw.githubusercontent.com/Londopy/snowrose/data/";
 const CORS = { "access-control-allow-origin": "*" };
 
 export const fixture = (file) => JSON.parse(readFileSync(FIXTURES + file, "utf8"));

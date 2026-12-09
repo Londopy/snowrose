@@ -5,8 +5,8 @@ export const CANNOT_SEE = "The model cannot see cornices, gully cross-loading, r
 export const CENTER_URL = "https://socalsnow.org";
 export const CENTER_LINK = "So Cal Snow Avalanche Center";
 export const REPORTS = {
-  hindcast: "https://github.com/Londopy/socal-snow/blob/main/docs/hindcast.md",
-  snowcover: "https://github.com/Londopy/socal-snow/blob/main/docs/snowcover.md",
+  hindcast: "https://github.com/Londopy/snowrose/blob/main/docs/hindcast.md",
+  snowcover: "https://github.com/Londopy/snowrose/blob/main/docs/snowcover.md",
 };
 
 export const LEVELS = ["none noted", "watch", "elevated", "strong signal"];

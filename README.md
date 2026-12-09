@@ -1,10 +1,10 @@
-# socal-snow
+# snowrose
 
-[![License](https://img.shields.io/github/license/Londopy/socal-snow)](LICENSE) ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white) ![Weather](https://img.shields.io/badge/weather-NOAA_HRRR-54668a) ![Not a forecast](https://img.shields.io/badge/not_an-avalanche_forecast-b23c25)
+[![License](https://img.shields.io/github/license/Londopy/snowrose)](LICENSE) ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white) ![Weather](https://img.shields.io/badge/weather-NOAA_HRRR-54668a) ![Not a forecast](https://img.shields.io/badge/not_an-avalanche_forecast-b23c25)
 
 **What the snow on Southern California's touring peaks is probably doing right now, by aspect and elevation.**
 
-socal-snow runs the [socal-snowpack-sim](https://github.com/Londopy/socal-snowpack-sim) model every
+snowrose runs the [socal-snowpack-sim](https://github.com/Londopy/socal-snowpack-sim) model every
 hour on real weather from NOAA's HRRR model, for the 34 peaks in the San Gabriel, San Bernardino and
 San Jacinto ranges. For each peak, aspect and elevation band it estimates whether the surface is
 likely ice, soft or wet, how much new and wind-moved snow has landed recently, and what the next
@@ -17,14 +17,14 @@ likely ice, soft or wet, how much new and wind-moved snow has landed recently, a
 ## Status
 
 Early work. The model runs on GitHub's hourly schedule, which often runs hours late, and the peak
-page that reads it, Snowrose, is at [londo.me/socal-snow](https://londo.me/socal-snow/).
+page that reads it, Snowrose, is at [londo.me/snowrose](https://londo.me/snowrose/).
 
 - [x] The snowpack model as a library with an hourly step ([socal-snowpack-sim#4](https://github.com/Londopy/socal-snowpack-sim/pull/4))
 - [x] Hourly HRRR ingest and model runs for the Baldy area
 - [x] Ten past winters replayed and set beside documented avalanches and ice accidents ([report](docs/hindcast.md))
 - [x] Modelled melt-out set beside ten winters of Sentinel-2 snow cover ([report](docs/snowcover.md))
 - [ ] Modelled snow level checked against observations
-- [x] A peak page with refreeze and softening times by aspect ([londo.me/socal-snow](https://londo.me/socal-snow/))
+- [x] A peak page with refreeze and softening times by aspect ([londo.me/snowrose](https://londo.me/snowrose/))
 - [ ] All seven areas, an ensemble and confidence labels
 - [ ] An observation form
 
@@ -43,7 +43,7 @@ Every hour a GitHub Actions job:
    wind from 700 mb, and measured sunlight;
 4. steps the snowpack model one hour for every peak, aspect and band, with each zone shaded by
    the terrain around it;
-5. publishes the hour to the [`data` branch](https://github.com/Londopy/socal-snow/tree/data).
+5. publishes the hour to the [`data` branch](https://github.com/Londopy/snowrose/tree/data).
    [docs/data.md](docs/data.md) describes the files.
 
 The numbers that are judgement calls (how far below the freezing level snow survives, how
@@ -54,7 +54,7 @@ uncertain the snow level is) are named in [`src/socal_snow/config.toml`](src/soc
 Snowrose, in [`site/`](site), is a single page that reads the published files from the `data` branch and shows
 one peak at a time: the surface on every aspect and band at the newest hour, today's freeze and
 thaw by aspect, the concern levels and the numbers behind them, the next two days, the last 14,
-and any past hour from the archive. It is published to https://londo.me/socal-snow/ from `main`
+and any past hour from the archive. It is published to https://londo.me/snowrose/ from `main`
 once its tests pass. It needs Node 24.
 
 ```sh

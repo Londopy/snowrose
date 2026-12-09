@@ -141,9 +141,9 @@ test("the record links both reports and says how the last run went", async ({ pa
   await open(page);
   const record = page.locator("#record");
   await expect(record.getByRole("link", { name: "Read the hindcast report" }))
-    .toHaveAttribute("href", "https://github.com/Londopy/socal-snow/blob/main/docs/hindcast.md");
+    .toHaveAttribute("href", "https://github.com/Londopy/snowrose/blob/main/docs/hindcast.md");
   await expect(record.getByRole("link", { name: "Read the snow cover report" }))
-    .toHaveAttribute("href", "https://github.com/Londopy/socal-snow/blob/main/docs/snowcover.md");
+    .toHaveAttribute("href", "https://github.com/Londopy/snowrose/blob/main/docs/snowcover.md");
   await expect(record).toContainText("Last run 9:28 pm on 8 December. Newest hour ended 9 pm on 8 December. Outlook 43 hours.");
   await expect(record).not.toContainText("null");
   await expect(record).toContainText("Model: socal_snowpack 204ff71372ec, socal_snow 0.1.0, params b92c093f9cfb, ingest 33d60952fc4a.");
