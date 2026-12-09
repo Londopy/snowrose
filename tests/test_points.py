@@ -343,3 +343,40 @@ def test_the_surface_file_is_preferred_when_both_exist():
     row = points.fetch_row(VALID, CELLS, NORTH, http, fake_config())
     np.testing.assert_allclose(row.t2m_c, [0.0, 0.0], atol=0.01)
     assert not any("wrfprs" in u for u, _, _ in http.requests)
+
+
+def at(text):
+    return datetime.strptime(text, "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
+
+
+def test_a_future_hour_comes_from_cycles_already_out():
+    newest = at("2026-12-09T03:00Z")
+    first = next(points._sources(at("2026-12-09T06:00Z"), fake_config(), newest))
+    assert first == (newest, 3, "wrfsfc")
+
+
+def test_past_18_hours_only_the_long_cycles_reach():
+    newest = at("2026-12-09T03:00Z")
+    first = next(points._sources(at("2026-12-10T05:00Z"), fake_config(), newest))
+    assert first == (at("2026-12-09T00:00Z"), 29, "wrfsfc")
+
+
+def test_no_cycle_reaches_past_48_hours():
+    newest = at("2026-12-09T03:00Z")
+    assert list(points._sources(at("2026-12-11T01:00Z"), fake_config(), newest)) == []
+
+
+def test_without_a_newest_cycle_nothing_changes():
+    valid = at("2026-12-09T06:00Z")
+    assert next(points._sources(valid, fake_config())) == (at("2026-12-09T05:00Z"), 1, "wrfsfc")
+
+
+def test_a_forecast_fetch_asks_for_no_cycle_after_the_newest():
+    http = FakeHttp()
+    valid, newest = at("2026-12-09T06:00Z"), at("2026-12-09T03:00Z")
+    publish(http, valid, 1)
+    publish(http, valid, 4)
+    row = points.fetch_row(valid, CELLS, NORTH, http, fake_config(), newest_cycle=newest)
+    assert row.lead_h == 4 and row.cycle == at("2026-12-09T02:00Z")
+    assert not any(f"t{h:02d}z" in u for u, _, _ in http.requests for h in (4, 5))
+    assert any("t03z.wrfsfcf03" in u for u, _, _ in http.requests)
