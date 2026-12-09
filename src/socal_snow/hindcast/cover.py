@@ -57,22 +57,39 @@ def melt_out_model(snow, dates, settings):
     return "still" if last == len(snow) else dates[last]
 
 
+def _seen_spells(dates, state, settings):
+    """The days of the scenes that judged a zone, and the snow spells among them that count, as
+    the first scene of each and the one past its last. Snow seen for less than the revisit
+    between bare scenes is set aside, as the model's short spells are; none count in a winter
+    with too little snow."""
+    judged = [d for d, s in zip(dates, state) if s != UNSEEN]
+    kept, days = [], 0
+    for a, b in _spells(state[state != UNSEEN] == SNOW):
+        span = (judged[b - 1] - judged[a]).days + 1
+        if a == 0 or b == len(judged) or span >= settings.min_episode_days:
+            kept.append((a, b))
+            days += span
+    return judged, kept if days >= settings.min_snow_days else []
+
+
 def melt_out_observed(dates, state, settings):
     """The last scene that showed snow on a zone and the first bare one after it (None while the
-    snow is still there at the last scene judged), or "never". Snow seen for less than the
-    revisit between bare scenes is set aside, as the model's short spells are."""
-    judged = [(d, s) for d, s in zip(dates, state) if s != UNSEEN]
-    snow = np.array([s == SNOW for _, s in judged], bool)
-    kept, days = [], 0
-    for a, b in _spells(snow):
-        span = (judged[b - 1][0] - judged[a][0]).days + 1
-        if a == 0 or b == len(judged) or span >= settings.min_episode_days:
-            kept.append(b)
-            days += span
-    if days < settings.min_snow_days:
+    snow is still there at the last scene judged), or "never"."""
+    judged, kept = _seen_spells(dates, state, settings)
+    if not kept:
         return "never"
-    after = kept[-1]
-    return judged[after - 1][0], judged[after][0] if after < len(judged) else None
+    after = kept[-1][1]
+    return judged[after - 1], judged[after] if after < len(judged) else None
+
+
+def new_snow_after(dates, state, day, settings):
+    """Whether the snow that sets a zone's bracket first showed after a day, on ground a scene
+    had shown bare."""
+    judged, kept = _seen_spells(dates, state, settings)
+    if not kept:
+        return False
+    first = kept[-1][0]
+    return bool(first > 0 and judged[first] > day)
 
 
 def error_days(model_date, bracket):

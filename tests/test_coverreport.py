@@ -104,14 +104,14 @@ def test_the_south_row_counts_every_way_a_zone_winter_can_fall(result):
     # errors -19, -10, 0, -6, at least +37, and one censored
     row = group(result, "classification", "aspect", "S")
     assert row == {"group": "S", "zone_winters": 6, "compared": 5, "within": 2, "early": 2, "late": 1,
-                   "median_days": -6.0, "bounds": 1, "censored": 1, "left_out": 0, "winters": 3}  # fmt: skip
+                   "median_days": -6.0, "bounds": 1, "censored": 1, "left_out": 0, "winters": 3, "after_record": 0}  # fmt: skip
 
 
 def test_the_north_row_leaves_out_a_winter_with_no_melt_out(result):
     # errors 0, +3, -7, +8, 0
     row = group(result, "classification", "aspect", "N")
     assert row == {"group": "N", "zone_winters": 6, "compared": 5, "within": 4, "early": 0, "late": 1,
-                   "median_days": 0.0, "bounds": 0, "censored": 0, "left_out": 1, "winters": 3}  # fmt: skip
+                   "median_days": 0.0, "bounds": 0, "censored": 0, "left_out": 1, "winters": 3, "after_record": 0}  # fmt: skip
 
 
 def test_an_aspect_with_no_steep_terrain_has_an_empty_row(result):
@@ -174,6 +174,28 @@ def test_the_two_tests_are_kept_apart_and_a_disagreement_is_said():
 
 def one_zone(model=march(2020, 1)):
     return season(2020, "baldy", {(2, S): zone(model, march(2020, 20), march(2020, 25))})
+
+
+def test_snow_that_fell_after_the_models_record_is_counted_and_owned_up_to():
+    s = one_zone()
+    for o in s.observations:
+        if date(2021, 5, 10) <= o.when.date() <= date(2021, 5, 20):
+            o.snow[0, 2, S] = o.index[0, 2, S] = CELLS
+    r = coverreport.summarize([s], [], SETTINGS, STAMP)
+    # the model's 1 March against a bracket of 20 to 21 May
+    south = group(r, "classification", "aspect", "S")
+    assert (south["compared"], south["early"], south["median_days"], south["after_record"]) == (1, 1, -80.0, 1)
+    assert "In 1 / 1 of the compared zone-winters the scenes' last snow fell after the model's record ended" in coverreport.to_markdown(r)
+    assert group(coverreport.summarize([one_zone()], [], SETTINGS, STAMP), "classification", "aspect", "S")["after_record"] == 0
+
+
+def test_late_snow_is_only_counted_where_the_zone_winter_was_compared():
+    s = one_zone("never")
+    for o in s.observations:
+        if date(2021, 5, 10) <= o.when.date() <= date(2021, 5, 20):
+            o.snow[0, 2, S] = o.index[0, 2, S] = CELLS
+    south = group(coverreport.summarize([s], [], SETTINGS, STAMP), "classification", "aspect", "S")
+    assert (south["left_out"], south["after_record"]) == (1, 0)
 
 
 def test_snow_on_the_day_is_counted_scene_by_scene():

@@ -252,3 +252,18 @@ def test_scenes_still_snowy_a_week_after_the_models_date_cannot_be_told_from_a_h
     still = (date(2023, 4, 20), None)
     assert cover.compare(date(2023, 4, 13), still, date(2023, 4, 30), SETTINGS) == ("censored", None)
     assert cover.compare(date(2023, 4, 12), still, date(2023, 4, 30), SETTINGS) == ("bound", -8)
+
+
+def test_snow_that_began_after_a_day_on_bare_ground_is_told_apart():
+    late = daily("s" * 20 + "b" * 5 + "s" * 6 + "b")
+    assert cover.melt_out_observed(*late, SETTINGS) == (date(2022, 12, 1), date(2022, 12, 2))
+    assert cover.new_snow_after(*late, date(2022, 11, 25), SETTINGS)
+    assert not cover.new_snow_after(*late, date(2022, 11, 26), SETTINGS)
+
+
+def test_snow_that_never_left_is_not_new_snow():
+    assert not cover.new_snow_after(*daily("s" * 40 + "b"), date(2022, 11, 10), SETTINGS)
+    assert not cover.new_snow_after(*daily("s" * 40 + "b"), date(2022, 10, 31), SETTINGS)
+    # nor is a late spell too short to set the bracket
+    assert not cover.new_snow_after(*daily("s" * 20 + "bb" + "sss" + "b"), date(2022, 11, 21), SETTINGS)
+    assert not cover.new_snow_after(*daily("bbbb"), date(2022, 11, 2), SETTINGS)

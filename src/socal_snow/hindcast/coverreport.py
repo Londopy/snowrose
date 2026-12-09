@@ -58,14 +58,16 @@ def _check(season):
 
 
 def _pairs(season, seen, settings):
-    """How each zone with steep terrain is counted: (winter, band, sector, kind, days)."""
+    """How each zone with steep terrain is counted: (winter, band, sector, kind, days, and
+    whether the scenes' last snow fell after the model's last day)."""
     snow = cover.model_snow(season, settings)
     dates, state = seen
     out = []
     for p, b, s in zip(*np.nonzero(season.cells)):
         model = cover.melt_out_model(snow[:, p, b, s], season.dates, settings)
         bracket = cover.melt_out_observed(dates, state[:, p, b, s], settings)
-        out.append((season.year, int(b), int(s), *cover.compare(model, bracket, season.dates[-1], settings)))
+        late_snow = cover.new_snow_after(dates, state[:, p, b, s], season.dates[-1], settings)
+        out.append((season.year, int(b), int(s), *cover.compare(model, bracket, season.dates[-1], settings), late_snow))
     return out
 
 
@@ -81,8 +83,8 @@ def _all_pairs(seasons, settings):
 
 
 def _row(name, pairs, within_days):
-    errors = [days for *_, kind, days in pairs if kind in COUNTED]
-    kinds = [kind for *_, kind, _ in pairs]
+    errors = [p[4] for p in pairs if p[3] in COUNTED]
+    kinds = [p[3] for p in pairs]
     return {
         "group": name,
         "zone_winters": len(pairs),
@@ -94,7 +96,8 @@ def _row(name, pairs, within_days):
         "bounds": kinds.count("bound"),
         "censored": kinds.count("censored"),
         "left_out": kinds.count("left out"),
-        "winters": len({year for year, *_, kind, _ in pairs if kind in COUNTED}),
+        "winters": len({p[0] for p in pairs if p[3] in COUNTED}),
+        "after_record": sum(p[5] for p in pairs if p[3] in COUNTED),
     }
 
 
@@ -358,6 +361,7 @@ def to_markdown(r):
     ]  # fmt: skip
     lines += _melt_table("aspect", melt["classification"]["aspect"] + [c_all], melt["index"]["aspect"] + [i_all], week)
     lines += ["", f"Of the compared zone-winters, {c_all['bounds']} / {i_all['bounds']} are least values of the kind described above.",
+              f"In {c_all['after_record']} / {i_all['after_record']} of the compared zone-winters the scenes' last snow fell after the model's record ended, on ground a scene had shown bare. The model had no weather for that snow, so those count against it unfairly, as early.",
               "", "By elevation band:", ""]  # fmt: skip
     lines += _melt_table("band", melt["classification"]["band"], melt["index"]["band"], week)
     lines += ["", "By winter:", ""]
