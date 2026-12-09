@@ -54,6 +54,8 @@ test("today has a row per aspect, east first, with forecast hours and the time n
 
 test("a zone is reached with Tab and chosen with Enter, and its levels are read out", async ({ page }) => {
   await open(page);
+  // Tab presses made on the loading plate would use up the loop on a slow machine
+  await expect(page.locator("#surface [data-zone]").first()).toBeVisible();
   for (let i = 0; i < 40; i += 1) {
     await page.keyboard.press("Tab");
     if (await page.evaluate(() => document.activeElement.hasAttribute("data-zone"))) break;
