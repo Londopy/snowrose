@@ -19,6 +19,24 @@ export function segments(surface) {
 
 const frozen = (state) => state === FIRM || state === ICE;
 
+// The sentence skips a state that lasts one hour between two others, unless that would leave one state alone.
+function spoken(known) {
+  const said = [];
+  known.forEach((run, i) => {
+    const blip = i > 0 && i < known.length - 1 && run.to - run.from === 1;
+    if (blip) return;
+    if (said.length && said.at(-1).state === run.state) said.at(-1).to = run.to;
+    else said.push({ ...run });
+  });
+  return said.length > 1 ? said : known;
+}
+
+function frozenSince(surface, k) {
+  let start = k;
+  while (start > 0 && frozen(Number(surface[start - 1]))) start -= 1;
+  return start;
+}
+
 /** A day's surface on one zone, in words. */
 export function sentence(surface, firstValid, hasTerrain) {
   if (!hasTerrain) return text.noSteep;
@@ -30,9 +48,10 @@ export function sentence(surface, firstValid, hasTerrain) {
   if (runs[0].state === "unknown") out.push(text.noHoursBefore(at(known[0].from)));
   if (known.length === 1) out.push(text.stays(known[0].state));
   else {
-    known.forEach((run, i) => {
+    const said = spoken(known);
+    said.forEach((run, i) => {
       if (i === 0) out.push(text.until(run.state, at(run.to)));
-      else if (frozen(run.state) && known[i - 1].state >= SOFT) out.push(text.refreezes(at(run.from)));
+      else if (frozen(run.state) && said[i - 1].state >= SOFT) out.push(text.refreezes(at(frozenSince(surface, run.from))));
       else out.push(text.from(run.state, at(run.from)));
     });
   }

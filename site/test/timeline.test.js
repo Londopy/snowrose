@@ -44,7 +44,7 @@ test("hours the model has not reached are their own segment", () => {
 
 test("a day the outlook stops short of says where it stops", () => {
   const s = "4".repeat(7) + "5" + "6".repeat(8) + "-".repeat(8);
-  assert.equal(sentence(s, FIRST, true), "Ice until about 7 am. Soft from 7 am. Wet from 8 am. No model hours after 4 pm.");
+  assert.equal(sentence(s, FIRST, true), "Ice until about 7 am. Wet from 8 am. No model hours after 4 pm.");
   assert.equal(sentence("4".repeat(16) + "-".repeat(8), FIRST, true), "Stays frozen. No model hours after 4 pm.");
 });
 
@@ -62,4 +62,25 @@ test("firm snow after a thaw is a refreeze too, and wind-worked snow is named", 
 
 test("snow that melts out is said plainly", () => {
   assert.equal(sentence("6".repeat(14) + "0".repeat(10), FIRST, true), "Wet until about 2 pm. No snow from 2 pm.");
+});
+
+test("an hour-long blip between longer states is left out of the sentence", () => {
+  assert.equal(sentence("4".repeat(7) + "5" + "6".repeat(7) + "5" + "4".repeat(8), FIRST, true),
+    "Ice until about 7 am. Wet from 8 am. Refreezes about 4 pm.");
+  assert.equal(sentence("332223233333333344444444", FIRST, true),
+    "Firm until about 2 am. Wind-affected from 2 am. Firm from 7 am. Ice from 4 pm.");
+});
+
+test("a refreeze is timed from the first frozen hour, even one left out", () => {
+  assert.equal(sentence("4".repeat(8) + "6".repeat(7) + "3" + "4".repeat(8), FIRST, true),
+    "Ice until about 8 am. Wet from 8 am. Refreezes about 3 pm.");
+});
+
+test("the first and last hours of a day are never left out", () => {
+  assert.equal(sentence("2" + "4".repeat(22) + "5", FIRST, true), "Wind-affected until about 1 am. Ice from 1 am. Soft from 11 pm.");
+});
+
+test("an hour of thaw in a frozen day is not hidden", () => {
+  assert.equal(sentence("4".repeat(13) + "5" + "4".repeat(10), FIRST, true),
+    "Ice until about 1 pm. Soft from 1 pm. Refreezes about 2 pm.");
 });
