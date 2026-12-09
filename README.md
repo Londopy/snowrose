@@ -67,16 +67,19 @@ the ice rule and one model rule were changed after the first results; the report
 satellites saw on the same slopes over the same winters. The model loses its snow too early:
 
 - Counting snow by the classification that ships with each scene, its melt-out is within a week
-  of the scenes on 28% of zone-winters, and a median of 16 days early. Counting by a snow index
-  worked out from the scenes' bands, 44% and 8 days.
+  of the scenes on 28% of the zone-winters that could be compared, and a median of 16 days
+  early. Counting by a snow index worked out from the scenes' bands, 44% and 8 days.
 - It gets worse with height. Above 10,500 ft the median is 38 days early by the classification
   and 20 by the index.
 - North, north-east, east, west and north-west slopes are early by both counts. South-east to
-  south-west slopes are within about a week by the index and early by the classification, so no
-  aspect is within a week by both.
+  south-west slopes are early by the classification and only just within about a week by the
+  index (53 to 57% of zone-winters). For south-east and south-west that hangs on one counting
+  rule, which sets aside snow a single scene saw between bare ones: with that snow kept, only
+  south is within. No aspect is within a week by both.
 
 The check cannot tell whether HRRR put too little snow up high or the model melted it too fast.
-No setting was changed after seeing these results.
+No setting was changed after seeing these results. The report says which of its counting rules
+lean the model's way, and how far the numbers move without them.
 
 To rebuild the reports, check out the `hindcast` branch into a folder and run
 `socal-snow report --data <that folder> --out docs` and
