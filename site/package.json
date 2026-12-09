@@ -1,0 +1,16 @@
+{
+  "name": "socal-snow-site",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Peak page for the socal-snow experimental model runs",
+  "license": "MIT",
+  "author": "Londopy",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test \"test/*.test.js\"",
+    "e2e": "playwright test"
+  }
+}
