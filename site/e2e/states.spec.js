@@ -116,6 +116,13 @@ test("with no hour file the page says there is no run yet, names the file and ca
   await expect(page.locator(".state")).toHaveCount(0);
 });
 
+test("an hour without its outlook says the run is not all published yet", async ({ page }) => {
+  await open(page, { replace: { "outlook/baldy/latest.json": 404 } });
+  await expect(page.getByRole("heading", { name: "Part of the newest run has not been published yet." })).toBeVisible();
+  await expect(page.locator(".state")).toContainText("outlook/baldy/latest.json has not been published.");
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
 test("a file the server refuses is named in the error", async ({ page }) => {
   await open(page, { replace: { "outlook/baldy/latest.json": 500 } });
   await expect(page.getByRole("heading", { name: "The model run could not be loaded." })).toBeVisible();

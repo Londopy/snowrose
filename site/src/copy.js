@@ -214,6 +214,7 @@ export const state = {
   loadingHour: "Loading that hour.",
   stale: (age) => `The newest model hour ended ${age}. The run may have stopped; read everything below as old.`,
   noRun: "No model run yet.",
+  partial: "Part of the newest run has not been published yet.",
   failed: "The model run could not be loaded.",
   nothing: "Nothing was published for that hour.",
   noHour: (time, date) => `There is no file for the hour ending ${time} on ${date}.`,

@@ -405,8 +405,9 @@ function fail(err, at) {
       hourPicker(at), h("p", {}, liveLink()));
     return;
   }
-  const none = !at && err.reason === "missing" && err.file === `out/${AREA}/latest.json`;
-  plate({ role: "alert" }, h("h1", {}, none ? copy.state.noRun : copy.state.failed), h("p", {}, copy.state.reasons[err.reason](err.file)),
+  let heading = copy.state.failed;
+  if (!at && err.reason === "missing") heading = err.file === `out/${AREA}/latest.json` ? copy.state.noRun : copy.state.partial;
+  plate({ role: "alert" }, h("h1", {}, heading), h("p", {}, copy.state.reasons[err.reason](err.file)),
     h("p", { class: "actions" }, retry, at ? liveLink() : null));
 }
 
