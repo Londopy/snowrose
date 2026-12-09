@@ -28,8 +28,11 @@ export const timeline = {
 
 // amounts as the page writes them; the arguments are already in the page's units
 export const fmt = {
-  snow: (inches, mmWater) => `${inches.toFixed(1)} in (${Math.round(mmWater)} mm of water)`,
-  rain: (inches) => `${inches.toFixed(2)} in`,
+  snow: (inches, mmWater) => {
+    const water = mmWater < 1 ? String(Number(mmWater.toFixed(2))) : String(Math.round(mmWater));
+    return `${inches < 0.05 ? "a trace" : `${inches.toFixed(1)} in`} (${water} mm of water)`;
+  },
+  rain: (inches) => (inches < 0.005 ? "a trace" : `${inches.toFixed(2)} in`),
   speed: (mph) => `${Math.round(mph)} mph`,
   temp: (f) => `${Math.round(f)}\u00b0F`,
   percent: (p) => `${Math.round(p)}%`,
@@ -112,6 +115,7 @@ export const concerns = {
   surface: (state) => `Surface: ${state}`,
   onGround: (amount) => `Snow on the ground: ${amount}`,
   clear: "Clear the zone",
+  whyFor: (day, time) => `Numbers behind a raised level are for ${day}${time ? `, including its forecast hours after ${time}` : ""}.`,
   on: (aspects) => `on ${aspects}`,
 };
 
@@ -123,9 +127,9 @@ export const why = {
   aspect: "This aspect",
   lee: "on the lee side",
   notLee: "not on the lee side",
-  warmest: "Warmest today at this band",
-  rain: "Rain today at this band",
-  cloud: "Cloud today",
+  warmest: "Warmest that day at this band",
+  rain: "Rain that day at this band",
+  cloud: "Cloud that day",
   atWatch: "At watch or above",
   since: (day) => `since ${day}`,
   atLeast: (days) => `for at least ${days} days`,
@@ -186,9 +190,9 @@ export const steep = {
 
 export const record = {
   heading: "How it has done",
-  hindcast: "Replayed over ten winters, the concern flags were up on the days of the few documented avalanches, but they are up so often that this is little better than chance, and a plain new-snow rule did better. Seven incidents are too few to rely on either way.",
+  hindcast: "Replayed over ten winters, the avalanche flags were up in the same area within a day or two of each of the seven documented avalanches, but they are up so often that chance alone would have caught about six, and a plain new-snow rule did better. Its ice mornings matched 14 of 17 falls on ice, which is what chance gives. These are too few incidents to rely on either way.",
   hindcastLink: "Read the hindcast report",
-  snowcover: "Set beside ten winters of satellite scenes, the model's snow leaves north, east and west slopes one to three weeks early. On slopes from south-east to south-west the two ways of telling snow in a scene disagree.",
+  snowcover: "Set beside ten winters of satellite scenes, the model's snow leaves too early: by one to three weeks on most aspects, and by three to five weeks above 9,500 ft, depending on how snow is told in a scene. No aspect is within a week by both ways.",
   snowcoverLink: "Read the snow cover report",
   status: "The last run",
   lastRun: (time, date) => `Last run ${time} on ${date}.`,

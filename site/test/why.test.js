@@ -44,11 +44,11 @@ test("wind: the stronger of two days, where from, and which side this aspect is 
   assert.equal(values(why("wind", "baldy", BAND, 4, past, today, LINES))["This aspect"], "not on the lee side");
 });
 
-test("wet: today's warmest at the band, rain and cloud", () => {
+test("wet: the day's warmest at the band, rain and cloud", () => {
   const today = day("2026-12-08", { tMax: 5, rain: 2.54, cloud: 35 });
   assert.deepEqual(values(why("wet", "baldy", BAND, 4, [], today, LINES)),
-    { "Warmest today at this band": "41\u00b0F", "Rain today at this band": "0.10 in", "Cloud today": "35%" });
-  assert.equal(values(why("wet", "baldy", BAND, 4, [], day("2026-12-08"), LINES))["Rain today at this band"], "none");
+    { "Warmest that day at this band": "41\u00b0F", "Rain that day at this band": "0.10 in", "Cloud that day": "35%" });
+  assert.equal(values(why("wet", "baldy", BAND, 4, [], day("2026-12-08"), LINES))["Rain that day at this band"], "none");
 });
 
 test("persistent: since the first day of the run at watch or above", () => {
