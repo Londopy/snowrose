@@ -101,6 +101,10 @@ function drawPeaks() {
       go({ peak: slug, aspect: null });
     },
   }, peak.name)));
+  // on a phone the tabs scroll in one row; keep the chosen one in view without moving the page
+  const nav = part("peaks");
+  const chosen = nav.querySelector("[aria-current]");
+  if (chosen.offsetLeft + chosen.offsetWidth > nav.clientWidth) nav.scrollLeft = chosen.offsetLeft + chosen.offsetWidth - nav.clientWidth;
 }
 
 function bandButton(band) {
@@ -199,7 +203,7 @@ function drawConcerns() {
     h("h2", {}, copy.concerns.heading(clock(view.hour.valid))),
     h("div", { class: "roses" }, roses, water),
     h("div", { class: "keys" },
-      legend(copy.LEVELS.map((word, i) => [`p-l${i}`, word])),
+      legend([...copy.LEVELS.map((word, i) => [`p-l${i}`, word]), ["p-flat", copy.surface.flat]]),
       legend(copy.concerns.waterBins.map((label, i) => [`p-w${i}`, label]))),
   );
 }
@@ -259,11 +263,13 @@ function drawPast() {
   part("past").replaceChildren(
     h("h2", {}, copy.past.heading, " ", h("small", {}, bandText(state.band))),
     pastTable(view.past, state.peak, state.band),
+    h("p", { class: "hint", "data-earlier": "", hidden: "" }, copy.past.earlier),
     h("p", { class: "hint" }, copy.past.hint),
   );
   // the newest day is the last column; start with it in view, and stay where the reader scrolled to
   const scroll = part("past").querySelector(".scroll");
   scroll.scrollLeft = was ?? scroll.scrollWidth;
+  part("past").querySelector("[data-earlier]").hidden = scroll.scrollWidth <= scroll.clientWidth;
 }
 
 function drawSteep() {

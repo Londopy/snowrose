@@ -12,7 +12,6 @@
   --link: #0b4a94;
   --focus: #0b4a94;
   --notice: #111;
-  --flat: #dfe3e7;
   --cell: #111;
 
   /* sign faces: the same in light and dark, like a sign in headlights */
@@ -47,7 +46,6 @@
     --link: #9cc6ff;
     --focus: #9cc6ff;
     --notice: #000;
-    --flat: #2a3037;
     --cell: #0b0d10;
   }
 }
@@ -194,6 +192,7 @@ button {
 
 /* peak tabs and the head */
 .peaks {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 0.375rem;
@@ -569,15 +568,24 @@ h3 {
   border-radius: 0.125rem;
 }
 
-.s4 .lab,
+.s4 .lab {
+  color: #fff;
+}
+
+/* wet is ruled in white, so its name sits on a plain patch of its own brown */
 .s6 .lab {
   color: #fff;
+  background: var(--thawed);
 }
 
 .s0 .lab,
 .s2 .lab,
 .s5 .lab {
   background: var(--snow);
+}
+
+.s3 .lab {
+  background: var(--firm);
 }
 
 /* a state is named on its run only where the name fits */
@@ -937,8 +945,42 @@ h3 {
 
 .chart input[type="range"] {
   width: 100%;
+  height: 1.5rem;
   margin: 0.25rem 0 0;
-  accent-color: var(--blue);
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.chart input[type="range"]::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--rule);
+}
+
+.chart input[type="range"]::-moz-range-track {
+  height: 2px;
+  background: var(--rule);
+}
+
+/* the thumb is a small blue plate with the white keyline the other plates carry */
+.chart input[type="range"]::-webkit-slider-thumb {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: calc(-0.5625rem + 1px);
+  background: var(--blue);
+  border: 2px solid #fff;
+  border-radius: 0.1875rem;
+  box-shadow: 0 0 0 1px var(--rule);
+  appearance: none;
+}
+
+.chart input[type="range"]::-moz-range-thumb {
+  width: 0.875rem;
+  height: 0.875rem;
+  background: var(--blue);
+  border: 2px solid #fff;
+  border-radius: 0.1875rem;
+  box-shadow: 0 0 0 1px var(--rule);
 }
 
 .readout {
@@ -950,6 +992,8 @@ h3 {
 /* the last 14 days */
 .scroll {
   overflow-x: auto;
+  scrollbar-color: var(--rule) transparent;
+  scrollbar-width: thin;
 }
 
 .past {
@@ -1046,6 +1090,21 @@ h3 {
 
   .head {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* on a phone the tabs keep to one row that scrolls, so the snow starts higher up */
+@media (max-width: 37.5rem) {
+  .peaks,
+  .top nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .peaks a,
+  .top nav a {
+    flex: none;
   }
 }
 

@@ -171,6 +171,7 @@ export const past = {
   windFrom: (speed, point) => `${speed} from ${point}`,
   turned: (n, m) => `${n} of ${m} aspects`,
   partForecast: "part forecast",
+  earlier: "Earlier days are to the left.",
   hint: "New snow is its water times ten. Froze and thawed counts the band's steep aspects that were frozen at one hour and soft or wet at another.",
 };
 
