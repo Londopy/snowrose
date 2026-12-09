@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+import * as copy from "../src/copy.js";
+
+const source = readFileSync(new URL("../src/copy.js", import.meta.url), "utf8");
+
+test("no danger-scale word is used anywhere in the page's text", () => {
+  assert.doesNotMatch(source, /\b(Low|Moderate|Considerable|High|Extreme)\b/);
+});
+
+test("nothing is called safe or stable", () => {
+  assert.doesNotMatch(source, /\b(safe|stable)\b/i);
+});
+
+test("the fixed lines are there, word for word", () => {
+  assert.equal(copy.NOTICE, "Experimental model run. Not validated against field observations. Not an avalanche forecast.");
+  assert.equal(copy.CANNOT_SEE, "The model cannot see cornices, gully cross-loading, rockfall or when cloud arrives.");
+  assert.equal(copy.CENTER_URL, "https://socalsnow.org");
+  assert.deepEqual(copy.LEVELS, ["none noted", "watch", "elevated", "strong signal"]);
+});
+
+test("the text is plain ASCII", () => {
+  assert.doesNotMatch(source, /[^\x00-\x7f]/);
+});
+
+test("a small amount is not written as zero", () => {
+  assert.equal(copy.fmt.snow(0.08, 0.2), "0.1 in (0.2 mm of water)");
+  assert.equal(copy.fmt.snow(0.016, 0.04), "a trace (0.04 mm of water)");
+  assert.equal(copy.fmt.snow(51.4, 130.5), "51.4 in (131 mm of water)");
+  assert.equal(copy.fmt.rain(0.002), "a trace");
+  assert.equal(copy.fmt.rain(0.07), "0.07 in");
+});
+
+test("the page without JavaScript still carries the notice, the link and what the model cannot see", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(html.includes(copy.NOTICE));
+  assert.ok(html.includes(copy.CANNOT_SEE));
+  assert.ok(html.includes(`href="${copy.CENTER_URL}"`));
+});
+
+test("the record states the ice result and the error up high", () => {
+  assert.match(copy.record.hindcast, /14 of 17 falls on ice/);
+  assert.match(copy.record.snowcover, /above 9,500 ft/);
+});

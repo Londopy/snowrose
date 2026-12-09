@@ -10,3 +10,7 @@ __pycache__/
 .pytest_cache/
 .env
 /data-local/
+node_modules/
+site/dist/
+site/test-results/
+site/playwright-report/
