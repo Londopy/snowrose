@@ -1,6 +1,6 @@
 import { dayOf, daysBefore } from "./time.js";
 
-export const DATA_URL = "https://raw.githubusercontent.com/Londopy/socal-snow/data/";
+export const DATA_URL = "https://raw.githubusercontent.com/Londopy/snowrose/data/";
 const TIMEOUT_MS = 15000;
 const PAST_DAYS = 14;
 const HOUR = 3600e3;

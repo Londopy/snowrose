@@ -24,9 +24,9 @@ dev = ["pytest", "ruff"]
 socal-snow = "socal_snow.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/Londopy/socal-snow"
-Repository = "https://github.com/Londopy/socal-snow"
-"Bug Tracker" = "https://github.com/Londopy/socal-snow/issues"
+Homepage = "https://github.com/Londopy/snowrose"
+Repository = "https://github.com/Londopy/snowrose"
+"Bug Tracker" = "https://github.com/Londopy/snowrose/issues"
 
 [tool.hatch.metadata]
 allow-direct-references = true

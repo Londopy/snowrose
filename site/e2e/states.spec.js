@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { fixture, open } from "./serve.js";
 
-const DATA = "https://raw.githubusercontent.com/Londopy/socal-snow/data/";
+const DATA = "https://raw.githubusercontent.com/Londopy/snowrose/data/";
 const NOTICE = "Experimental model run. Not validated against field observations. Not an avalanche forecast.";
 const CANNOT_SEE = "The model cannot see cornices, gully cross-loading, rockfall or when cloud arrives.";
 
