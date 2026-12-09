@@ -29,6 +29,7 @@ const STAMP = ["socal_snowpack", "socal_snow", "params", "ingest"];
 const PROBLEMS = Object.keys(copy.PROBLEMS);
 const AT = /^\d{4}-\d{2}-\d{2}T\d{2}:00Z$/;
 const MINUTE_MS = 60e3;
+const HOUR = 3600e3;
 // the data branch is cached for five minutes, so asking more often than this gains nothing
 const REFRESH_MS = 10 * MINUTE_MS;
 
@@ -55,7 +56,7 @@ function readState() {
   const { peaks, aspects } = view.head;
   const peak = Object.hasOwn(peaks, asked.get("peak")) ? asked.get("peak") : Object.keys(peaks)[0];
   const steep = steepBands(peaks[peak].cells);
-  const band = steep.includes(Number.parseInt(asked.get("band"), 10)) ? Number(asked.get("band")) : steep.at(-1);
+  const band = /^\d+$/.test(asked.get("band") ?? "") && steep.includes(Number(asked.get("band"))) ? Number(asked.get("band")) : steep.at(-1);
   const aspect = aspects.indexOf(asked.get("aspect"));
   const onSteep = aspect >= 0 && view.hour.peaks[peak].has_terrain[zone(band, aspect)];
   return { peak, band, aspect: onSteep ? aspect : null, at: view.at };
@@ -211,23 +212,31 @@ function drawConcerns() {
 function drawZone() {
   const z = picked();
   if (z == null) {
-    part("zone").replaceChildren(h("p", { class: "hint" }, copy.concerns.pick));
+    // "Clear the zone" leaves with this line, so focus lands here instead of on the page
+    part("zone").replaceChildren(h("p", { class: "hint", tabindex: -1, "data-key": "zone:clear" }, copy.concerns.pick));
     return;
   }
   const now = view.hour.peaks[state.peak];
-  const past = view.past.map((day) => day.summary);
+  const { whyDay, whyPast } = view;
   const entry = (key) => {
     const word = level(now[key][z], view.head.levels);
-    const raised = word !== copy.LEVELS[0] && view.today && view.dayWhole;
-    return { name: copy.PROBLEMS[key], word, why: raised ? why(key, state.peak, state.band, state.aspect, past, view.today, view.head.levels) : null };
+    const raised = word !== copy.LEVELS[0] && whyDay;
+    return { name: copy.PROBLEMS[key], word, why: raised ? why(key, state.peak, state.band, state.aspect, whyPast, whyDay, view.head.levels) : null };
   };
+  const entries = PROBLEMS.map(entry);
   part("zone").replaceChildren(
     h("h3", {}, zoneText(z)),
-    levelList(PROBLEMS.map(entry)),
+    levelList(entries),
+    entries.some((e) => e.why) ? h("p", { class: "hint" }, whyNote(whyDay)) : null,
     h("p", {}, copy.concerns.surface(copy.SURFACE[now.surface[z]])),
     h("p", {}, copy.concerns.onGround(copy.concerns.waterValue(inches(now.swe_mm[z])))),
     h("button", { type: "button", class: "plain", "data-key": "zone:clear", onclick: () => go({ aspect: null }) }, copy.concerns.clear),
   );
+}
+
+function whyNote(day) {
+  const lastAnalysed = Date.parse(day.first_valid) + (day.analysed - 1) * HOUR;
+  return copy.concerns.whyFor(dayLabel(day.day), day.forecast > 0 ? clock(lastAnalysed) : null);
 }
 
 function drawNext() {
@@ -320,6 +329,10 @@ function drawBanner() {
   const banners = [];
   if (view.at) banners.push(h("div", { class: "banner archived" }, words(copy.archive.banner(clock(view.at), dateLabel(view.at)), " ", liveLink())));
   if (stale) banners.push(h("div", { class: "banner", role: "status" }, words(copy.state.stale(copy.ago(ageHours(view.hour.valid, view.now))))));
+  // a status banner put back with the same words would be read out again
+  const said = banners.map((b) => b.textContent).join("|");
+  if (part("banners").dataset.said === said) return;
+  part("banners").dataset.said = said;
   part("banners").replaceChildren(...banners);
 }
 
@@ -345,7 +358,7 @@ function drawArchive() {
 }
 
 function draw() {
-  const key = document.activeElement?.dataset.key;
+  const was = document.activeElement;
   drawBanner();
   drawPeaks();
   drawHead();
@@ -358,7 +371,22 @@ function draw() {
   drawSteep();
   drawRecord();
   drawArchive();
-  if (key) app.querySelector(`[data-key="${key}"]`)?.focus();
+  refocus(was);
+}
+
+// give focus back to the control that stood where the focused one was, if a redraw replaced it
+function refocus(was) {
+  const key = was?.dataset.key;
+  if (key && !was.isConnected) app.querySelector(`[data-key="${key}"]`)?.focus({ preventScroll: true });
+}
+
+// what moves with the clock alone: the banners, the age, and the now line on today's rows
+function drawClock() {
+  const was = document.activeElement;
+  drawBanner();
+  drawHead();
+  drawToday();
+  refocus(was);
 }
 
 // the header and the notice are on every view, whatever else could be loaded
@@ -429,8 +457,11 @@ async function tick() {
     loadedTime = Date.now();
     files = fresh ?? files;
   }
+  const was = view;
   view = liveView(files, new Date());
-  show();
+  const moved = view.hour !== was.hour || view.outlook !== was.outlook || view.day !== was.day;
+  if (moved) show();
+  else drawClock();
 }
 
 async function start() {

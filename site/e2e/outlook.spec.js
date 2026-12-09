@@ -98,6 +98,32 @@ test("a raised concern on a chosen zone opens to the numbers behind it", async (
   await expect(zone).toContainText("This aspect: on the lee side");
   await expect(zone.locator("li", { hasText: "Wind-drifted snow" }).locator(".why")).toHaveCount(1);
   await expect(zone.locator("li", { hasText: "New snow" }).locator(".why")).toHaveCount(0);
+  await expect(zone).toContainText("Numbers behind a raised level are for Tue 8 Dec, including its forecast hours after 9 pm.");
+});
+
+test("on a stale page the numbers behind a level are for the hour's own day", async ({ page }) => {
+  const hour = fixture("out/baldy/latest.json");
+  hour.peaks.baldy.wind[29] = 50;
+  const yesterday = fixture("days/baldy/2026-12-07.json").peaks.baldy.weather;
+  const today = outlook.days[0].peaks.baldy.weather;
+  const top = yesterday.wind_max_ms > today.wind_max_ms ? yesterday : today;
+  await open(page, { query: "?peak=baldy&band=3&aspect=SW", now: "2026-12-10T11:00:00Z", replace: { "out/baldy/latest.json": hour } });
+  const zone = page.locator("#zone");
+  await expect(zone).toContainText(`Strongest ridge wind, last 2 days: ${Math.round(top.wind_max_ms * 2.236936)} mph`);
+  await expect(zone).toContainText("Numbers behind a raised level are for Tue 8 Dec");
+});
+
+test("the slider runs under the hours the chart draws", async ({ page }) => {
+  for (const hours of [43, 5]) {
+    await open(page, { replace: hours === 43 ? {} : { "outlook/baldy/latest.json": cut(hours) } });
+    const plot = await page.locator(".chart .plot").first().boundingBox();
+    const slider = await page.locator(".chart input").boundingBox();
+    const at = (i) => plot.x + ((i + 0.5) / 48) * plot.width;
+    const half = 9;
+    expect(Math.abs(slider.x + half - at(0)), `${hours} hours, first`).toBeLessThan(3);
+    expect(Math.abs(slider.x + slider.width - half - at(hours - 1)), `${hours} hours, last`).toBeLessThan(3);
+    await page.unrouteAll();
+  }
 });
 
 test("the steep-ground rose gives each zone's share of the peak's steep ground", async ({ page }) => {

@@ -105,7 +105,11 @@ function ticks(list) {
  */
 export function chart(list, at, onAt) {
   const readout = h("p", { class: "readout" });
-  const slider = h("input", { type: "range", min: 0, max: list.length - 1, step: 1, "aria-label": text.slider, "data-key": "chart:hour" });
+  // the thumb's centre runs from the first hour's middle to the last's, as the cursor does
+  const slider = h("input", {
+    type: "range", min: 0, max: list.length - 1, step: 1, "aria-label": text.slider, "data-key": "chart:hour",
+    style: `width:calc(${((list.length - 1) / SPAN) * 100}% + var(--thumb));margin-left:calc(${(0.5 / SPAN) * 100}% - var(--thumb) / 2)`,
+  });
   const plots = h("div", { class: "plots" }, tempPanel(list), precipPanel(list), windPanel(list), ticks(list));
   const end = Date.parse(list.at(-1).valid);
   const root = h("div", { class: "chart" }, h("h3", {}, text.chart), plots,

@@ -943,8 +943,11 @@ h3 {
   color: var(--quiet);
 }
 
+.chart {
+  --thumb: 1.125rem;
+}
+
 .chart input[type="range"] {
-  width: 100%;
   height: 1.5rem;
   margin: 0.25rem 0 0;
   background: none;
@@ -964,8 +967,9 @@ h3 {
 
 /* the thumb is a small blue plate with the white keyline the other plates carry */
 .chart input[type="range"]::-webkit-slider-thumb {
-  width: 1.125rem;
-  height: 1.125rem;
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
   margin-top: calc(-0.5625rem + 1px);
   background: var(--blue);
   border: 2px solid #fff;
@@ -975,8 +979,9 @@ h3 {
 }
 
 .chart input[type="range"]::-moz-range-thumb {
-  width: 0.875rem;
-  height: 0.875rem;
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
   background: var(--blue);
   border: 2px solid #fff;
   border-radius: 0.1875rem;

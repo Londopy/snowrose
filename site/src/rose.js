@@ -49,6 +49,8 @@ export function rose({ id, label, zones, aspects, band, picked, onPick, small })
     "data-key": `${id}:${z}`,
   }, s("title", {}, zone.name)));
   const cursor = s("path", { class: "cursor" });
+  // a focus listener on the svg itself would make Chromium give the svg a Tab stop of its own
+  cells.forEach((cell, z) => cell.addEventListener("focus", () => cursor.setAttribute("d", wedge(z))));
   const names = (small ? aspects.slice(0, 1) : aspects).map((name, a) => {
     const [x, y] = point(EDGE + (small ? 17 : 14), a * 45).split(" ");
     return s("text", { class: "compass", x, y, "aria-hidden": "true" }, name);
@@ -66,7 +68,6 @@ export function rose({ id, label, zones, aspects, band, picked, onPick, small })
     if (cell && !zones[cell.dataset.zone].off) onPick(Number(cell.dataset.zone));
   };
   svg.addEventListener("click", (event) => pick(event.target.closest("[data-zone]")));
-  svg.addEventListener("focusin", (event) => cursor.setAttribute("d", wedge(Number(event.target.dataset.zone))));
   svg.addEventListener("keydown", (event) => {
     const z = Number(event.target.dataset.zone);
     if (event.key in MOVES) {

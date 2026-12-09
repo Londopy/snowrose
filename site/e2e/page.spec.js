@@ -127,3 +127,20 @@ test.describe("on a device in another time zone", () => {
     await expect(page.locator("#today .axis")).toContainText("midnight");
   });
 });
+
+test("a band in the address that is not a whole number falls back to the top band", async ({ page }) => {
+  for (const band of ["3x", "3.5", ""]) {
+    const problems = await open(page, { query: `?peak=baldy&band=${band}` });
+    await expect(page.locator(".bands [aria-pressed=true]")).toContainText("10,500 ft");
+    await expect(page.locator("#past table")).toBeVisible();
+    expect(problems, band).toEqual([]);
+    await page.unrouteAll();
+  }
+});
+
+test("one Tab from the band buttons reaches a zone of the surface rose", async ({ page }) => {
+  await open(page);
+  await page.locator(".bands button").last().focus();
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => document.activeElement.dataset.key)).toBe("surface:24");
+});

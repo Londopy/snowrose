@@ -47,6 +47,7 @@ test("on a phone the peak tabs keep to one row with the chosen one in view", asy
   test.skip(info.project.name !== "phone");
   await open(page, { query: "?peak=timber" });
   const tabs = page.locator("#peaks a");
+  await expect(tabs).toHaveCount(7);
   const tops = await tabs.evaluateAll((list) => list.map((a) => a.offsetTop));
   expect(new Set(tops).size).toBe(1);
   const chosen = await page.locator("#peaks a[aria-current]").boundingBox();

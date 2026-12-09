@@ -189,3 +189,33 @@ test("the states fit a narrow phone", async ({ page }) => {
     await page.unrouteAll();
   }
 });
+
+test("the minute tick leaves the reader where they were", async ({ page }) => {
+  // no smooth scrolling, so the page is not still moving from the clicks when the position is read
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page, { ticking: true, query: "?peak=baldy&band=3&aspect=SE" });
+  await page.locator(".bands button").nth(1).click();
+  await page.locator("#archive input").fill("2026-12-01");
+  await page.locator("#archive select").selectOption("7");
+  await page.evaluate(() => {
+    window.changes = 0;
+    new MutationObserver((list) => { window.changes += list.length; })
+      .observe(document.getElementById("zone"), { childList: true, subtree: true });
+  });
+  const before = await page.evaluate(() => {
+    window.scrollTo({ top: 2500, behavior: "instant" });
+    return window.scrollY;
+  });
+  await page.clock.runFor("01:01");
+  await expect(page.locator(".sub")).toContainText("21 minutes ago");
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  await expect(page.locator("#archive input")).toHaveValue("2026-12-01");
+  await expect(page.locator("#archive select")).toHaveValue("7");
+  expect(await page.evaluate(() => window.changes)).toBe(0);
+});
+
+test("clearing the zone keeps focus in the readout", async ({ page }) => {
+  await open(page, { query: "?peak=baldy&band=3&aspect=SE" });
+  await page.getByRole("button", { name: "Clear the zone" }).click();
+  expect(await page.evaluate(() => document.activeElement.closest("#zone") !== null)).toBe(true);
+});

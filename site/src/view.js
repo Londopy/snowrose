@@ -24,7 +24,14 @@ export function liveView({ status, hour, outlook, days }, now) {
     today: known.get(day) ?? null,
     next: daysAfter(day, NEXT).map((name) => ({ day: name, summary: outlook.days.find((d) => d.day === name) ?? null })),
     past: daysBefore(day, PAST).map((name) => ({ day: name, summary: known.get(name) ?? null })),
+    ...behind(hour, (name) => known.get(name) ?? null),
   };
+}
+
+// the levels on the page are the newest hour's, so what lies behind them is that hour's day and the days before it
+function behind(hour, find) {
+  const day = dayOf(Date.parse(hour.valid) - HOUR);
+  return { whyDay: find(day), whyPast: daysBefore(day, PAST).map(find) };
 }
 
 // A day as it stood at an hour: the hours run by then from its file, the rest from the outlook kept
@@ -58,5 +65,7 @@ export function archiveView({ hour, outlook, latest, today, days }, at) {
     today: dayAsOf(today, kept, at),
     next: daysAfter(day, NEXT).map((name) => ({ day: name, summary: outlook?.days.find((d) => d.day === name) ?? null })),
     past: daysBefore(day, PAST).map((name, i) => ({ day: name, summary: days[i] })),
+    whyDay: kept,
+    whyPast: days,
   };
 }
