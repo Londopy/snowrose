@@ -539,3 +539,64 @@ def test_a_day_file_carries_the_stamp_of_its_last_hour(tmp_path):
     go(tmp_path, 40, stamp=newer, forecast=no_forecast())
     assert read(hour_file(tmp_path, 9))["model"] == STAMP
     assert read(day_path(tmp_path, "2026-11-01"))["model"] == newer
+
+
+def test_a_late_analysis_dates_the_day_and_outlook_by_its_newest_hour(tmp_path):
+    status = go(tmp_path, 33, feed=Feed(none_from=at(32)), now=at(33) + timedelta(minutes=20), forecast=Feed())
+    doc = outlook_file(tmp_path)
+    assert status["last_valid"] == doc["issued"] == "2026-11-02T07:00Z" and doc["ran_at"] == "2026-11-02T09:20Z"
+    assert doc["forecast"]["valid"][0] == "2026-11-02T08:00Z"
+    day = read(day_path(tmp_path, "2026-11-01"))
+    assert (day["analysed"], day["complete"]) == (23, False)
+    go(tmp_path, 40, forecast=no_forecast())
+    day = read(day_path(tmp_path, "2026-11-01"))
+    assert (day["analysed"], day["complete"]) == (24, True)
+
+
+def test_a_new_model_redoes_the_outlook_even_without_a_new_hour(tmp_path):
+    go(tmp_path, 30, forecast=Feed())
+    newer = {**STAMP, "params": "cccc"}
+    feed = Feed()
+    status = go(tmp_path, 30, now=at(30) + timedelta(minutes=20), stamp=newer, forecast=feed)
+    assert feed.calls and status["outlook_h"] == 48 and outlook_file(tmp_path)["model"] == newer
+
+
+def test_a_run_cut_off_while_keeping_an_outlook_leaves_it_to_the_rerun(tmp_path, monkeypatch):
+    real = store.write_atomic
+
+    def cut_off(path, text):
+        if os.path.join("outlook", "baldy", "2026-11-02") in str(path):
+            raise OSError("cut off")
+        real(path, text)
+
+    monkeypatch.setattr(store, "write_atomic", cut_off)
+    with pytest.raises(OSError, match="cut off"):
+        go(tmp_path, 30, forecast=Feed())
+    monkeypatch.setattr(store, "write_atomic", real)
+    go(tmp_path, 30, now=at(30) + timedelta(minutes=20), forecast=Feed())
+    assert outlook_file(tmp_path, "index.json")["issued"] == ["2026-11-02T06:00Z"]
+    assert outlook_file(tmp_path, os.path.join("2026-11-02", "06.json")) == outlook_file(tmp_path)
+
+
+def test_a_short_outlook_leaves_its_block_to_a_fuller_one(tmp_path):
+    go(tmp_path, 30, forecast=Feed(none_from=at(36)))
+    assert outlook_file(tmp_path)["hours"] == 5 and not os.path.exists(tmp_path / "outlook" / "baldy" / "index.json")
+    go(tmp_path, 31, forecast=Feed())
+    assert outlook_file(tmp_path, "index.json")["issued"] == ["2026-11-02T07:00Z"]
+    assert outlook_file(tmp_path, os.path.join("2026-11-02", "07.json"))["hours"] == 48
+
+
+def test_a_short_outlook_is_tried_again_within_the_hour(tmp_path):
+    go(tmp_path, 30, forecast=Feed(none_from=at(36)))
+    status = go(tmp_path, 30, now=at(30) + timedelta(minutes=20), forecast=Feed())
+    assert status["outlook_h"] == 48 and outlook_file(tmp_path)["hours"] == 48
+    assert outlook_file(tmp_path, os.path.join("2026-11-02", "06.json"))["hours"] == 48
+
+
+def test_an_outlook_as_long_as_one_cycle_gives_is_kept(tmp_path):
+    go(tmp_path, 30, forecast=Feed(none_from=at(30 + CFG.hrrr.max_lead_h)))
+    assert outlook_file(tmp_path)["hours"] == CFG.hrrr.max_lead_h - 1
+    assert outlook_file(tmp_path, "index.json")["issued"] == ["2026-11-02T06:00Z"]
+    feed = Feed()
+    go(tmp_path, 30, now=at(30) + timedelta(minutes=20), forecast=feed)
+    assert feed.calls == []

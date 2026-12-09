@@ -203,11 +203,18 @@ def _levels(run):
     return {name: round(v * INDEX_SCALE) for name, v in lines.items()}
 
 
+def _whole_h(cfg):
+    """The forecast hours the newest hourly cycle gives on its own. An outlook with fewer has
+    hours missing: it is made again by the next run and is not one to keep for the archive."""
+    return cfg.hrrr.max_lead_h - 1
+
+
 def _outlook(run, now, state, prev, fetch_forecast):
     """Step on through the forecast and publish the outlook. Returns its forecast hours, or None
     when there is nothing to say yet."""
     old = store.read_outlook(run.data_dir, run.area)
-    if old and old["hours"] and old["issued"] == format_time(prev.valid):
+    same = old and old["issued"] == format_time(prev.valid) and old["model"] == run.stamp
+    if same and old["hours"] >= _whole_h(run.cfg):
         # no new hour since; the forecast is a large download to repeat for little
         return old["hours"]
     forecast = _forecast(run, state, prev, fetch_forecast)
@@ -217,7 +224,7 @@ def _outlook(run, now, state, prev, fetch_forecast):
         return None
     doc = outlook.document(run.area, prev.valid, now, run.stamp, run.zones, config.area_peaks(run.cfg, run.area),
                            _levels(run), today, forecast, run.cfg, run.params)  # fmt: skip
-    store.write_outlook(run.data_dir, run.area, doc, run.cfg.outlook.archive_block_h)
+    store.write_outlook(run.data_dir, run.area, doc, run.cfg.outlook.archive_block_h, _whole_h(run.cfg))
     return len(forecast)
 
 

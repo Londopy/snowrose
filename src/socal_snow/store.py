@@ -114,20 +114,21 @@ def read_outlook(data_dir, area):
     return _load(os.path.join(str(data_dir), "outlook", area, "latest.json"))
 
 
-def write_outlook(data_dir, area, doc, block_h):
-    """Publish an outlook as the latest. The first one with forecast hours issued in each block
-    of block_h UTC hours is also kept under its issue time and listed in index.json; returns
-    whether this one was."""
+def write_outlook(data_dir, area, doc, block_h, min_h):
+    """Publish an outlook as the latest. The first one of at least min_h forecast hours issued in
+    each block of block_h UTC hours is also kept under its issue time and listed in index.json;
+    returns whether this one was."""
     folder = os.path.join(str(data_dir), "outlook", area)
     text = _dump(doc)
-    write_atomic(os.path.join(folder, "latest.json"), text)
     index_path = os.path.join(folder, "index.json")
     index = _load(index_path) or {"notice": NOTICE, "area": area, "issued": []}
     issued = parse_time(doc["issued"])
     taken = any(block_start(parse_time(kept), block_h) == block_start(issued, block_h) for kept in index["issued"])
-    if taken or not doc["hours"]:
-        return False
-    write_atomic(os.path.join(folder, f"{issued:%Y-%m-%d}", f"{issued:%H}.json"), text)
-    index["issued"] = sorted([*index["issued"], doc["issued"]])
-    write_atomic(index_path, json.dumps(index, indent=1) + "\n")
-    return True
+    keep = doc["hours"] >= min_h and not taken
+    if keep:
+        write_atomic(os.path.join(folder, f"{issued:%Y-%m-%d}", f"{issued:%H}.json"), text)
+        index["issued"] = sorted([*index["issued"], doc["issued"]])
+        write_atomic(index_path, json.dumps(index, indent=1) + "\n")
+    # last, because a rerun that finds this outlook in latest.json does not make it again
+    write_atomic(os.path.join(folder, "latest.json"), text)
+    return keep
