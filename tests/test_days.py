@@ -1,11 +1,13 @@
 from datetime import date
 
 import pytest
+from socal_snowpack.params import load_params
 
 from socal_snow import config, days
 from socal_snow.times import parse_time
 
 CFG = config.load_config()
+PARAMS = load_params()
 DAY = date(2026, 12, 8)
 
 
@@ -21,7 +23,7 @@ def hour(valid, surface=4, storm=0, swe_mm=10.0, precip_mm=0.0, snow_by_band=(0.
 
 
 def summary(records, issued, day=DAY):
-    return days.summarize(day, records, parse_time(issued), CFG)
+    return days.summarize(day, records, parse_time(issued), CFG, PARAMS)
 
 
 def test_an_hour_belongs_to_the_local_day_it_ends_in():
@@ -66,12 +68,21 @@ def test_snow_and_rain_are_split_by_band():
             hour("2026-12-08T10:00Z", precip_mm=1.0, snow_by_band=[0.0, 0.0, 0.5, 1.0, 1.0])]  # fmt: skip
     w = summary(recs, "2026-12-08T10:00Z")["peaks"]["baldy"]["weather"]
     assert w["precip_mm"] == 5.0
-    assert w["snow_mm"] == [0.0, 1.0, 4.5, 5.0, 5.0] and w["rain_mm"] == [5.0, 4.0, 0.5, 0.0, 0.0]
+    assert w["snow_mm"] == [0.0, 1.0, 4.5, 5.0, 5.0]
 
 
-def test_rounding_never_makes_negative_rain():
-    w = summary([hour("2026-12-08T09:00Z", precip_mm=0.96, snow_by_band=[1.0] * 5)], "2026-12-08T09:00Z")
-    assert w["peaks"]["baldy"]["weather"]["rain_mm"] == [0.0] * 5
+def test_a_snow_day_has_no_rain_whatever_the_hour_files_round_to():
+    recs = [hour(f"2026-12-08T{h:02d}:00Z", precip_mm=1.04, snow_by_band=[1.0] * 5, snow_level_m=1500) for h in range(9, 15)]
+    assert summary(recs, "2026-12-08T14:00Z")["peaks"]["baldy"]["weather"]["rain_mm"] == [0.0] * 5
+
+
+def test_rain_is_split_at_each_hours_snow_level():
+    recs = [hour("2026-12-08T09:00Z", precip_mm=2.0, snow_level_m=2750),
+            hour("2026-12-08T10:00Z", precip_mm=3.0, snow_level_m=4000),
+            hour("2026-12-08T11:00Z", precip_mm=4.0, snow_level_m=1500)]  # fmt: skip
+    rain = summary(recs, "2026-12-08T11:00Z")["peaks"]["baldy"]["weather"]["rain_mm"]
+    assert (rain[0], rain[2], rain[4]) == (5.0, 4.0, 3.0)
+    assert rain[0] >= rain[1] > rain[2] > rain[3] >= rain[4]
 
 
 def test_the_snow_level_is_only_that_of_wet_hours():
@@ -113,9 +124,3 @@ def test_an_hour_from_another_day_is_refused():
 def test_a_day_with_no_hours_is_refused():
     with pytest.raises(ValueError, match="no hours for 2026-12-08"):
         summary([], "2026-12-08T09:00Z")
-
-
-def test_rounding_in_the_hour_files_does_not_eat_rain():
-    snowy = [hour(f"2026-12-08T{h:02d}:00Z", precip_mm=0.06, snow_by_band=(0.1,) * 5) for h in (9, 10, 11)]
-    rainy = hour("2026-12-08T12:00Z", precip_mm=1.0)
-    assert summary([*snowy, rainy], "2026-12-08T12:00Z")["peaks"]["baldy"]["weather"]["rain_mm"] == [1.0] * 5

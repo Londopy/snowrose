@@ -178,7 +178,7 @@ def _write_days(run, issued):
             first = days.first_valid(day, run.cfg)
             records = store.read_hours(run.data_dir, run.area, first, first + (days.SLOTS - 1) * HOUR)
             if records:
-                store.write_day(run.data_dir, run.area, days.document(day, records, issued, run.cfg))
+                store.write_day(run.data_dir, run.area, days.document(day, records, issued, run.cfg, run.params))
         day += timedelta(days=1)
 
 
@@ -216,7 +216,7 @@ def _outlook(run, now, state, prev, fetch_forecast):
     if not today and not forecast:
         return None
     doc = outlook.document(run.area, prev.valid, now, run.stamp, run.zones, config.area_peaks(run.cfg, run.area),
-                           _levels(run), today, forecast, run.cfg)  # fmt: skip
+                           _levels(run), today, forecast, run.cfg, run.params)  # fmt: skip
     store.write_outlook(run.data_dir, run.area, doc, run.cfg.outlook.archive_block_h)
     return len(forecast)
 

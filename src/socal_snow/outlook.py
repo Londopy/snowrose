@@ -27,14 +27,14 @@ def _forecast(records, slugs):
     }
 
 
-def _days(records, issued, cfg):
+def _days(records, issued, cfg, params):
     by_day = {}
     for r in records:
         by_day.setdefault(days.local_day(parse_time(r["valid"]), cfg), []).append(r)
-    return [days.summarize(day, by_day[day], issued, cfg) for day in sorted(by_day)]
+    return [days.summarize(day, by_day[day], issued, cfg, params) for day in sorted(by_day)]
 
 
-def document(area, issued, ran_at, stamp, zones, peaks, levels, today, forecast, cfg):
+def document(area, issued, ran_at, stamp, zones, peaks, levels, today, forecast, cfg, params):
     """The outlook issued at the newest analysed hour. today holds that hour's local day as
     analysed so far, forecast the hours stepped on from it; peaks are the area's peak tuples."""
     records = today + forecast
@@ -54,5 +54,5 @@ def document(area, issued, ran_at, stamp, zones, peaks, levels, today, forecast,
             for slug, cells in zip(zones.slugs, zones.cells)
         },
         "forecast": _forecast(forecast, zones.slugs),
-        "days": _days(records, issued, cfg),
+        "days": _days(records, issued, cfg, params),
     }
