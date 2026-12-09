@@ -775,6 +775,27 @@ h3 {
   }
 }
 
+.levels .why {
+  grid-column: 1 / -1;
+  margin: 0.125rem 0 0.375rem;
+  font-size: 0.8125rem;
+}
+
+.why div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.375rem;
+}
+
+.why dt {
+  color: var(--quiet);
+}
+
+.why dd {
+  margin: 0;
+  font-weight: 700;
+}
+
 /* next days and the hourly forecast */
 .day + .day,
 .chart {

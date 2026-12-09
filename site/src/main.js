@@ -17,6 +17,7 @@ import { axis, dayRows } from "./strip.js";
 import { ageHours, clock, dateLabel, dayLabel } from "./time.js";
 import { compass, fahrenheit, feet, inches, mph } from "./units.js";
 import { liveView } from "./view.js";
+import { why } from "./why.js";
 import { bandFeet, countState, steepBands, topOfBand } from "./zones.js";
 
 const AREA = "baldy";
@@ -190,9 +191,15 @@ function drawZone() {
     return;
   }
   const now = view.hour.peaks[state.peak];
+  const past = view.past.map((day) => day.summary);
+  const entry = (key) => {
+    const word = level(now[key][z], view.head.levels);
+    const raised = word !== copy.LEVELS[0] && view.today;
+    return { name: copy.PROBLEMS[key], word, why: raised ? why(key, state.peak, state.band, state.aspect, past, view.today, view.head.levels) : null };
+  };
   part("zone").replaceChildren(
     h("h3", {}, zoneText(z)),
-    levelList(PROBLEMS.map((key) => ({ name: copy.PROBLEMS[key], word: level(now[key][z], view.head.levels) }))),
+    levelList(PROBLEMS.map(entry)),
     h("p", {}, copy.concerns.surface(copy.SURFACE[now.surface[z]])),
     h("p", {}, copy.concerns.onGround(copy.concerns.waterValue(inches(now.swe_mm[z])))),
     h("button", { type: "button", class: "plain", "data-key": "zone:clear", onclick: () => go({ aspect: null }) }, copy.concerns.clear),
