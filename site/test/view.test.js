@@ -19,7 +19,7 @@ test("today is the viewer's local day, found in the outlook", () => {
   const view = liveView(data, new Date("2026-12-09T05:20Z"));
   assert.equal(view.day, "2026-12-08");
   assert.equal(view.today, outlook.days[0]);
-  assert.deepEqual(names(view.next), ["2026-12-09", "2026-12-10"]);
+  assert.deepEqual(view.next, [{ day: "2026-12-09", summary: outlook.days[1] }, { day: "2026-12-10", summary: outlook.days[2] }]);
   assert.deepEqual(names(view.past), daysBefore("2026-12-08", 14));
   assert.ok(view.past.every((d) => d.summary.day === d.day));
 });
@@ -28,7 +28,7 @@ test("a run from yesterday still shows today, from its forecast", () => {
   const view = liveView(data, new Date("2026-12-09T20:00Z"));
   assert.equal(view.day, "2026-12-09");
   assert.equal(view.today, outlook.days[1]);
-  assert.deepEqual(names(view.next), ["2026-12-10"]);
+  assert.deepEqual(view.next, [{ day: "2026-12-10", summary: outlook.days[2] }, { day: "2026-12-11", summary: null }]);
   assert.equal(view.past.at(-1).summary, outlook.days[0]);
   assert.equal(view.past.at(-2).summary, data.days.at(-1));
   assert.equal(view.past[0].day, "2026-11-25");
@@ -37,7 +37,7 @@ test("a run from yesterday still shows today, from its forecast", () => {
 test("a run too old to reach today has no today and no next days", () => {
   const view = liveView(data, new Date("2026-12-12T20:00Z"));
   assert.equal(view.today, null);
-  assert.deepEqual(view.next, []);
+  assert.deepEqual(view.next.map((d) => d.summary), [null, null]);
   assert.deepEqual(view.past.slice(-4).map((d) => d.summary && d.summary.day), ["2026-12-08", "2026-12-09", "2026-12-10", null]);
 });
 

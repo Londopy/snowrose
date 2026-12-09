@@ -4,6 +4,10 @@ export const NOTICE = "Experimental model run. Not validated against field obser
 export const CANNOT_SEE = "The model cannot see cornices, gully cross-loading, rockfall or when cloud arrives.";
 export const CENTER_URL = "https://socalsnow.org";
 export const CENTER_LINK = "So Cal Snow Avalanche Center";
+export const REPORTS = {
+  hindcast: "https://github.com/Londopy/socal-snow/blob/main/docs/hindcast.md",
+  snowcover: "https://github.com/Londopy/socal-snow/blob/main/docs/snowcover.md",
+};
 
 export const LEVELS = ["none noted", "watch", "elevated", "strong signal"];
 
@@ -40,7 +44,7 @@ export const page = {
   areas: { baldy: "Baldy area" },
   skip: "Skip to the model output",
   sections: "Sections",
-  nav: { surface: "Surface", today: "Today", concerns: "Concerns" },
+  nav: { surface: "Surface", today: "Today", concerns: "Concerns", next: "Next days", past: "Last 14 days", record: "Record" },
   centerBefore: "For avalanche forecasts see the ",
   centerAfter: ".",
   peaks: "Peak",
@@ -121,4 +125,70 @@ export const why = {
   atWatch: "At watch or above",
   since: (day) => `since ${day}`,
   atLeast: (days) => `for at least ${days} days`,
+};
+
+export const next = {
+  heading: "Next days by aspect",
+  none: "No outlook this far ahead.",
+  stops: (time, day) => `The outlook stops at ${time} on ${day}.`,
+  chart: "Hour by hour at this band",
+  temp: "Air",
+  freezing: "freezing",
+  precip: "Snow and rain",
+  perHour: (amount) => `${amount} of water an hour`,
+  dry: "No precipitation in this outlook.",
+  wind: "Ridge wind",
+  slider: "Forecast hour",
+  noon: "noon",
+  hour: (day, from, to) => `${day}, ${from} to ${to}`,
+  air: (temp) => `${temp} at this band`,
+  windFrom: (speed, point) => `ridge wind ${speed} from ${point}`,
+  cloud: (percent) => `cloud ${percent}`,
+  noPrecip: "no precipitation",
+  snow: (amount) => `snow ${amount}`,
+  rain: (amount) => `rain ${amount}`,
+  level: (ft) => `snow level ${ft}`,
+  lead: (hours) => `Made ${hours} hour${hours === 1 ? "" : "s"} ahead.`,
+  readout: (hour, facts, lead) => `${hour}: ${facts.join(", ")}. ${lead}`,
+};
+
+export const past = {
+  heading: "Last 14 days",
+  region: "Last 14 days at this band",
+  rows: {
+    snow: "New snow", rain: "Rain", snowLevel: "Snow level", coldest: "Coldest", warmest: "Warmest",
+    wind: "Ridge wind, mean", top: "Ridge wind, strongest", turned: "Froze and thawed",
+  },
+  missing: "no file for this day",
+  dry: "dry",
+  range: (lo, hi) => (lo === hi ? page.feet(lo) : `${lo}${page.to}${page.feet(hi)}`),
+  windFrom: (speed, point) => `${speed} from ${point}`,
+  turned: (n, m) => `${n} of ${m} aspects`,
+  partForecast: "part forecast",
+  hint: "New snow is its water times ten. Froze and thawed counts the band's steep aspects that were frozen at one hour and soft or wet at another.",
+};
+
+export const steep = {
+  heading: "Steep ground on this peak",
+  rose: "Share of this peak's steep ground by aspect and elevation band",
+  share: (percent) => `${percent < 1 ? "under 1" : Math.round(percent)}% of this peak's steep ground`,
+  bins: ["None", "Under 2%", "2 to 5%", "5 to 10%", "Over 10%"],
+  most: (zone) => `The largest share faces ${zone}.`,
+  hint: "Steep means 30 degrees or more. Everything on this page is read on that ground only.",
+};
+
+export const record = {
+  heading: "How it has done",
+  hindcast: "Replayed over ten winters, the concern flags were up on the days of the few documented avalanches, but they are up so often that this is little better than chance, and a plain new-snow rule did better. Seven incidents are too few to rely on either way.",
+  hindcastLink: "Read the hindcast report",
+  snowcover: "Set beside ten winters of satellite scenes, the model's snow leaves north, east and west slopes one to three weeks early. On slopes from south-east to south-west the two ways of telling snow in a scene disagree.",
+  snowcoverLink: "Read the snow cover report",
+  status: "The last run",
+  lastRun: (time, date) => `Last run ${time} on ${date}.`,
+  newest: (time, date) => `Newest hour ended ${time} on ${date}.`,
+  outlook: (hours) => `Outlook ${hours} hours.`,
+  noOutlook: "The outlook was not updated.",
+  error: (message) => `The last run stopped with an error: ${message}`,
+  model: (stamp) => `Model: ${stamp}.`,
+  noStatus: "The run status could not be read.",
 };

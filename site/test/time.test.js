@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ageHours, clock, dateLabel, dayLabel, dayOf, daysBefore, isStale, slot, slotStart } from "../src/time.js";
+import { ageHours, clock, dateLabel, dayAt, dayLabel, dayOf, daysAfter, daysBefore, isStale, slot, slotStart } from "../src/time.js";
 
 test("clock labels are Pacific time, daylight time included", () => {
   assert.equal(clock("2026-12-08T18:00Z"), "10 am");
@@ -43,4 +43,13 @@ test("days are named without the device's time zone", () => {
 test("the days before a day, oldest first", () => {
   assert.deepEqual(daysBefore("2026-12-02", 3), ["2026-11-29", "2026-11-30", "2026-12-01"]);
   assert.deepEqual(daysBefore("2027-01-01", 1), ["2026-12-31"]);
+});
+
+test("an instant is dated in Pacific time, daylight time included", () => {
+  assert.equal(dayAt("2026-12-09T07:30Z"), "Tue 8 Dec");
+  assert.equal(dayAt("2027-03-20T07:30Z"), "Sat 20 Mar");
+});
+
+test("the days after a day cross a month end", () => {
+  assert.deepEqual(daysAfter("2026-12-30", 3), ["2026-12-31", "2027-01-01", "2027-01-02"]);
 });

@@ -12,7 +12,7 @@ const dots = (id, size, r, back, ink) => tile(id, size, 0, ground(size, back),
 
 /**
  * Fills for the roses and strips: p-s0 to p-s6 for the surface classes, p-l0 to p-l3 for the
- * concern levels, p-w0 to p-w4 for snow water, p-flat for ground that is not steep, p-fc over forecast hours.
+ * concern levels, p-w0 to p-w4 for snow water, p-t1 to p-t4 for shares of steep ground, p-flat for ground that is not steep, p-fc over forecast hours.
  */
 export function patterns() {
   return s("svg", { class: "defs", width: 0, height: 0, "aria-hidden": "true" }, s("defs", {},
@@ -34,5 +34,9 @@ export function patterns() {
     flat("p-w2", "--water-2"),
     flat("p-w3", "--water-3"),
     flat("p-w4", "--frozen"),
+    flat("p-t1", "--share-1"),
+    flat("p-t2", "--share-2"),
+    flat("p-t3", "--share-3"),
+    flat("p-t4", "--level"),
   ));
 }

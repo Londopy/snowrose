@@ -1,0 +1,129 @@
+import { expect, test } from "@playwright/test";
+
+import { fixture, open } from "./serve.js";
+
+const HOUR = 3600e3;
+const outlook = fixture("outlook/baldy/latest.json");
+
+// what the job would have published had the forecast stopped after so many hours
+function cut(hours, precip = []) {
+  const short = structuredClone(outlook);
+  const f = short.forecast;
+  short.hours = hours;
+  for (const key of ["valid", "cycle", "lead_h"]) f[key] = f[key].slice(0, hours);
+  for (const peak of Object.values(f.peaks)) {
+    for (const key of Object.keys(peak)) peak[key] = peak[key].slice(0, hours);
+    precip.forEach((mm, i) => {
+      peak.precip_mm[i] = mm;
+      peak.snow_mm[i] = [0, 0, mm, mm, mm];
+    });
+  }
+  const last = Date.parse(f.valid.at(-1));
+  short.days = short.days.filter((day) => Date.parse(day.first_valid) <= last);
+  for (const day of short.days) {
+    const known = Math.min(24, Math.floor((last - Date.parse(day.first_valid)) / HOUR) + 1);
+    for (const peak of Object.values(day.peaks)) peak.surface = peak.surface.map((s) => s.slice(0, known) + "-".repeat(24 - known));
+  }
+  return short;
+}
+
+test("each day of the outlook has its rows, and says where the forecast stops", async ({ page }) => {
+  await open(page);
+  const days = page.locator("#next .day");
+  await expect(days.locator("h3").first()).toHaveText("Wed 9 Dec");
+  await expect(days).toHaveCount(2);
+  await expect(days.nth(0).locator(".row")).toHaveCount(8);
+  await expect(days.nth(0).locator(".row").first().locator(".say")).toHaveText("Ice until about 7 am. Wet from 8 am. Refreezes about 4 pm.");
+  await expect(days.nth(1).locator("h3").first()).toHaveText("Thu 10 Dec");
+  await expect(days.nth(1).locator(".row").nth(2).locator(".say")).toContainText("No model hours after 4 pm.");
+  await expect(days.nth(0).locator("[data-now-slot]")).toHaveCount(0);
+  await expect(days.nth(0).locator(".levels")).toContainText("Wet snow:");
+});
+
+test("a short outlook leaves the rest blank and says so", async ({ page }) => {
+  await open(page, { replace: { "outlook/baldy/latest.json": cut(5, [0, 2, 3]) } });
+  const days = page.locator("#next .day");
+  await expect(days).toHaveCount(2);
+  await expect(days.nth(0).locator(".row").first().locator(".say")).toContainText("No model hours after 2 am.");
+  await expect(days.nth(1)).toContainText("No outlook this far ahead.");
+  await expect(days.nth(1).locator(".row")).toHaveCount(0);
+  const chart = page.locator("#next .chart");
+  await expect(chart.getByRole("slider")).toHaveAttribute("max", "4");
+  await expect(chart.locator(".beyond").first()).toHaveText("No outlook this far ahead.");
+  await expect(chart.locator("rect[data-hour]")).toHaveCount(2);
+});
+
+test("the forecast is read hour by hour, with how far ahead each was made", async ({ page }) => {
+  await open(page);
+  const chart = page.locator("#next .chart");
+  await expect(chart).toContainText("No precipitation in this outlook.");
+  await expect(chart.locator(".mark")).toHaveText("freezing");
+  await expect(chart.locator(".stops")).toHaveText("The outlook stops at 4 pm on Thu 10 Dec.");
+  const slider = chart.getByRole("slider", { name: "Forecast hour" });
+  await slider.focus();
+  for (let i = 0; i < 3; i += 1) await page.keyboard.press("ArrowRight");
+  const peak = outlook.forecast.peaks.baldy;
+  const temp = Math.round((peak.t_c[3][3] * 9) / 5 + 32);
+  const wind = Math.round(peak.wind_ms[3] * 2.236936);
+  await expect(chart.locator(".readout")).toHaveText(
+    `Wed 9 Dec, midnight to 1 am: ${temp}°F at this band, ridge wind ${wind} mph from NE, cloud 0%, no precipitation. Made 5 hours ahead.`);
+});
+
+test("the last 14 days are a column each, and a day with no file says so", async ({ page }) => {
+  await open(page, { replace: { "days/baldy/2026-11-30.json": 404 } });
+  const table = page.locator("#past table");
+  await expect(table.locator("thead th")).toHaveCount(14);
+  await expect(table.locator("thead th").first()).toContainText("Tue 24 Nov");
+  await expect(table.locator("thead th").last()).toContainText("Mon 7 Dec");
+  await expect(table.locator("td[data-day='2026-11-30']")).toHaveText("no file for this day");
+  await expect(table.locator("td[data-day='2026-12-01'][data-row='snow']")).toHaveText("51.4 in (131 mm of water)");
+  await expect(table.locator("td[data-day='2026-12-01'][data-row='rain']")).toHaveText("0.07 in");
+  await expect(table.locator("td[data-day='2026-12-06'][data-row='snow']")).toHaveText("none");
+  await expect(table.getByRole("rowheader")).toHaveText(
+    ["New snow", "Rain", "Snow level", "Coldest", "Warmest", "Ridge wind, mean", "Ridge wind, strongest", "Froze and thawed"]);
+});
+
+test("the steep-ground rose gives each zone's share of the peak's steep ground", async ({ page }) => {
+  await open(page);
+  const cells = outlook.peaks.baldy.cells;
+  const share = Math.round((cells[17] / cells.reduce((a, b) => a + b)) * 100);
+  const zones = page.locator("#steep .rose [data-zone]");
+  await expect(zones).toHaveCount(40);
+  await expect(zones.nth(17)).toHaveAttribute("aria-label", `NE, 8,500 to 9,500 ft: ${share}% of this peak's steep ground`);
+  await expect(zones.nth(0)).toHaveAttribute("aria-label", "N, 6,600 to 7,500 ft: no steep ground");
+  await expect(page.locator("#steep")).toContainText("The largest share faces NE, 8,500 to 9,500 ft.");
+});
+
+test("the record links both reports and says how the last run went", async ({ page }) => {
+  await open(page);
+  const record = page.locator("#record");
+  await expect(record.getByRole("link", { name: "Read the hindcast report" }))
+    .toHaveAttribute("href", "https://github.com/Londopy/socal-snow/blob/main/docs/hindcast.md");
+  await expect(record.getByRole("link", { name: "Read the snow cover report" }))
+    .toHaveAttribute("href", "https://github.com/Londopy/socal-snow/blob/main/docs/snowcover.md");
+  await expect(record).toContainText("Last run 9:28 pm on 8 December. Newest hour ended 9 pm on 8 December. Outlook 43 hours.");
+  await expect(record).not.toContainText("null");
+  await expect(record).toContainText("Model: socal_snowpack 204ff71372ec, socal_snow 0.1.0, params b92c093f9cfb, ingest 33d60952fc4a.");
+});
+
+test("a run that failed is said in its own words, and a missing status is said too", async ({ page }) => {
+  const status = fixture("status.json");
+  Object.assign(status.areas.baldy, { error: "HTTPError: 503 Service Unavailable", outlook_h: null });
+  await open(page, { replace: { "status.json": status } });
+  await expect(page.locator("#record")).toContainText("The last run stopped with an error: HTTPError: 503 Service Unavailable");
+  await expect(page.locator("#record")).toContainText("The outlook was not updated.");
+  await page.unrouteAll();
+  await open(page, { replace: { "status.json": 500 } });
+  await expect(page.locator("#record")).toContainText("The run status could not be read.");
+});
+
+test("the longer page still fits every width", async ({ page }) => {
+  const problems = await open(page);
+  await expect(page.locator("#record a").first()).toBeVisible();
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    expect(scroll, `at ${width} wide`).toBeLessThanOrEqual(inner);
+  }
+  expect(problems).toEqual([]);
+});

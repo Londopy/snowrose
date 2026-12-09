@@ -9,6 +9,7 @@ const pacific = (options) => new Intl.DateTimeFormat("en-US", { timeZone: "Ameri
 const CLOCK = pacific({ hour: "numeric", minute: "2-digit", hour12: true });
 const DATE = pacific({ day: "numeric", month: "long" });
 const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+const DAY_AT = pacific({ weekday: "short", day: "numeric", month: "short" });
 
 function parts(format, date) {
   return Object.fromEntries(format.formatToParts(date).map((p) => [p.type, p.value]));
@@ -54,6 +55,18 @@ export function dateLabel(instant) {
 export function dayLabel(day) {
   const { weekday, day: date, month } = parts(DAY, new Date(`${day}T12:00Z`));
   return `${weekday} ${date} ${month}`;
+}
+
+/** The Pacific day an instant falls on, "Tue 8 Dec". */
+export function dayAt(instant) {
+  const { weekday, day, month } = parts(DAY_AT, asDate(instant));
+  return `${weekday} ${day} ${month}`;
+}
+
+/** The n days after a day, nearest first. */
+export function daysAfter(day, n) {
+  const noon = Date.parse(`${day}T12:00Z`);
+  return Array.from({ length: n }, (_, i) => new Date(noon + (i + 1) * 24 * HOUR).toISOString().slice(0, 10));
 }
 
 export function ageHours(iso, now) {

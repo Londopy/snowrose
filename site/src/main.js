@@ -9,6 +9,8 @@ import * as copy from "./copy.js";
 import { load } from "./data.js";
 import { h, s } from "./dom.js";
 import { levelList } from "./levels.js";
+import { chart, hours } from "./outlook.js";
+import { pastTable } from "./past.js";
 import { patterns } from "./patterns.js";
 import { rose } from "./rose.js";
 import { axis, dayRows } from "./strip.js";
@@ -20,6 +22,8 @@ import { bandFeet, countState, steepBands, topOfBand } from "./zones.js";
 const AREA = "baldy";
 const ICE = 4;
 const WATER_BINS_IN = [1, 4, 10];
+const SHARE_BINS_PCT = [2, 5, 10];
+const STAMP = ["socal_snowpack", "socal_snow", "params", "ingest"];
 const PROBLEMS = Object.keys(copy.PROBLEMS);
 
 const app = document.getElementById("app");
@@ -27,6 +31,7 @@ const part = (id) => document.getElementById(id);
 let view;
 let state;
 let shown;
+let chartAt = 0;
 
 function readState() {
   const asked = new URLSearchParams(location.search);
@@ -156,10 +161,7 @@ function drawToday() {
   );
 }
 
-function waterBin(mm) {
-  if (mm <= 0) return 0;
-  return 1 + WATER_BINS_IN.filter((edge) => inches(mm) >= edge).length;
-}
+const bin = (value, edges) => (value <= 0 ? 0 : 1 + edges.filter((edge) => value >= edge).length);
 
 function drawConcerns() {
   const now = view.hour.peaks[state.peak];
@@ -171,7 +173,7 @@ function drawConcerns() {
     return [`p-l${copy.LEVELS.indexOf(word)}`, word];
   })));
   const water = figure("water", copy.concerns.water, zonesOf(now.has_terrain,
-    (z) => [`p-w${waterBin(now.swe_mm[z])}`, copy.concerns.waterValue(inches(now.swe_mm[z]))]));
+    (z) => [`p-w${bin(inches(now.swe_mm[z]), WATER_BINS_IN)}`, copy.concerns.waterValue(inches(now.swe_mm[z]))]));
   part("concerns-body").replaceChildren(
     h("h2", {}, copy.concerns.heading(clock(view.hour.valid))),
     h("div", { class: "roses" }, roses, water),
@@ -197,6 +199,78 @@ function drawZone() {
   );
 }
 
+function drawNext() {
+  const days = view.next.map(({ day, summary }) => h("div", { class: "day" },
+    h("h3", {}, dayLabel(day)),
+    summary ? [
+      dayRows({
+        id: `next-${day}`, day: summary.peaks[state.peak], band: state.band, aspects: view.head.aspects, firstValid: summary.first_valid,
+        issued: view.issued, now: view.now, picked: state.aspect, onAspect: (aspect) => go({ aspect }),
+      }),
+      axis(summary.first_valid),
+      dayLevels(summary.peaks[state.peak]),
+    ] : h("p", {}, copy.next.none)));
+  const list = view.outlook ? hours(view.outlook, state.peak, state.band) : [];
+  part("next").replaceChildren(
+    h("h2", {}, copy.next.heading, " ", h("small", {}, bandText(state.band))),
+    ...days,
+    ...(list.length ? [chart(list, chartAt, (i) => {
+      chartAt = i;
+    })] : []),
+  );
+}
+
+function drawPast() {
+  part("past").replaceChildren(
+    h("h2", {}, copy.past.heading, " ", h("small", {}, bandText(state.band))),
+    pastTable(view.past, state.peak, state.band),
+    h("p", { class: "hint" }, copy.past.hint),
+  );
+  // the newest day is the last column; start with it in view
+  const scroll = part("past").querySelector(".scroll");
+  scroll.scrollLeft = scroll.scrollWidth;
+}
+
+function drawSteep() {
+  const { cells } = view.head.peaks[state.peak];
+  const total = cells.reduce((a, b) => a + b, 0);
+  const share = (z) => (cells[z] / total) * 100;
+  const zones = zonesOf(cells.map((n) => n > 0), (z) => [`p-t${bin(share(z), SHARE_BINS_PCT)}`, copy.steep.share(share(z))]);
+  part("steep").replaceChildren(
+    h("h2", {}, copy.steep.heading),
+    rose({ id: "steep", label: copy.steep.rose, zones, aspects: view.head.aspects, band: state.band, picked: picked(), onPick: pickZone }),
+    h("p", { class: "count" }, copy.steep.most(zoneText(cells.indexOf(Math.max(...cells))))),
+    h("p", { class: "hint" }, copy.steep.hint),
+    legend([["p-flat", copy.steep.bins[0]], ...copy.steep.bins.slice(1).map((label, i) => [`p-t${i + 1}`, label])]),
+  );
+}
+
+function runStatus() {
+  const run = view.status?.areas[AREA];
+  if (!run) return [h("p", {}, copy.record.noStatus)];
+  const said = [
+    copy.record.lastRun(clock(run.ran_at), dateLabel(run.ran_at)),
+    run.last_valid ? copy.record.newest(clock(run.last_valid), dateLabel(run.last_valid)) : null,
+    run.outlook_h == null ? copy.record.noOutlook : copy.record.outlook(run.outlook_h),
+  ];
+  return [
+    ...(run.error ? [h("p", { class: "error" }, copy.record.error(run.error))] : []),
+    h("p", {}, said.filter(Boolean).join(" ")),
+    h("p", { class: "hint" }, copy.record.model(STAMP.map((name) => `${name} ${run.model[name]}`).join(", "))),
+  ];
+}
+
+function drawRecord() {
+  const report = (words, name, link) => h("p", {}, words, " ", h("a", { href: copy.REPORTS[name] }, link));
+  part("record").replaceChildren(
+    h("h2", {}, copy.record.heading),
+    report(copy.record.hindcast, "hindcast", copy.record.hindcastLink),
+    report(copy.record.snowcover, "snowcover", copy.record.snowcoverLink),
+    h("h3", {}, copy.record.status),
+    ...runStatus(),
+  );
+}
+
 function draw() {
   const key = document.activeElement?.dataset.key;
   drawPeaks();
@@ -205,6 +279,10 @@ function draw() {
   drawToday();
   drawConcerns();
   drawZone();
+  drawNext();
+  drawPast();
+  drawSteep();
+  drawRecord();
   if (key) app.querySelector(`[data-key="${key}"]`)?.focus();
 }
 
@@ -228,7 +306,12 @@ function mount() {
         h("section", { id: "today", class: "plate" })),
       h("section", { id: "concerns", class: "plate" },
         h("div", { id: "concerns-body" }),
-        h("div", { id: "zone", class: "zone-read", "aria-live": "polite" }))),
+        h("div", { id: "zone", class: "zone-read", "aria-live": "polite" })),
+      h("section", { id: "next", class: "plate" }),
+      h("section", { id: "past", class: "plate" }),
+      h("div", { class: "cols" },
+        h("section", { id: "steep", class: "plate" }),
+        h("section", { id: "record", class: "plate" }))),
   );
 }
 

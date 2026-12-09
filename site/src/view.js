@@ -1,6 +1,8 @@
-import { dayOf, daysBefore } from "./time.js";
+import { dayOf, daysAfter, daysBefore } from "./time.js";
 
 const PAST = 14;
+// 48 hours of forecast never reach past the second day after today
+const NEXT = 2;
 
 /** What the page shows for the newest run, at the viewer's time. */
 export function liveView({ status, hour, outlook, days }, now) {
@@ -16,7 +18,7 @@ export function liveView({ status, hour, outlook, days }, now) {
     issued: outlook.issued,
     day,
     today: known.get(day) ?? null,
-    next: outlook.days.filter((d) => d.day > day),
+    next: daysAfter(day, NEXT).map((name) => ({ day: name, summary: outlook.days.find((d) => d.day === name) ?? null })),
     past: daysBefore(day, PAST).map((name) => ({ day: name, summary: known.get(name) ?? null })),
   };
 }
