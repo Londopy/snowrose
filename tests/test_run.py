@@ -600,3 +600,8 @@ def test_an_outlook_as_long_as_one_cycle_gives_is_kept(tmp_path):
     feed = Feed()
     go(tmp_path, 30, now=at(30) + timedelta(minutes=20), forecast=feed)
     assert feed.calls == []
+
+
+def test_the_outlook_says_when_the_season_began(tmp_path):
+    go(tmp_path, 30, forecast=Feed())
+    assert outlook_file(tmp_path)["season_start"] == "2026-11-01T00:00Z"

@@ -127,6 +127,7 @@ made it.
 | --- | --- |
 | `schema`, `notice`, `area`, `model` | as in an hour record |
 | `issued` | the newest modelled hour; the forecast starts an hour after it |
+| `season_start` | the hour the model's season began; there is no hour or day file from before it |
 | `ran_at` | when the run was made |
 | `hours` | how many forecast hours it holds; 0 when no forecast could be read |
 | `aspects`, `band_edges_m`, `index_scale`, `surface_names` | as in an hour record |

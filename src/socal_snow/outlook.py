@@ -1,7 +1,7 @@
 """The outlook file: what one run says about the hours ahead, and the local days they fall in."""
 
 from . import days
-from .config import NOTICE
+from .config import NOTICE, season_start
 from .times import format_time, parse_time
 
 WEATHER = ("t_c", "precip_mm", "snow_level_m", "wind_ms", "wind_from_deg", "cloud_pct", "sw_wm2")
@@ -47,6 +47,7 @@ def document(area, issued, ran_at, stamp, zones, peaks, levels, today, forecast,
         "ran_at": format_time(ran_at),
         "model": stamp,
         "hours": len(forecast),
+        "season_start": format_time(season_start(cfg)),
         **{key: records[-1][key] for key in days.HEAD},
         "levels": levels,
         "peaks": {
