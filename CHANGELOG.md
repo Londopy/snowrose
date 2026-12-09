@@ -19,7 +19,7 @@ All notable changes to socal-snow are listed here. The format follows
 - A snow-cover report that sets the model's melt-out by aspect beside those scenes.
 - An outlook from each caught-up run: the model stepped on through HRRR's forecast, up to 48
   hours, and a summary of each local day.
-- A peak page in `site/` that reads those files: surface by aspect and band, today's freeze and
+- Snowrose, a peak page in `site/` that reads those files: surface by aspect and band, today's freeze and
   thaw, concern levels with the numbers behind them, the next two days, the last 14, and an
   archive of past hours, published to https://londo.me/socal-snow/ once its tests pass.
 

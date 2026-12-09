@@ -17,7 +17,7 @@ likely ice, soft or wet, how much new and wind-moved snow has landed recently, a
 ## Status
 
 Early work. The model runs on GitHub's hourly schedule, which often runs hours late, and the peak
-page that reads it is at [londo.me/socal-snow](https://londo.me/socal-snow/).
+page that reads it, Snowrose, is at [londo.me/socal-snow](https://londo.me/socal-snow/).
 
 - [x] The snowpack model as a library with an hourly step ([socal-snowpack-sim#4](https://github.com/Londopy/socal-snowpack-sim/pull/4))
 - [x] Hourly HRRR ingest and model runs for the Baldy area
@@ -51,7 +51,7 @@ uncertain the snow level is) are named in [`src/socal_snow/config.toml`](src/soc
 
 ## The peak page
 
-[`site/`](site) is a single page that reads the published files from the `data` branch and shows
+Snowrose, in [`site/`](site), is a single page that reads the published files from the `data` branch and shows
 one peak at a time: the surface on every aspect and band at the newest hour, today's freeze and
 thaw by aspect, the concern levels and the numbers behind them, the next two days, the last 14,
 and any past hour from the archive. It is published to https://londo.me/socal-snow/ from `main`

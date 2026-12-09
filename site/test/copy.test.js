@@ -44,3 +44,12 @@ test("the record states the ice result and the error up high", () => {
   assert.match(copy.record.hindcast, /14 of 17 falls on ice/);
   assert.match(copy.record.snowcover, /above 9,500 ft/);
 });
+
+test("the page goes by Snowrose and never by a name like the avalanche center's", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.equal(copy.page.brand, "Snowrose");
+  assert.match(html, /<title>Snowrose: /);
+  for (const text of [source, html]) {
+    assert.doesNotMatch(text.replaceAll(copy.CENTER_LINK, ""), /so ?cal ?snow\b(?!\.org)/i);
+  }
+});
