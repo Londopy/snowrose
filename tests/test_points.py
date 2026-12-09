@@ -7,6 +7,7 @@ import pytest
 
 from socal_snow import config, hrrr, points
 from tests.grib import BASE, N, FakeHttp, fake_config
+from tests.rows import row as plain_row
 
 VALID = datetime(2026, 12, 1, 5, tzinfo=timezone.utc)
 CELLS = np.array([6, 0])
@@ -380,3 +381,12 @@ def test_a_forecast_fetch_asks_for_no_cycle_after_the_newest():
     assert row.lead_h == 4 and row.cycle == at("2026-12-09T02:00Z")
     assert not any(f"t{h:02d}z" in u for u, _, _ in http.requests for h in (4, 5))
     assert any("t03z.wrfsfcf03" in u for u, _, _ in http.requests)
+
+
+def test_a_rounded_row_is_what_the_archive_hands_back(tmp_path):
+    raw = plain_row(VALID, n=2, t2m_c=1.23456, precip_mm=0.126)
+    np.testing.assert_array_equal(points.rounded(raw).t2m_c, [1.23, 1.23])
+    kept = points.append_row(tmp_path, "baldy", SLUGS, raw)
+    for name in points.SOURCES:
+        np.testing.assert_array_equal(getattr(points.rounded(raw), name), getattr(kept, name))
+    assert (points.rounded(raw).valid, points.rounded(raw).cycle, points.rounded(raw).lead_h) == (kept.valid, kept.cycle, 1)

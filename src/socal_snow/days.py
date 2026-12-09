@@ -13,6 +13,8 @@ from .times import format_time, parse_time
 
 HOUR = timedelta(hours=1)
 SLOTS = 24
+# how to read the zone lists, copied from an hour record into the files made from it
+HEAD = ("aspects", "band_edges_m", "index_scale", "surface_names")
 
 
 def _offset(cfg):
@@ -87,4 +89,14 @@ def summarize(day, records, issued, cfg):
         "forecast": len(present) - analysed,
         "complete": issued >= start + (SLOTS - 1) * HOUR,
         "peaks": {slug: _peak([r and r["peaks"][slug] for r in slots]) for slug in present[-1]["peaks"]},
+    }
+
+
+def document(day, records, issued, cfg):
+    """A day file: the summary, under what the day's last hour record says about itself."""
+    last = max(records, key=lambda r: r["valid"])
+    return {
+        "schema": 1,
+        **{key: last[key] for key in ("notice", "area", "model", *HEAD)},
+        **summarize(day, records, issued, cfg),
     }

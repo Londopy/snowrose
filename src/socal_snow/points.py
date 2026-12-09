@@ -148,6 +148,11 @@ def _from_json(valid, d):
     return Row(parse_time(valid), parse_time(d["cycle"]), d["lead_h"], **arrays)
 
 
+def rounded(row):
+    """The row as the archive would hand it back."""
+    return _from_json(format_time(row.valid), _to_json(row))
+
+
 def append_row(data_dir, area, slugs, row):
     """Add a row to its day file and return it as archived (rounded). An hour already there
     is left as it was first written, and that first version is what comes back."""
