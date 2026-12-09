@@ -16,14 +16,15 @@ likely ice, soft or wet, how much new and wind-moved snow has landed recently, a
 
 ## Status
 
-Early work. There is no site yet, only the hourly model run behind it.
+Early work. The hourly model run publishes every hour; the peak page that reads it runs locally
+and is not deployed anywhere yet.
 
 - [x] The snowpack model as a library with an hourly step ([socal-snowpack-sim#4](https://github.com/Londopy/socal-snowpack-sim/pull/4))
 - [x] Hourly HRRR ingest and model runs for the Baldy area
 - [x] Ten past winters replayed and set beside documented avalanches and ice accidents ([report](docs/hindcast.md))
 - [x] Modelled melt-out set beside ten winters of Sentinel-2 snow cover ([report](docs/snowcover.md))
 - [ ] Modelled snow level checked against observations
-- [ ] A private peak page with refreeze and softening times by aspect
+- [x] A private peak page with refreeze and softening times by aspect (runs locally, not deployed)
 - [ ] All seven areas, an ensemble and confidence labels
 - [ ] An observation form
 
@@ -47,6 +48,23 @@ Every hour a GitHub Actions job:
 
 The numbers that are judgement calls (how far below the freezing level snow survives, how
 uncertain the snow level is) are named in [`src/socal_snow/config.toml`](src/socal_snow/config.toml).
+
+## The peak page
+
+[`site/`](site) is a single page that reads the published files from the `data` branch and shows
+one peak at a time: the surface on every aspect and band at the newest hour, today's freeze and
+thaw by aspect, the concern levels and the numbers behind them, the next two days, the last 14,
+and any past hour from the archive. It needs Node 24.
+
+```sh
+cd site
+npm install
+npm run dev
+```
+
+With `SOCAL_SNOW_DATA` set to a folder holding a local run (the same layout as the `data`
+branch), `npm run dev` shows that run instead. `npm test` runs the unit tests and
+`npm run e2e` the page tests, which answer from the files in `site/fixtures`.
 
 ## How it did on past winters
 
