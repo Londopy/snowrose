@@ -11,7 +11,7 @@ points/<area>/<YYYY-MM-DD>.json     what HRRR said at each peak, one line per ho
 out/<area>/<YYYY-MM-DD>/<HH>.json   the published record for one hour
 out/<area>/latest.json              a copy of the newest hour record
 days/<area>/<YYYY-MM-DD>.json       one local day of hour records, summed up
-outlook/<area>/latest.json          the newest run's forecast hours and the days they fall in
+outlook/<area>/latest.json          the newest outlook: forecast hours and the days they fall in
 outlook/<area>/<YYYY-MM-DD>/<HH>.json   outlooks kept for the record, by issue time
 outlook/<area>/index.json           the issue times of the kept outlooks
 state/<area>/<YYYY-MM-DD>.npz       model state at that day's 00:00Z
@@ -98,11 +98,13 @@ Each peak has:
 - `surface`: 40 strings of 24 characters, one per zone: the surface class of each slot as a
   digit, or `-` where no hour was published.
 - `storm`, `wind`, `wet`, `persistent`: per zone, the highest value of the day.
-- `swe_mm`: per zone, at the day's last modelled hour. `has_terrain`: as in an hour record.
-- `weather`: `precip_mm` (the day's total); `snow_mm` and `rain_mm` (five values, by band:
-  snowfall, and precipitation less snowfall); `snow_level_m` (`[lowest, highest]` over the hours
-  with precipitation, null on a dry day); `t_min_c` and `t_max_c` (by band); `wind_mean_ms`,
-  `wind_max_ms`; `wind_from_deg` (the mean direction, weighted by speed); `cloud_pct` (mean).
+- `swe_mm`: per zone, at the day's last hour in the file. `has_terrain`: as in an hour record.
+- `weather`: `precip_mm` (the day's total); `snow_mm` (five values, by band: the hours' snowfall
+  added up); `rain_mm` (by band: each hour's precipitation split at its snow level, as the model
+  splits it at the middle of the band, so the two do not add up to `precip_mm` to the last
+  tenth); `snow_level_m` (`[lowest, highest]` over the hours with precipitation, null on a dry
+  day); `t_min_c` and `t_max_c` (by band); `wind_mean_ms`, `wind_max_ms`; `wind_from_deg` (the
+  mean direction, weighted by speed); `cloud_pct` (mean).
 
 ## outlook
 
@@ -112,9 +114,11 @@ up to 48 hours and usually between 37 and 48. Those hours are not archived and d
 the model's state; the next run starts again from what was analysed. A forecast hour that
 turns out as forecast is stepped exactly as the analysed hour will be.
 
-`latest.json` is replaced by every run that has a new modelled hour. The first outlook with
-forecast hours issued in each 12 hours (00 to 12Z, 12 to 24Z) is also kept under its issue
-time, and `index.json` lists those.
+`latest.json` is replaced by a run that is caught up and has a new modelled hour. A run still
+working through a backlog makes none, and one whose forecast download fails leaves the old one
+in place and says so in `status.json`, so `issued` can be older than the newest hour record.
+The first outlook with forecast hours issued in each 12 hours (00 to 12Z, 12 to 24Z) is also
+kept under its issue time, and `index.json` lists those.
 
 | Key | Meaning |
 | --- | --- |
@@ -132,8 +136,9 @@ time, and `index.json` lists those.
 
 Per area: `ran_at`, `last_valid`, `lag_h` (hours between the two), `stale` (true when the
 newest modelled hour is more than 6 hours old, or the season has started and there is none),
-`hours_added` by the last run, `outlook_h` (the forecast hours in the outlook it published,
-null if it made none), `model`, and `error` (null, or what stopped the last run).
+`hours_added` by the last run, `outlook_h` (the forecast hours in the outlook that run
+published or kept, null if it did neither), `model`, and `error` (null, or what stopped the
+last run).
 
 A run that fails still writes its status first. A run that is stale and added nothing exits
 non-zero, so the scheduled job shows red instead of falling behind unnoticed.
