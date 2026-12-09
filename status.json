@@ -3,16 +3,17 @@
   "baldy": {
    "area": "baldy",
    "error": null,
-   "hours_added": 10,
-   "lag_h": 0.8,
-   "last_valid": "2026-12-09T02:00Z",
+   "hours_added": 5,
+   "lag_h": 0.6,
+   "last_valid": "2026-12-09T07:00Z",
    "model": {
-    "ingest": "67adb43ff67e",
+    "ingest": "33d60952fc4a",
     "params": "b92c093f9cfb",
     "socal_snow": "0.1.0",
     "socal_snowpack": "204ff71372ec"
    },
-   "ran_at": "2026-12-09T02:48Z",
+   "outlook_h": 41,
+   "ran_at": "2026-12-09T07:36Z",
    "stale": false
   }
  },
