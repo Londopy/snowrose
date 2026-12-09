@@ -49,6 +49,14 @@ baseline_flag_days = 2       # ... flags that day and this many after it
 match_days = 1               # a flag this many days either side of an incident counts
 min_events = 10              # with fewer incidents than this, a verdict is marked as too few to rely on
 
+[outlook]
+hours = 48                   # as far as HRRR's long cycles reach
+archive_block_h = 12         # one outlook is kept for the archive per block of this many UTC hours
+
+[site]
+utc_offset_h = -8            # local days are cut at standard time all winter, as in [hindcast]
+watch = 0.2                  # an index at or above this reads "watch"; hand-set, below the model's "elevated"
+
 [run]
 max_hours = 72               # most hours one run will catch up
 stale_after_h = 6

@@ -10,6 +10,10 @@ status.json                         last run per area
 points/<area>/<YYYY-MM-DD>.json     what HRRR said at each peak, one line per hour
 out/<area>/<YYYY-MM-DD>/<HH>.json   the published record for one hour
 out/<area>/latest.json              a copy of the newest hour record
+days/<area>/<YYYY-MM-DD>.json       one local day of hour records, summed up
+outlook/<area>/latest.json          the newest outlook: forecast hours and the days they fall in
+outlook/<area>/<YYYY-MM-DD>/<HH>.json   outlooks kept for the record, by issue time
+outlook/<area>/index.json           the issue times of the kept outlooks
 state/<area>/<YYYY-MM-DD>.npz       model state at that day's 00:00Z
 state/<area>/latest.json            which snapshot is newest, and which model made it
 ```
@@ -73,11 +77,71 @@ Each peak has:
   - `surface`: the surface class, an index into `surface_names`.
   - `swe_mm`: snow water on the ground. `snow_mm`: snowfall in the hour, in mm of water.
 
+## days
+
+One file per area per local day, made from that day's hour records and nothing else. Local
+days are cut at UTC-8 all winter, daylight time or not, so a day runs from 08:00Z to 08:00Z.
+A day has 24 slots; slot 0 is the hour that starts at local midnight. `first_valid` is the
+end of slot 0.
+
+| Key | Meaning |
+| --- | --- |
+| `schema`, `notice`, `area`, `model` | as in an hour record; `model` is that of the day's last hour |
+| `aspects`, `band_edges_m`, `index_scale`, `surface_names` | as in an hour record |
+| `day`, `first_valid` | the local date, and the end of its first hour |
+| `analysed`, `forecast` | how many slots hold a modelled hour, and how many a forecast one (0 in these files) |
+| `complete` | true once the model has passed the day's last hour. A complete file is never rewritten |
+| `peaks` | one entry per peak slug |
+
+Each peak has:
+
+- `surface`: 40 strings of 24 characters, one per zone: the surface class of each slot as a
+  digit, or `-` where no hour was published.
+- `storm`, `wind`, `wet`, `persistent`: per zone, the highest value of the day.
+- `swe_mm`: per zone, at the day's last hour in the file. `has_terrain`: as in an hour record.
+- `weather`: `precip_mm` (the day's total); `snow_mm` (five values, by band: the hours' snowfall
+  added up); `rain_mm` (by band: each hour's precipitation split at its snow level, as the model
+  splits it at the middle of the band, so the two do not add up to `precip_mm` to the last
+  tenth); `snow_level_m` (`[lowest, highest]` over the hours with precipitation, null on a dry
+  day); `t_min_c` and `t_max_c` (by band); `wind_mean_ms`, `wind_max_ms`; `wind_from_deg` (the
+  mean direction, weighted by speed); `cloud_pct` (mean).
+
+## outlook
+
+After catching up, a run steps a copy of the model on through HRRR's forecast, as far as it
+reaches: 48 hours from the 00, 06, 12 and 18Z cycles, 18 from the others, so an outlook holds
+up to 48 hours and usually between 37 and 48. Those hours are not archived and do not touch
+the model's state; the next run starts again from what was analysed. A forecast hour that
+turns out as forecast is stepped exactly as the analysed hour will be.
+
+`latest.json` is replaced by a run that is caught up and has a new modelled hour. A run still
+working through a backlog makes none, and one whose forecast download fails leaves the old one
+in place and says so in `status.json`, so `issued` can be older than the newest hour record.
+The first outlook of at least 17 forecast hours issued in each 12 hours (00 to 12Z, 12 to 24Z)
+is also kept under its issue time, and `index.json` lists those. Seventeen is what the newest
+hourly cycle gives on its own; a shorter outlook had hours missing, and the next run makes it
+again. `index.json` has no `model` of its own, since each kept outlook carries the one that
+made it.
+
+| Key | Meaning |
+| --- | --- |
+| `schema`, `notice`, `area`, `model` | as in an hour record |
+| `issued` | the newest modelled hour; the forecast starts an hour after it |
+| `ran_at` | when the run was made |
+| `hours` | how many forecast hours it holds; 0 when no forecast could be read |
+| `aspects`, `band_edges_m`, `index_scale`, `surface_names` | as in an hour record |
+| `levels` | the lines a page draws on the problem indices: `watch` (20, hand-set here), `elevated` (45) and `strong` (75), the model author's two. They are not danger ratings |
+| `peaks` | per peak slug: `name`, `summit_ft` (the listed height) and `cells`, the number of steep terrain cells in each zone |
+| `forecast` | `valid`, `cycle` and `lead_h`, one entry per forecast hour, and under `peaks` the weather the model was given: `t_c` and `snow_mm` (five values an hour, by band), `precip_mm`, `snow_level_m`, `wind_ms`, `wind_from_deg`, `cloud_pct`, `sw_wm2` |
+| `days` | a summary like a day file's, without the heading keys, for each local day from that of `issued` to that of the last forecast hour. Modelled and forecast hours are mixed: `analysed` and `forecast` say how many of each, and the modelled ones come first |
+
 ## status.json
 
 Per area: `ran_at`, `last_valid`, `lag_h` (hours between the two), `stale` (true when the
 newest modelled hour is more than 6 hours old, or the season has started and there is none),
-`hours_added` by the last run, `model`, and `error` (null, or what stopped the last run).
+`hours_added` by the last run, `outlook_h` (the forecast hours in the outlook that run
+published or kept, null if it did neither), `model`, and `error` (null, or what stopped the
+last run).
 
 A run that fails still writes its status first. A run that is stale and added nothing exits
 non-zero, so the scheduled job shows red instead of falling behind unnoticed.

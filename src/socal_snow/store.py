@@ -2,11 +2,13 @@
 
 import json
 import os
+from datetime import timedelta
 
 from socal_snowpack.state import load_state, save_state
 
 from .config import NOTICE
 from .files import write_atomic
+from .outlook import block_start
 from .times import format_time, parse_time
 
 
@@ -69,3 +71,64 @@ def write_status(data_dir, status):
     doc["notice"] = NOTICE
     doc["areas"][status["area"]] = status
     write_atomic(path, json.dumps(doc, indent=1, sort_keys=True) + "\n")
+
+
+def _load(path):
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _dump(doc):
+    return json.dumps(doc, separators=(",", ":")) + "\n"
+
+
+def read_hours(data_dir, area, first, last):
+    """The published records with first <= valid <= last, oldest first. An hour never published is skipped."""
+    found = []
+    valid = first
+    while valid <= last:
+        record = _load(hour_path(data_dir, area, valid))
+        if record:
+            found.append(record)
+        valid += timedelta(hours=1)
+    return found
+
+
+def _day_path(data_dir, area, day):
+    return os.path.join(str(data_dir), "days", area, f"{day}.json")
+
+
+def read_day(data_dir, area, day):
+    """A local day's file, or None if it has not been written."""
+    return _load(_day_path(data_dir, area, day))
+
+
+def write_day(data_dir, area, doc):
+    write_atomic(_day_path(data_dir, area, doc["day"]), _dump(doc))
+
+
+def read_outlook(data_dir, area):
+    """The newest outlook, or None before the first."""
+    return _load(os.path.join(str(data_dir), "outlook", area, "latest.json"))
+
+
+def write_outlook(data_dir, area, doc, block_h, min_h):
+    """Publish an outlook as the latest. The first one of at least min_h forecast hours issued in
+    each block of block_h UTC hours is also kept under its issue time and listed in index.json;
+    returns whether this one was."""
+    folder = os.path.join(str(data_dir), "outlook", area)
+    text = _dump(doc)
+    index_path = os.path.join(folder, "index.json")
+    index = _load(index_path) or {"notice": NOTICE, "area": area, "issued": []}
+    issued = parse_time(doc["issued"])
+    taken = any(block_start(parse_time(kept), block_h) == block_start(issued, block_h) for kept in index["issued"])
+    keep = doc["hours"] >= min_h and not taken
+    if keep:
+        write_atomic(os.path.join(folder, f"{issued:%Y-%m-%d}", f"{issued:%H}.json"), text)
+        index["issued"] = sorted([*index["issued"], doc["issued"]])
+        write_atomic(index_path, json.dumps(index, indent=1) + "\n")
+    # last, because a rerun that finds this outlook in latest.json does not make it again
+    write_atomic(os.path.join(folder, "latest.json"), text)
+    return keep

@@ -59,19 +59,26 @@ def cmd_run(args, cfg):
     tables = load_tables(args.area, cfg)
     http = hrrr.Http(cfg.hrrr.timeout_s, cfg.hrrr.retries)
 
+    now = datetime.now(timezone.utc)
+    newest_cycle = now.replace(minute=0, second=0, microsecond=0)
+
     def fetch_row(valid):
         return points.fetch_row(valid, tables.cells, tables.grid_north, http, cfg)
+
+    def fetch_forecast(valid):
+        return points.fetch_row(valid, tables.cells, tables.grid_north, http, cfg, newest_cycle=newest_cycle)
 
     status = run.run_area(
         args.area,
         args.data,
-        datetime.now(timezone.utc),
+        now,
         cfg,
         tables.zones,
         tables.ground_m,
         fetch_row,
         config.model_stamp(),
         args.max_hours or cfg.run.max_hours,
+        fetch_forecast=fetch_forecast,
     )
     if status["stale"] and status["hours_added"] == 0:
         # exit non-zero so the scheduled job goes red instead of idling quietly behind

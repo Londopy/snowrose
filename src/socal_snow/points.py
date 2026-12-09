@@ -63,10 +63,13 @@ def _complete(row):
     return not any(np.isnan(getattr(row, name)).any() for name in SOURCES if name not in MAY_BE_MISSING)
 
 
-def _sources(valid, cfg):
-    """The (cycle, lead, file kind) that could hold a valid hour, shortest lead first."""
+def _sources(valid, cfg, newest_cycle=None):
+    """The (cycle, lead, file kind) that could hold a valid hour, shortest lead first.
+    Cycles after newest_cycle have not run yet and are left out."""
     for lead in range(1, cfg.hrrr.max_long_lead_h + 1):
         cycle = valid - timedelta(hours=lead)
+        if newest_cycle is not None and cycle > newest_cycle:
+            continue
         if lead <= cfg.hrrr.max_lead_h or cycle.hour % 6 == 0:
             # the pressure-level file carries the same fields on the same grid, and the bucket
             # has it for hours in the older winters whose surface file is missing
@@ -74,7 +77,7 @@ def _sources(valid, cfg):
                 yield cycle, lead, kind
 
 
-def fetch_rows(valid, cells_by_area, north_by_area, http, cfg):
+def fetch_rows(valid, cells_by_area, north_by_area, http, cfg, newest_cycle=None):
     """A row per area for one valid hour, from the shortest-lead forecast that has every area's
     fields, or None. An HRRR field covers the whole country, so one download serves every area.
     north_by_area is how far the grid's up direction is turned from true north at each cell."""
@@ -83,7 +86,7 @@ def fetch_rows(valid, cells_by_area, north_by_area, http, cfg):
     north = np.concatenate([north_by_area[n] for n in names])
     sizes = np.array([len(cells_by_area[n]) for n in names])
     ends = np.cumsum(sizes)
-    for cycle, lead, kind in _sources(valid, cfg):
+    for cycle, lead, kind in _sources(valid, cfg, newest_cycle):
         try:
             raw = hrrr.read_points(cycle, lead, KEYS, cells, http, cfg, kind)
         except hrrr.NotPublished:
@@ -102,9 +105,9 @@ def fetch_rows(valid, cells_by_area, north_by_area, http, cfg):
     return None
 
 
-def fetch_row(valid, cells, grid_north, http, cfg):
+def fetch_row(valid, cells, grid_north, http, cfg, newest_cycle=None):
     """The row for one valid hour at one set of cells, or None."""
-    rows = fetch_rows(valid, {"": cells}, {"": grid_north}, http, cfg)
+    rows = fetch_rows(valid, {"": cells}, {"": grid_north}, http, cfg, newest_cycle)
     return rows and rows[""]
 
 
@@ -143,6 +146,11 @@ def _to_json(row):
 def _from_json(valid, d):
     arrays = {name: np.array([np.nan if v is None else v for v in d[name]], dtype=float) for name in SOURCES}
     return Row(parse_time(valid), parse_time(d["cycle"]), d["lead_h"], **arrays)
+
+
+def rounded(row):
+    """The row as the archive would hand it back."""
+    return _from_json(format_time(row.valid), _to_json(row))
 
 
 def append_row(data_dir, area, slugs, row):
