@@ -124,3 +124,8 @@ def test_an_hour_from_another_day_is_refused():
 def test_a_day_with_no_hours_is_refused():
     with pytest.raises(ValueError, match="no hours for 2026-12-08"):
         summary([], "2026-12-08T09:00Z")
+
+
+def test_a_days_precipitation_keeps_its_hundredths():
+    recs = [hour(f"2026-12-08T{h:02d}:00Z", precip_mm=0.04, snow_level_m=1500) for h in (9, 10, 11)]
+    assert summary(recs, "2026-12-08T11:00Z")["peaks"]["baldy"]["weather"]["precip_mm"] == 0.12
