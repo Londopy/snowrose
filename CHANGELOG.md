@@ -14,5 +14,8 @@ All notable changes to socal-snow are listed here. The format follows
 - An archive of HRRR values at every peak for the ten winters from 2016-17, on the `hindcast` branch.
 - A hindcast report that replays those winters and sets the model's flags beside documented
   avalanches and falls on ice, with a storm-total rule as the baseline to beat.
+- An archive of what Sentinel-2 saw on every zone over those winters, on the `hindcast` branch:
+  snow and clear cells per scene, by the scene classification and by a snow index.
+- A snow-cover report that sets the model's melt-out by aspect beside those scenes.
 
 [Unreleased]: https://github.com/Londopy/socal-snow/commits/main
