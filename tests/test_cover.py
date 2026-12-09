@@ -219,3 +219,36 @@ def test_an_unknown_test_is_refused():
 def test_the_model_has_snow_at_ten_millimetres_of_water():
     days = SimpleNamespace(swe_mm=np.array([9.99, 10.0, 250.0], np.float32).reshape(3, 1, 1, 1))
     assert cover.model_snow(days, SETTINGS).ravel().tolist() == [False, True, True]
+
+
+def daily(text, first=NOV1):
+    return scenes(text, first, every=1)
+
+
+def test_the_day_after_the_last_snowy_scene_is_inside_the_bracket():
+    assert cover.error_days(date(2023, 4, 11), (date(2023, 4, 10), date(2023, 4, 20))) == 0
+
+
+def test_snow_seen_over_exactly_fourteen_days_has_a_melt_out():
+    assert cover.melt_out_observed(*daily("b" + "s" * 14 + "b"), SETTINGS) == (date(2022, 11, 15), date(2022, 11, 16))
+    assert cover.melt_out_observed(*daily("b" + "s" * 13 + "b"), SETTINGS) == "never"
+
+
+def test_snow_seen_over_exactly_the_revisit_after_a_bare_scene_counts():
+    long = "s" * 20 + "b"
+    assert cover.melt_out_observed(*daily(long + "sssssb"), SETTINGS) == (date(2022, 11, 26), date(2022, 11, 27))
+    assert cover.melt_out_observed(*daily(long + "ssssb"), SETTINGS) == (date(2022, 11, 20), date(2022, 11, 21))
+
+
+def test_snow_at_the_last_scene_is_kept_however_briefly_it_was_seen():
+    assert cover.melt_out_observed(*daily("s" * 20 + "bbs"), SETTINGS) == (date(2022, 11, 23), None)
+
+
+def test_snow_at_the_first_scene_counts_toward_the_winter_however_brief():
+    assert cover.melt_out_observed(*daily("sb" + "s" * 13 + "b"), SETTINGS) == (date(2022, 11, 15), date(2022, 11, 16))
+
+
+def test_scenes_still_snowy_a_week_after_the_models_date_cannot_be_told_from_a_hit():
+    still = (date(2023, 4, 20), None)
+    assert cover.compare(date(2023, 4, 13), still, date(2023, 4, 30), SETTINGS) == ("censored", None)
+    assert cover.compare(date(2023, 4, 12), still, date(2023, 4, 30), SETTINGS) == ("bound", -8)
