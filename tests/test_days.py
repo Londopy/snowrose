@@ -113,3 +113,9 @@ def test_an_hour_from_another_day_is_refused():
 def test_a_day_with_no_hours_is_refused():
     with pytest.raises(ValueError, match="no hours for 2026-12-08"):
         summary([], "2026-12-08T09:00Z")
+
+
+def test_rounding_in_the_hour_files_does_not_eat_rain():
+    snowy = [hour(f"2026-12-08T{h:02d}:00Z", precip_mm=0.06, snow_by_band=(0.1,) * 5) for h in (9, 10, 11)]
+    rainy = hour("2026-12-08T12:00Z", precip_mm=1.0)
+    assert summary([*snowy, rainy], "2026-12-08T12:00Z")["peaks"]["baldy"]["weather"]["rain_mm"] == [1.0] * 5

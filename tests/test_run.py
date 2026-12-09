@@ -497,3 +497,45 @@ def test_an_empty_outlook_is_tried_again(tmp_path):
     assert status["outlook_h"] == 48 and outlook_file(tmp_path)["hours"] == 48
     assert outlook_file(tmp_path, "index.json")["issued"] == ["2026-11-02T06:00Z"]
     assert outlook_file(tmp_path, os.path.join("2026-11-02", "06.json"))["hours"] == 48
+
+
+def trace(valid):
+    """The usual weather with a trace of precipitation that the archive rounds away."""
+    plain = weather(valid)
+    return dataclasses.replace(plain, precip_mm=plain.precip_mm + 0.004, t2m_c=plain.t2m_c + 0.004)
+
+
+def mixed(valid):
+    """Steady precipitation with the freezing level among the bands."""
+    return dataclasses.replace(weather(valid), precip_mm=np.full(2, 2.0), z0c_m=np.full(2, 2700.0))
+
+
+def test_a_forecast_row_is_rounded_as_the_archive_rounds_it(tmp_path):
+    stopped, carried = tmp_path / "stopped", tmp_path / "carried"
+    go(stopped, 30, feed=trace, forecast=trace)
+    go(carried, 80, feed=trace, forecast=no_forecast())
+    ahead = outlook_file(stopped)["days"][1]
+    assert (ahead["day"], ahead["forecast"]) == ("2026-11-02", 24)
+    assert ahead["peaks"] == read(day_path(carried, "2026-11-02"))["peaks"]
+
+
+def test_forecast_snowfall_is_listed_by_band(tmp_path):
+    stopped, carried = tmp_path / "stopped", tmp_path / "carried"
+    go(stopped, 30, feed=mixed, forecast=mixed)
+    go(carried, 40, feed=mixed)
+    snow = outlook_file(stopped)["forecast"]["peaks"]["baldy"]["snow_mm"]
+    assert snow[0] == read(hour_file(carried, 31))["peaks"]["baldy"]["snow_mm"][::8]
+    assert snow[0][0] < snow[0][4]
+
+
+def test_a_run_that_reaches_now_on_its_last_allowed_hour_makes_an_outlook(tmp_path):
+    status = go(tmp_path, 30, max_hours=30, forecast=Feed())
+    assert (status["hours_added"], status["outlook_h"]) == (30, 48)
+
+
+def test_a_day_file_carries_the_stamp_of_its_last_hour(tmp_path):
+    newer = {**STAMP, "params": "cccc"}
+    go(tmp_path, 20, forecast=no_forecast())
+    go(tmp_path, 40, stamp=newer, forecast=no_forecast())
+    assert read(hour_file(tmp_path, 9))["model"] == STAMP
+    assert read(day_path(tmp_path, "2026-11-01"))["model"] == newer
