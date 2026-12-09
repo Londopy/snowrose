@@ -117,8 +117,11 @@ turns out as forecast is stepped exactly as the analysed hour will be.
 `latest.json` is replaced by a run that is caught up and has a new modelled hour. A run still
 working through a backlog makes none, and one whose forecast download fails leaves the old one
 in place and says so in `status.json`, so `issued` can be older than the newest hour record.
-The first outlook with forecast hours issued in each 12 hours (00 to 12Z, 12 to 24Z) is also
-kept under its issue time, and `index.json` lists those.
+The first outlook of at least 17 forecast hours issued in each 12 hours (00 to 12Z, 12 to 24Z)
+is also kept under its issue time, and `index.json` lists those. Seventeen is what the newest
+hourly cycle gives on its own; a shorter outlook had hours missing, and the next run makes it
+again. `index.json` has no `model` of its own, since each kept outlook carries the one that
+made it.
 
 | Key | Meaning |
 | --- | --- |
