@@ -43,7 +43,7 @@ export const fmt = {
 export const PROBLEMS = { storm: "New snow", wind: "Wind-drifted snow", wet: "Wet snow", persistent: "Buried weak layer" };
 
 export const page = {
-  brand: "SoCal Snow",
+  brand: "Snowrose",
   areas: { baldy: "Baldy area" },
   skip: "Skip to the model output",
   sections: "Sections",
