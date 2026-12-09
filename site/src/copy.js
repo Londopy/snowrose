@@ -44,7 +44,8 @@ export const page = {
   areas: { baldy: "Baldy area" },
   skip: "Skip to the model output",
   sections: "Sections",
-  nav: { surface: "Surface", today: "Today", concerns: "Concerns", next: "Next days", past: "Last 14 days", record: "Record" },
+  nav: { surface: "Surface", today: "Today", concerns: "Concerns", next: "Next days", past: "Last 14 days", record: "Record", archive: "Archive" },
+  hourEnded: (time, date) => `Model hour ended ${time} on ${date}.`,
   centerBefore: "For avalanche forecasts see the ",
   centerAfter: ".",
   peaks: "Peak",
@@ -95,6 +96,9 @@ export const today = {
   slot: (from, to, state) => `${from} to ${to}: ${state}`,
   slotForecast: (from, to, state) => `${from} to ${to}: ${state}, forecast`,
   unreached: "The newest run does not reach today.",
+  noFile: "Nothing was kept for this day.",
+  keyArchive: "Hatched hours are forecast. The upright line is the archive hour.",
+  made: (time, date) => `Forecast hours are from the outlook made at ${time} on ${date}.`,
   levels: "Highest concern of the day at this band",
 };
 
@@ -130,6 +134,8 @@ export const why = {
 export const next = {
   heading: "Next days by aspect",
   none: "No outlook this far ahead.",
+  notKept: "No outlook was kept for this hour.",
+  made: (time, date) => `From the outlook made at ${time} on ${date}.`,
   stops: (time, day) => `The outlook stops at ${time} on ${day}.`,
   chart: "Hour by hour at this band",
   temp: "Air",
@@ -191,4 +197,32 @@ export const record = {
   error: (message) => `The last run stopped with an error: ${message}`,
   model: (stamp) => `Model: ${stamp}.`,
   noStatus: "The run status could not be read.",
+};
+
+export const archive = {
+  heading: "Archive",
+  intro: "Any hour the model has published this season, shown as it stood then.",
+  date: "Date",
+  hour: "Hour ending",
+  show: "Show that hour",
+  banner: (time, date) => `Archive: what the model said at ${time} on ${date}.`,
+  back: "Back to the newest run",
+};
+
+export const state = {
+  loading: "Loading the newest model run.",
+  loadingHour: "Loading that hour.",
+  stale: (age) => `The newest model hour ended ${age}. The run may have stopped; read everything below as old.`,
+  noRun: "No model run yet.",
+  failed: "The model run could not be loaded.",
+  nothing: "Nothing was published for that hour.",
+  noHour: (time, date) => `There is no file for the hour ending ${time} on ${date}.`,
+  retry: "Try again",
+  reasons: {
+    missing: (file) => `${file} has not been published.`,
+    timeout: (file) => `${file} did not arrive within 15 seconds.`,
+    unreachable: (file) => `${file} could not be reached. Check the connection.`,
+    status: (file) => `The server would not give ${file}.`,
+    unreadable: (file) => `${file} arrived but could not be read.`,
+  },
 };

@@ -3,6 +3,8 @@ import { dayOf, daysAfter, daysBefore } from "./time.js";
 const PAST = 14;
 // 48 hours of forecast never reach past the second day after today
 const NEXT = 2;
+const SLOTS = 24;
+const HOUR = 3600e3;
 
 /** What the page shows for the newest run, at the viewer's time. */
 export function liveView({ status, hour, outlook, days }, now) {
@@ -11,6 +13,8 @@ export function liveView({ status, hour, outlook, days }, now) {
   const day = dayOf(now);
   return {
     now,
+    at: null,
+    dayWhole: true,
     status,
     hour,
     outlook,
@@ -20,5 +24,39 @@ export function liveView({ status, hour, outlook, days }, now) {
     today: known.get(day) ?? null,
     next: daysAfter(day, NEXT).map((name) => ({ day: name, summary: outlook.days.find((d) => d.day === name) ?? null })),
     past: daysBefore(day, PAST).map((name) => ({ day: name, summary: known.get(name) ?? null })),
+  };
+}
+
+// A day as it stood at an hour: the hours run by then from its file, the rest from the outlook kept
+// before that hour, or blank. The day-wide numbers are the kept outlook's, since the file's were
+// written once the day was over.
+function dayAsOf(file, kept, at) {
+  const base = file ?? kept;
+  if (!base) return null;
+  const run = Math.max(0, Math.min(SLOTS, (Date.parse(at) - Date.parse(base.first_valid)) / HOUR + 1));
+  const peaks = Object.fromEntries(Object.entries(base.peaks).map(([slug, peak]) => {
+    const later = (z) => kept?.peaks[slug].surface[z].slice(run) ?? "-".repeat(SLOTS - run);
+    return [slug, { ...(kept?.peaks[slug] ?? peak), surface: peak.surface.map((hours, z) => hours.slice(0, run) + later(z)) }];
+  }));
+  return { ...base, peaks };
+}
+
+/** What the page shows for a past hour, from loadAt's files: only what had been published by then. */
+export function archiveView({ hour, outlook, latest, today, days }, at) {
+  const day = dayOf(Date.parse(at) - HOUR);
+  const kept = outlook?.days.find((d) => d.day === day) ?? null;
+  return {
+    now: new Date(at),
+    at,
+    dayWhole: Boolean(kept),
+    status: null,
+    hour,
+    outlook,
+    head: latest,
+    issued: at,
+    day,
+    today: dayAsOf(today, kept, at),
+    next: daysAfter(day, NEXT).map((name) => ({ day: name, summary: outlook?.days.find((d) => d.day === name) ?? null })),
+    past: daysBefore(day, PAST).map((name, i) => ({ day: name, summary: days[i] })),
   };
 }

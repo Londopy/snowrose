@@ -10,6 +10,7 @@ const CLOCK = pacific({ hour: "numeric", minute: "2-digit", hour12: true });
 const DATE = pacific({ day: "numeric", month: "long" });
 const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
 const DAY_AT = pacific({ weekday: "short", day: "numeric", month: "short" });
+const HOUR_OF = pacific({ year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
 
 function parts(format, date) {
   return Object.fromEntries(format.formatToParts(date).map((p) => [p.type, p.value]));
@@ -67,6 +68,21 @@ export function dayAt(instant) {
 export function daysAfter(day, n) {
   const noon = Date.parse(`${day}T12:00Z`);
   return Array.from({ length: n }, (_, i) => new Date(noon + (i + 1) * 24 * HOUR).toISOString().slice(0, 10));
+}
+
+/** The Pacific date and hour on the clock at an instant. */
+export function hourOf(instant) {
+  const { year, month, day, hour } = parts(HOUR_OF, asDate(instant));
+  return { day: `${year}-${month}-${day}`, hour: Number(hour) };
+}
+
+/** The instant ("YYYY-MM-DDTHH:00Z") that a Pacific date and hour name. */
+export function instantOf(day, hour) {
+  const [year, month, date] = day.split("-").map(Number);
+  // standard time is eight hours behind UTC, daylight time seven
+  const tries = [8, 7].map((behind) => new Date(Date.UTC(year, month - 1, date, hour + behind)));
+  const hit = tries.find((t) => hourOf(t).day === day && hourOf(t).hour === hour) ?? tries[0];
+  return `${hit.toISOString().slice(0, 13)}:00Z`;
 }
 
 export function ageHours(iso, now) {

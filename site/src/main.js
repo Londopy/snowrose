@@ -5,8 +5,9 @@ import "@fontsource/overpass/latin-800.css";
 import "./style.css";
 
 import { level, zone } from "./concern.js";
+import { picker } from "./archive.js";
 import * as copy from "./copy.js";
-import { load } from "./data.js";
+import { DataError, load, loadAt } from "./data.js";
 import { h, s } from "./dom.js";
 import { levelList } from "./levels.js";
 import { chart, hours } from "./outlook.js";
@@ -14,9 +15,9 @@ import { pastTable } from "./past.js";
 import { patterns } from "./patterns.js";
 import { rose } from "./rose.js";
 import { axis, dayRows } from "./strip.js";
-import { ageHours, clock, dateLabel, dayLabel } from "./time.js";
+import { ageHours, clock, dateLabel, dayLabel, hourOf } from "./time.js";
 import { compass, fahrenheit, feet, inches, mph } from "./units.js";
-import { liveView } from "./view.js";
+import { archiveView, liveView } from "./view.js";
 import { why } from "./why.js";
 import { bandFeet, countState, steepBands, topOfBand } from "./zones.js";
 
@@ -26,6 +27,10 @@ const WATER_BINS_IN = [1, 4, 10];
 const SHARE_BINS_PCT = [2, 5, 10];
 const STAMP = ["socal_snowpack", "socal_snow", "params", "ingest"];
 const PROBLEMS = Object.keys(copy.PROBLEMS);
+const AT = /^\d{4}-\d{2}-\d{2}T\d{2}:00Z$/;
+const MINUTE_MS = 60e3;
+// the data branch is cached for five minutes, so asking more often than this gains nothing
+const REFRESH_MS = 10 * MINUTE_MS;
 
 const app = document.getElementById("app");
 const part = (id) => document.getElementById(id);
@@ -33,6 +38,17 @@ let view;
 let state;
 let shown;
 let chartAt = 0;
+let files;
+let loadedAt;
+let loadedTime;
+let loads = 0;
+let timer;
+
+// the archive hour the address asks for, or null for the newest run
+function askedAt() {
+  const at = new URLSearchParams(location.search).get("at") ?? "";
+  return AT.test(at) && !Number.isNaN(Date.parse(at)) ? at : null;
+}
 
 function readState() {
   const asked = new URLSearchParams(location.search);
@@ -42,12 +58,13 @@ function readState() {
   const band = steep.includes(Number.parseInt(asked.get("band"), 10)) ? Number(asked.get("band")) : steep.at(-1);
   const aspect = aspects.indexOf(asked.get("aspect"));
   const onSteep = aspect >= 0 && view.hour.peaks[peak].has_terrain[zone(band, aspect)];
-  return { peak, band, aspect: onSteep ? aspect : null };
+  return { peak, band, aspect: onSteep ? aspect : null, at: view.at };
 }
 
-function address({ peak, band, aspect }) {
+function address({ peak, band, aspect, at }) {
   const query = new URLSearchParams({ peak, band });
   if (aspect != null) query.set("aspect", view.head.aspects[aspect]);
+  if (at) query.set("at", at);
   return `?${query}`;
 }
 
@@ -59,7 +76,7 @@ function show() {
 
 function go(change) {
   history.pushState(null, "", address({ ...state, ...change }));
-  show();
+  route();
 }
 
 const bandText = (band) => copy.page.band(...bandFeet(view.head.band_edges_m, band).map(copy.fmt.feet));
@@ -100,8 +117,9 @@ function drawHead() {
   part("head").replaceChildren(
     h("div", { class: "title" },
       h("h1", {}, peak.name),
-      h("p", { class: "sub" }, copy.page.summit(copy.fmt.feet(peak.summit_ft)), " ",
-        copy.page.newest(clock(valid), dateLabel(valid), copy.ago(ageHours(valid, view.now))))),
+      h("p", { class: "sub" }, copy.page.summit(copy.fmt.feet(peak.summit_ft)), " ", view.at
+        ? copy.page.hourEnded(clock(valid), dateLabel(valid))
+        : copy.page.newest(clock(valid), dateLabel(valid), copy.ago(ageHours(valid, view.now))))),
     h("div", { class: "bands", role: "group", "aria-label": copy.page.bands },
       h("span", { class: "label", "aria-hidden": "true" }, copy.page.bands),
       steepBands(peak.cells).map(bandButton)),
@@ -146,10 +164,11 @@ function dayLevels(day) {
 function drawToday() {
   const title = h("h2", {}, copy.today.heading, " ", h("small", {}, copy.today.sub(dayLabel(view.day), bandText(state.band))));
   if (!view.today) {
-    part("today").replaceChildren(title, h("p", {}, copy.today.unreached));
+    part("today").replaceChildren(title, h("p", {}, view.at ? copy.today.noFile : copy.today.unreached));
     return;
   }
   const day = view.today.peaks[state.peak];
+  const made = view.outlook?.issued;
   part("today").replaceChildren(
     title,
     dayRows({
@@ -157,8 +176,9 @@ function drawToday() {
       issued: view.issued, now: view.now, picked: state.aspect, onAspect: (aspect) => go({ aspect }),
     }),
     axis(view.today.first_valid),
-    h("p", { class: "hint" }, copy.today.key),
-    dayLevels(day),
+    h("p", { class: "hint" }, view.at ? copy.today.keyArchive : copy.today.key,
+      made ? [" ", copy.today.made(clock(made), dateLabel(made))] : null),
+    ...(view.dayWhole ? [dayLevels(day)] : []),
   );
 }
 
@@ -194,7 +214,7 @@ function drawZone() {
   const past = view.past.map((day) => day.summary);
   const entry = (key) => {
     const word = level(now[key][z], view.head.levels);
-    const raised = word !== copy.LEVELS[0] && view.today;
+    const raised = word !== copy.LEVELS[0] && view.today && view.dayWhole;
     return { name: copy.PROBLEMS[key], word, why: raised ? why(key, state.peak, state.band, state.aspect, past, view.today, view.head.levels) : null };
   };
   part("zone").replaceChildren(
@@ -207,6 +227,12 @@ function drawZone() {
 }
 
 function drawNext() {
+  const title = h("h2", {}, copy.next.heading, " ", h("small", {}, bandText(state.band)));
+  if (!view.outlook) {
+    part("next").replaceChildren(title, h("p", {}, copy.next.notKept));
+    return;
+  }
+  const made = view.outlook.issued;
   const days = view.next.map(({ day, summary }) => h("div", { class: "day" },
     h("h3", {}, dayLabel(day)),
     summary ? [
@@ -217,9 +243,10 @@ function drawNext() {
       axis(summary.first_valid),
       dayLevels(summary.peaks[state.peak]),
     ] : h("p", {}, copy.next.none)));
-  const list = view.outlook ? hours(view.outlook, state.peak, state.band) : [];
+  const list = hours(view.outlook, state.peak, state.band);
   part("next").replaceChildren(
-    h("h2", {}, copy.next.heading, " ", h("small", {}, bandText(state.band))),
+    title,
+    h("p", { class: "hint" }, copy.next.made(clock(made), dateLabel(made))),
     ...days,
     ...(list.length ? [chart(list, chartAt, (i) => {
       chartAt = i;
@@ -228,14 +255,15 @@ function drawNext() {
 }
 
 function drawPast() {
+  const was = part("past").querySelector(".scroll")?.scrollLeft;
   part("past").replaceChildren(
     h("h2", {}, copy.past.heading, " ", h("small", {}, bandText(state.band))),
     pastTable(view.past, state.peak, state.band),
     h("p", { class: "hint" }, copy.past.hint),
   );
-  // the newest day is the last column; start with it in view
+  // the newest day is the last column; start with it in view, and stay where the reader scrolled to
   const scroll = part("past").querySelector(".scroll");
-  scroll.scrollLeft = scroll.scrollWidth;
+  scroll.scrollLeft = was ?? scroll.scrollWidth;
 }
 
 function drawSteep() {
@@ -273,13 +301,43 @@ function drawRecord() {
     h("h2", {}, copy.record.heading),
     report(copy.record.hindcast, "hindcast", copy.record.hindcastLink),
     report(copy.record.snowcover, "snowcover", copy.record.snowcoverLink),
-    h("h3", {}, copy.record.status),
-    ...runStatus(),
+    ...(view.at ? [] : [h("h3", {}, copy.record.status), ...runStatus()]),
+  );
+}
+
+const liveLink = () => h("a", { href: view ? address({ ...state, at: null }) : "./" }, copy.archive.back);
+
+function drawBanner() {
+  const words = (...kids) => h("div", { class: "wrap" }, h("p", {}, kids));
+  const banners = [];
+  if (view.at) banners.push(h("div", { class: "banner archived" }, words(copy.archive.banner(clock(view.at), dateLabel(view.at)), " ", liveLink())));
+  part("banners").replaceChildren(...banners);
+}
+
+function hourPicker(at) {
+  const head = view?.head;
+  return picker({
+    min: head && hourOf(head.season_start).day, max: head && hourOf(head.issued).day, at,
+    onPick: (picked) => {
+      const query = new URLSearchParams(location.search);
+      query.set("at", picked);
+      history.pushState(null, "", `?${query}`);
+      route();
+    },
+  });
+}
+
+function drawArchive() {
+  part("archive").replaceChildren(
+    h("h2", {}, copy.archive.heading),
+    h("p", {}, copy.archive.intro),
+    hourPicker(view.at ?? view.hour.valid),
   );
 }
 
 function draw() {
   const key = document.activeElement?.dataset.key;
+  drawBanner();
   drawPeaks();
   drawHead();
   drawSurface();
@@ -290,21 +348,30 @@ function draw() {
   drawPast();
   drawSteep();
   drawRecord();
+  drawArchive();
   if (key) app.querySelector(`[data-key="${key}"]`)?.focus();
 }
 
-function mount() {
-  const links = Object.entries(copy.page.nav).map(([id, label]) => h("a", { href: `#${id}` }, label));
+// the header and the notice are on every view, whatever else could be loaded
+function frame(sections, ...content) {
+  const links = sections ? Object.entries(copy.page.nav).map(([id, label]) => h("a", { href: `#${id}` }, label)) : [];
   app.replaceChildren(
     h("a", { class: "skip", href: "#main" }, copy.page.skip),
     patterns(),
     h("header", { class: "top" }, h("div", { class: "wrap" },
       h("a", { class: "brand", href: "./" }, copy.page.brand, " ", h("small", {}, copy.page.areas[AREA])),
-      h("nav", { "aria-label": copy.page.sections }, links))),
+      sections ? h("nav", { "aria-label": copy.page.sections }, links) : null)),
     h("div", { class: "notice" }, h("div", { class: "wrap" },
       h("p", {}, h("strong", {}, copy.NOTICE), " ", copy.page.centerBefore,
         h("a", { href: copy.CENTER_URL }, copy.CENTER_LINK), copy.page.centerAfter),
       h("p", {}, copy.CANNOT_SEE))),
+    ...content,
+  );
+}
+
+function mount() {
+  frame(true,
+    h("div", { id: "banners" }),
     h("main", { id: "main", class: "wrap" },
       h("nav", { id: "peaks", class: "peaks", "aria-label": copy.page.peaks }),
       h("div", { id: "head", class: "head" }),
@@ -318,19 +385,74 @@ function mount() {
       h("section", { id: "past", class: "plate" }),
       h("div", { class: "cols" },
         h("section", { id: "steep", class: "plate" }),
-        h("section", { id: "record", class: "plate" }))),
+        h("section", { id: "record", class: "plate" })),
+      h("section", { id: "archive", class: "plate" })),
   );
 }
 
+function plate(attrs, ...kids) {
+  frame(false, h("main", { id: "main", class: "wrap" }, h("section", { class: "plate state", ...attrs }, kids)));
+}
+
+function fail(err, at) {
+  const retry = h("button", { type: "button", class: "plain", onclick: start }, copy.state.retry);
+  if (at && err.reason === "missing" && err.file.startsWith("out/")) {
+    plate({ role: "alert" }, h("h1", {}, copy.state.nothing), h("p", {}, copy.state.noHour(clock(at), dateLabel(at))),
+      hourPicker(at), h("p", {}, liveLink()));
+    return;
+  }
+  const none = !at && err.reason === "missing" && err.file === `out/${AREA}/latest.json`;
+  plate({ role: "alert" }, h("h1", {}, none ? copy.state.noRun : copy.state.failed), h("p", {}, copy.state.reasons[err.reason](err.file)),
+    h("p", { class: "actions" }, retry, at ? liveLink() : null));
+}
+
+async function tick() {
+  if (Date.now() - loadedTime >= REFRESH_MS) {
+    const mine = loads;
+    // a refresh that fails leaves the last good files up; their age shows, and the page greys in time
+    const fresh = await load(AREA).catch((err) => {
+      if (err instanceof DataError) return null;
+      throw err;
+    });
+    if (mine !== loads) return;
+    loadedTime = Date.now();
+    files = fresh ?? files;
+  }
+  view = liveView(files, new Date());
+  show();
+}
+
 async function start() {
-  view = liveView(await load(AREA), new Date());
+  const at = askedAt();
+  const mine = ++loads;
+  clearInterval(timer);
+  view = null;
+  plate({ role: "status" }, h("p", {}, at ? copy.state.loadingHour : copy.state.loading));
+  try {
+    files = await (at ? loadAt(AREA, at) : load(AREA));
+  } catch (err) {
+    if (!(err instanceof DataError)) throw err;
+    if (mine === loads) fail(err, at);
+    return;
+  }
+  if (mine !== loads) return;
+  loadedAt = at;
+  loadedTime = Date.now();
+  view = at ? archiveView(files, at) : liveView(files, new Date());
   mount();
   show();
+  if (!at) timer = setInterval(tick, MINUTE_MS);
+}
+
+// the newest run and each archive hour are different files; a peak, band or zone is only another reading of them
+function route() {
+  if (!view || askedAt() !== loadedAt) start();
+  else show();
 }
 
 // a section link changes only the hash, which needs no redraw
 window.addEventListener("popstate", () => {
-  if (view && location.search !== shown) show();
+  if (location.search !== shown) route();
 });
 
 start();

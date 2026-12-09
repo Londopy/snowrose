@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ageHours, clock, dateLabel, dayAt, dayLabel, dayOf, daysAfter, daysBefore, isStale, slot, slotStart } from "../src/time.js";
+import { ageHours, clock, dateLabel, dayAt, dayLabel, dayOf, daysAfter, daysBefore, hourOf, instantOf, isStale, slot, slotStart } from "../src/time.js";
 
 test("clock labels are Pacific time, daylight time included", () => {
   assert.equal(clock("2026-12-08T18:00Z"), "10 am");
@@ -52,4 +52,15 @@ test("an instant is dated in Pacific time, daylight time included", () => {
 
 test("the days after a day cross a month end", () => {
   assert.deepEqual(daysAfter("2026-12-30", 3), ["2026-12-31", "2027-01-01", "2027-01-02"]);
+});
+
+test("a Pacific date and hour name one instant, in standard and in daylight time", () => {
+  assert.equal(instantOf("2026-12-05", 7), "2026-12-05T15:00Z");
+  assert.equal(instantOf("2026-12-08", 21), "2026-12-09T05:00Z");
+  assert.equal(instantOf("2027-03-20", 7), "2027-03-20T14:00Z");
+});
+
+test("an instant gives back its Pacific date and hour", () => {
+  assert.deepEqual(hourOf("2026-12-09T05:00Z"), { day: "2026-12-08", hour: 21 });
+  assert.deepEqual(hourOf("2027-03-20T07:00Z"), { day: "2027-03-20", hour: 0 });
 });
