@@ -21,7 +21,8 @@ Early work. There is no site yet, only the hourly model run behind it.
 - [x] The snowpack model as a library with an hourly step ([socal-snowpack-sim#4](https://github.com/Londopy/socal-snowpack-sim/pull/4))
 - [x] Hourly HRRR ingest and model runs for the Baldy area
 - [x] Ten past winters replayed and set beside documented avalanches and ice accidents ([report](docs/hindcast.md))
-- [ ] Modelled snow cover and snow level checked against satellite images and stations
+- [x] Modelled melt-out set beside ten winters of Sentinel-2 snow cover ([report](docs/snowcover.md))
+- [ ] Modelled snow level checked against observations
 - [ ] A private peak page with refreeze and softening times by aspect
 - [ ] All seven areas, an ensemble and confidence labels
 - [ ] An observation form
@@ -62,8 +63,24 @@ incidents, one by one. So far the model flags too often for its hits to mean muc
 The counts are too small to settle anything. No setting was fitted to these incidents, though
 the ice rule and one model rule were changed after the first results; the report says how.
 
-To rebuild the report, check out the `hindcast` branch into a folder and run
-`socal-snow report --data <that folder> --out docs`. It takes about ten minutes.
+[docs/snowcover.md](docs/snowcover.md) sets the model's snow cover beside what the Sentinel-2
+satellites saw on the same slopes over the same winters. The model loses its snow too early:
+
+- Counting snow by the classification that ships with each scene, its melt-out is within a week
+  of the scenes on 28% of zone-winters, and a median of 16 days early. Counting by a snow index
+  worked out from the scenes' bands, 44% and 8 days.
+- It gets worse with height. Above 10,500 ft the median is 38 days early by the classification
+  and 20 by the index.
+- North, north-east, east, west and north-west slopes are early by both counts. South-east to
+  south-west slopes are within about a week by the index and early by the classification, so no
+  aspect is within a week by both.
+
+The check cannot tell whether HRRR put too little snow up high or the model melted it too fast.
+No setting was changed after seeing these results.
+
+To rebuild the reports, check out the `hindcast` branch into a folder and run
+`socal-snow report --data <that folder> --out docs` and
+`socal-snow cover-report --data <that folder> --out docs`. Each takes about ten minutes.
 
 ## Run it
 
@@ -79,7 +96,9 @@ season start in `config.toml`. Run it again and it carries on from where it stop
 ## Data
 
 Weather: [NOAA HRRR](https://registry.opendata.aws/noaa-hrrr-pds/) from the AWS Open Data program.
-NOAA does not endorse this project. Terrain: USGS 3DEP via AWS Terrain Tiles.
+NOAA does not endorse this project. Terrain: USGS 3DEP via AWS Terrain Tiles. Snow cover:
+contains modified Copernicus Sentinel data 2016-2026, processed by ESA, read from the
+[Sentinel-2 archive on AWS](https://registry.opendata.aws/sentinel-2-l2a-cogs/).
 
 ## License
 
