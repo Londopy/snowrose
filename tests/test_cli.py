@@ -11,7 +11,7 @@ def test_unknown_area_fails_and_names_the_known_ones(tmp_path, capsys):
 def test_run_prints_where_it_got_to(tmp_path, capsys, monkeypatch):
     seen = {}
 
-    def fake_run_area(area, data_dir, now, cfg, zones, ground_m, fetch_row, stamp, max_hours):
+    def fake_run_area(area, data_dir, now, cfg, zones, ground_m, fetch_row, stamp, max_hours, fetch_forecast):
         seen.update(area=area, data_dir=data_dir, peaks=len(zones.slugs), ground=len(ground_m), max_hours=max_hours,
                     tz=now.tzinfo is not None, stamp=sorted(stamp))
         return {"area": area, "last_valid": "2026-12-01T05:00Z", "lag_h": 0.3, "hours_added": 1, "stale": False}
@@ -25,7 +25,7 @@ def test_run_prints_where_it_got_to(tmp_path, capsys, monkeypatch):
 def test_max_hours_defaults_to_the_config(tmp_path, monkeypatch):
     seen = []
 
-    def fake_run_area(*args):
+    def fake_run_area(*args, **kw):
         seen.append(args[-1])
         return {"area": "baldy", "last_valid": None, "lag_h": None, "hours_added": 0, "stale": False}
     monkeypatch.setattr(run, "run_area", fake_run_area)
@@ -34,7 +34,7 @@ def test_max_hours_defaults_to_the_config(tmp_path, monkeypatch):
 
 
 def test_a_stalled_run_exits_nonzero(tmp_path, capsys, monkeypatch):
-    def fake_run_area(*args):
+    def fake_run_area(*args, **kw):
         return {"area": "baldy", "last_valid": "2026-12-01T05:00Z", "lag_h": 30.0, "hours_added": 0, "stale": True}
 
     monkeypatch.setattr(run, "run_area", fake_run_area)
@@ -43,7 +43,7 @@ def test_a_stalled_run_exits_nonzero(tmp_path, capsys, monkeypatch):
 
 
 def test_a_backfill_that_is_still_far_behind_exits_zero(tmp_path, monkeypatch):
-    def fake_run_area(*args):
+    def fake_run_area(*args, **kw):
         return {"area": "baldy", "last_valid": "2026-11-04T00:00Z", "lag_h": 600.0, "hours_added": 72, "stale": True}
 
     monkeypatch.setattr(run, "run_area", fake_run_area)
@@ -124,3 +124,22 @@ def test_archive_refuses_a_time_off_the_hour_or_a_backwards_range(tmp_path, caps
     assert "on the hour" in capsys.readouterr().err
     assert cli.main(base + ["--from", "2017-01-21T00:00Z", "--to", "2017-01-20T05:00Z"]) == 1
     assert "after --to" in capsys.readouterr().err
+
+
+def test_run_asks_for_forecasts_only_from_cycles_up_to_its_own_hour(tmp_path, monkeypatch):
+    asked = []
+
+    def fake_fetch_row(valid, cells, grid_north, http, cfg, newest_cycle=None):
+        asked.append((valid, newest_cycle, len(cells)))
+
+    def fake_run_area(area, data_dir, now, *rest, fetch_forecast):
+        fetch_forecast(now)
+        asked.append(now)
+        return {"area": area, "last_valid": None, "lag_h": None, "hours_added": 0, "stale": False}
+
+    monkeypatch.setattr(points, "fetch_row", fake_fetch_row)
+    monkeypatch.setattr(run, "run_area", fake_run_area)
+    assert cli.main(["run", "--area", "baldy", "--data", str(tmp_path)]) == 0
+    (valid, newest, cells), now = asked
+    assert valid == now and cells == 7
+    assert newest == now.replace(minute=0, second=0, microsecond=0)

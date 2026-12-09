@@ -72,9 +72,9 @@ class Feed:
         return weather(valid)
 
 
-def go(data_dir, hours, feed=None, stamp=STAMP, max_hours=1000, now=None):
+def go(data_dir, hours, feed=None, stamp=STAMP, max_hours=1000, now=None, forecast=None):
     now = now or START + timedelta(hours=hours)
-    return run_area("baldy", data_dir, now, CFG, ZONES, GROUND, feed or Feed(), stamp, max_hours)
+    return run_area("baldy", data_dir, now, CFG, ZONES, GROUND, feed or Feed(), stamp, max_hours, fetch_forecast=forecast)
 
 
 def tree(data_dir, *tops):
@@ -309,3 +309,191 @@ def test_an_older_hour_never_replaces_latest(tmp_path):
     os.remove(hour_file(tmp_path, 2))
     assert store.write_hour(tmp_path, "baldy", old) is True
     assert read(tmp_path / "out" / "baldy" / "latest.json") == newest
+
+
+def at(h):
+    return START + timedelta(hours=h)
+
+
+def no_forecast():
+    return Feed(none_from=START)
+
+
+def outlook_file(data_dir, name="latest.json"):
+    return read(os.path.join(data_dir, "outlook", "baldy", name))
+
+
+def day_path(data_dir, day):
+    return os.path.join(data_dir, "days", "baldy", day + ".json")
+
+
+def test_the_outlook_steps_on_from_the_newest_hour(tmp_path):
+    feed = Feed()
+    status = go(tmp_path, 30, forecast=feed)
+    doc = outlook_file(tmp_path)
+    assert doc["issued"] == status["last_valid"] == "2026-11-02T06:00Z"
+    assert doc["ran_at"] == status["ran_at"] and doc["area"] == "baldy"
+    assert doc["hours"] == status["outlook_h"] == 48
+    assert doc["forecast"]["valid"][0] == "2026-11-02T07:00Z" and len(doc["forecast"]["valid"]) == 48
+    assert feed.calls == [at(h) for h in range(31, 79)]
+
+
+def test_the_outlook_leaves_the_record_alone(tmp_path):
+    plain, with_outlook = tmp_path / "plain", tmp_path / "with"
+    for hours in (30, 31):
+        go(plain, hours)
+        go(with_outlook, hours, forecast=Feed())
+        assert tree(plain, "points", "state", "out") == tree(with_outlook, "points", "state", "out")
+
+
+def test_a_forecast_hour_matches_the_analysis_given_the_same_weather(tmp_path):
+    stopped, carried = tmp_path / "stopped", tmp_path / "carried"
+    go(stopped, 30, forecast=Feed())
+    go(carried, 32, forecast=no_forecast())
+    first = outlook_file(stopped)["days"][0]
+    assert (first["day"], first["analysed"], first["forecast"], first["complete"]) == ("2026-11-01", 22, 2, False)
+    assert first["peaks"] == read(day_path(carried, "2026-11-01"))["peaks"]
+
+
+def test_the_outlook_covers_every_local_day_it_reaches(tmp_path):
+    go(tmp_path, 30, forecast=Feed())
+    doc = outlook_file(tmp_path)
+    assert [(d["day"], d["analysed"], d["forecast"]) for d in doc["days"]] == [
+        ("2026-11-01", 22, 2), ("2026-11-02", 0, 24), ("2026-11-03", 0, 22)]  # fmt: skip
+    baldy = doc["forecast"]["peaks"]["baldy"]
+    assert len(baldy["t_c"]) == 48 and len(baldy["t_c"][0]) == 5 and len(baldy["snow_mm"][0]) == 5
+    assert doc["forecast"]["lead_h"] == [1] * 48 and doc["forecast"]["cycle"][0] == "2026-11-02T06:00Z"
+    assert sorted(baldy) == ["cloud_pct", "precip_mm", "snow_level_m", "snow_mm", "sw_wm2", "t_c", "wind_from_deg", "wind_ms"]
+
+
+def test_a_short_forecast_gives_a_short_outlook(tmp_path):
+    status = go(tmp_path, 30, forecast=Feed(none_from=at(36)))
+    doc = outlook_file(tmp_path)
+    assert doc["hours"] == status["outlook_h"] == 5
+    assert doc["forecast"]["valid"][-1] == "2026-11-02T11:00Z"
+    assert [(d["day"], d["forecast"]) for d in doc["days"]] == [("2026-11-01", 2), ("2026-11-02", 3)]
+
+
+def test_no_forecast_at_all_still_publishes_today(tmp_path):
+    status = go(tmp_path, 30, forecast=no_forecast())
+    doc = outlook_file(tmp_path)
+    assert doc["hours"] == status["outlook_h"] == 0 and doc["forecast"]["valid"] == []
+    assert [(d["day"], d["analysed"], d["forecast"]) for d in doc["days"]] == [("2026-11-01", 22, 0)]
+
+
+def test_a_forecast_failure_keeps_the_hours(tmp_path):
+    with pytest.raises(OSError, match="example.test"):
+        go(tmp_path, 30, forecast=Feed(fail_at=at(33)))
+    assert all(os.path.exists(hour_file(tmp_path, h)) for h in range(1, 31))
+    status = read(tmp_path / "status.json")["areas"]["baldy"]
+    assert status["error"].startswith("OSError") and status["last_valid"] == "2026-11-02T06:00Z"
+    assert status["outlook_h"] is None and not os.path.exists(tmp_path / "outlook")
+    assert read(day_path(tmp_path, "2026-11-01"))["analysed"] == 22
+
+
+def test_a_run_stopped_by_its_cap_makes_no_outlook(tmp_path):
+    feed = Feed()
+    status = go(tmp_path, 30, max_hours=10, forecast=feed)
+    assert feed.calls == [] and status["outlook_h"] is None and not os.path.exists(tmp_path / "outlook")
+    assert read(day_path(tmp_path, "2026-10-31"))["analysed"] == 8
+
+
+def test_without_a_forecast_feed_nothing_new_is_written(tmp_path):
+    status = go(tmp_path, 30)
+    assert status["outlook_h"] is None
+    assert sorted(os.listdir(tmp_path)) == ["out", "points", "state", "status.json"]
+
+
+def test_finished_days_are_written_once(tmp_path):
+    go(tmp_path, 60, forecast=no_forecast())
+    done, today = day_path(tmp_path, "2026-11-01"), day_path(tmp_path, "2026-11-03")
+    assert read(done)["complete"] is True and read(done)["analysed"] == 24
+    assert (read(today)["analysed"], read(today)["complete"]) == (4, False)
+    before = (open(done, "rb").read(), os.stat(done).st_mtime_ns)
+    go(tmp_path, 70, forecast=no_forecast())
+    assert (open(done, "rb").read(), os.stat(done).st_mtime_ns) == before
+    assert read(today)["analysed"] == 14
+
+
+def test_a_day_left_unfinished_is_finished_by_a_later_run(tmp_path):
+    go(tmp_path, 30, forecast=no_forecast())
+    assert read(day_path(tmp_path, "2026-11-01"))["complete"] is False
+    go(tmp_path, 60, forecast=no_forecast())
+    clean = tmp_path / "clean"
+    go(clean, 60, forecast=no_forecast())
+    assert tree(tmp_path, "days") == tree(clean, "days")
+    assert sorted(os.listdir(tmp_path / "days" / "baldy")) == [f"2026-{d}.json" for d in ("10-31", "11-01", "11-02", "11-03")]
+
+
+def test_the_seasons_first_evening_is_a_short_complete_day(tmp_path):
+    go(tmp_path, 30, forecast=no_forecast())
+    doc = read(day_path(tmp_path, "2026-10-31"))
+    assert (doc["analysed"], doc["forecast"], doc["complete"]) == (8, 0, True)
+    assert all(s[:16] == "-" * 16 and "-" not in s[16:] for s in doc["peaks"]["baldy"]["surface"])
+
+
+def test_a_day_file_says_what_the_hour_files_say(tmp_path):
+    go(tmp_path, 40, forecast=no_forecast())
+    doc = read(day_path(tmp_path, "2026-11-01"))
+    hours = [read(hour_file(tmp_path, h)) for h in range(9, 33)]
+    for slug in ("baldy", "thunder"):
+        peak = doc["peaks"][slug]
+        assert peak["surface"][3] == "".join(str(h["peaks"][slug]["surface"][3]) for h in hours)
+        assert peak["storm"][3] == max(h["peaks"][slug]["storm"][3] for h in hours)
+        assert peak["weather"]["precip_mm"] == round(sum(h["peaks"][slug]["weather"]["precip_mm"] for h in hours), 2)
+    assert doc["peaks"]["thunder"]["has_terrain"][32:] == [0] * 8
+    assert (doc["schema"], doc["area"], doc["aspects"][0], doc["index_scale"]) == (1, "baldy", "N", 100)
+
+
+def test_two_outlooks_in_one_block_keep_one(tmp_path):
+    go(tmp_path, 25, forecast=Feed())
+    first = outlook_file(tmp_path)
+    go(tmp_path, 29, forecast=Feed())
+    assert outlook_file(tmp_path, "index.json")["issued"] == ["2026-11-02T01:00Z"]
+    assert outlook_file(tmp_path, os.path.join("2026-11-02", "01.json")) == first
+    assert not os.path.exists(tmp_path / "outlook" / "baldy" / "2026-11-02" / "05.json")
+    assert outlook_file(tmp_path)["issued"] == "2026-11-02T05:00Z"
+    go(tmp_path, 37, forecast=Feed())
+    assert outlook_file(tmp_path, "index.json")["issued"] == ["2026-11-02T01:00Z", "2026-11-02T13:00Z"]
+    assert outlook_file(tmp_path)["issued"] == "2026-11-02T13:00Z"
+    assert outlook_file(tmp_path, os.path.join("2026-11-02", "13.json")) == outlook_file(tmp_path)
+
+
+def test_outlook_and_day_files_carry_the_notice_and_stamp(tmp_path):
+    go(tmp_path, 30, forecast=Feed())
+    for doc in (outlook_file(tmp_path), outlook_file(tmp_path, os.path.join("2026-11-02", "06.json")),
+                read(day_path(tmp_path, "2026-11-01"))):  # fmt: skip
+        assert doc["notice"] == config.NOTICE and doc["model"] == STAMP and doc["schema"] == 1
+    assert outlook_file(tmp_path, "index.json")["notice"] == config.NOTICE
+
+
+def test_the_outlook_names_the_peaks_and_the_lines(tmp_path):
+    go(tmp_path, 30, forecast=Feed())
+    doc = outlook_file(tmp_path)
+    assert doc["levels"] == {"watch": 20, "elevated": 45, "strong": 75}
+    assert doc["peaks"]["baldy"] == {"name": "Mt. Baldy (San Antonio)", "summit_ft": 10064, "cells": [1] * 40}
+    assert doc["peaks"]["thunder"]["cells"] == [1] * 32 + [0] * 8 and list(doc["peaks"]) == ["baldy", "thunder"]
+
+
+def test_before_the_season_no_outlook_is_asked_for(tmp_path):
+    feed = Feed()
+    status = go(tmp_path, 0, now=START - timedelta(hours=3), forecast=feed)
+    assert feed.calls == [] and status["outlook_h"] is None and not os.path.exists(tmp_path / "outlook")
+
+
+def test_a_rerun_with_no_new_hour_keeps_the_outlook_it_has(tmp_path):
+    go(tmp_path, 30, forecast=Feed())
+    before = tree(tmp_path, "outlook", "days")
+    feed = Feed()
+    status = go(tmp_path, 30, now=at(30) + timedelta(minutes=20), forecast=feed)
+    assert feed.calls == [] and status["outlook_h"] == 48
+    assert tree(tmp_path, "outlook", "days") == before
+
+
+def test_an_empty_outlook_is_tried_again(tmp_path):
+    go(tmp_path, 30, forecast=no_forecast())
+    assert not os.path.exists(tmp_path / "outlook" / "baldy" / "index.json")
+    status = go(tmp_path, 30, now=at(30) + timedelta(minutes=20), forecast=Feed())
+    assert status["outlook_h"] == 48 and outlook_file(tmp_path)["hours"] == 48
+    assert outlook_file(tmp_path, "index.json")["issued"] == ["2026-11-02T06:00Z"]
+    assert outlook_file(tmp_path, os.path.join("2026-11-02", "06.json"))["hours"] == 48

@@ -13,7 +13,7 @@ from socal_snowpack.params import load_params
 from socal_snowpack.state import empty_state
 from socal_snowpack.step import SURFACE_NAMES, step
 
-from . import config, points, store
+from . import config, days, outlook, points, store
 from .forcing import build_forcing
 from .times import format_time
 
@@ -25,6 +25,7 @@ INDEX_SCALE = 100
 class Progress:
     last: object = None     # newest row the state has been stepped to
     added: int = 0
+    outlook_h: object = None    # forecast hours in the outlook this run published, if it made one
 
 
 @dataclass(frozen=True)
@@ -134,6 +135,7 @@ def _status(run, now, progress, error=None):
         "lag_h": lag,
         "stale": started if lag is None else lag > run.cfg.run.stale_after_h,
         "hours_added": progress.added,
+        "outlook_h": progress.outlook_h,
         "model": run.stamp,
         "error": error,
     }
@@ -142,35 +144,96 @@ def _status(run, now, progress, error=None):
 
 
 def _advance(run, now, fetch_row, max_hours, progress):
+    """Catch the archive and the published hours up. Returns the state at progress.last, or None
+    while there is no archive."""
     start = config.season_start(run.cfg)
     if now < start:
-        return
+        return None
     state, prev = _replay(run, now)
     if prev is None:
         prev = fetch_row(start)
         if prev is None:
-            return
+            return None
         prev = points.append_row(run.data_dir, run.area, run.zones.slugs, prev)
     progress.last = prev
     while progress.added < max_hours and prev.valid + HOUR <= now:
         row = fetch_row(prev.valid + HOUR)
         if row is None:
-            return
+            break
         # archived before stepping, and stepped from the archived (rounded) row, so a later replay
         # of this hour gives exactly the same state
         row = points.append_row(run.data_dir, run.area, run.zones.slugs, row)
         state = _hour(run, state, prev, row)
         prev = progress.last = row
         progress.added += 1
+    return state
 
 
-def run_area(area, data_dir, now: datetime, cfg, zones, ground_m, fetch_row, stamp, max_hours):
+def _write_days(run, issued):
+    """Bring the day files up to the newest analysed hour. A complete one is never rewritten."""
+    day = days.local_day(config.season_start(run.cfg) + HOUR, run.cfg)
+    while day <= days.local_day(issued, run.cfg):
+        old = store.read_day(run.data_dir, run.area, day)
+        if not (old and old["complete"]):
+            first = days.first_valid(day, run.cfg)
+            records = store.read_hours(run.data_dir, run.area, first, first + (days.SLOTS - 1) * HOUR)
+            if records:
+                store.write_day(run.data_dir, run.area, days.document(day, records, issued, run.cfg))
+        day += timedelta(days=1)
+
+
+def _forecast(run, state, prev, fetch_forecast):
+    """Records for the hours after prev, as far as the forecast reaches. Nothing is archived:
+    the state carried on from here is thrown away."""
+    records = []
+    for _ in range(run.cfg.outlook.hours):
+        row = fetch_forecast(prev.valid + HOUR)
+        if row is None:
+            break
+        # rounded as an archived row is, so the hour is stepped just as it will be once analysed
+        row = points.rounded(row)
+        state, forcing, out = advance(state, prev, row, run.zones, run.ground_m, run.cfg, run.params)
+        records.append(record(run.area, run.zones, row, forcing, out, run.stamp))
+        prev = row
+    return records
+
+
+def _levels(run):
+    lines = {"watch": run.cfg.site.watch, "elevated": run.params.levels.considerable, "strong": run.params.levels.high}
+    return {name: round(v * INDEX_SCALE) for name, v in lines.items()}
+
+
+def _outlook(run, now, state, prev, fetch_forecast):
+    """Step on through the forecast and publish the outlook. Returns its forecast hours, or None
+    when there is nothing to say yet."""
+    old = store.read_outlook(run.data_dir, run.area)
+    if old and old["hours"] and old["issued"] == format_time(prev.valid):
+        # no new hour since; the forecast is a large download to repeat for little
+        return old["hours"]
+    forecast = _forecast(run, state, prev, fetch_forecast)
+    first = days.first_valid(days.local_day(prev.valid, run.cfg), run.cfg)
+    today = store.read_hours(run.data_dir, run.area, first, prev.valid)
+    if not today and not forecast:
+        return None
+    doc = outlook.document(run.area, prev.valid, now, run.stamp, run.zones, config.area_peaks(run.cfg, run.area),
+                           _levels(run), today, forecast, run.cfg)  # fmt: skip
+    store.write_outlook(run.data_dir, run.area, doc, run.cfg.outlook.archive_block_h)
+    return len(forecast)
+
+
+def run_area(area, data_dir, now: datetime, cfg, zones, ground_m, fetch_row, stamp, max_hours, fetch_forecast=None):
     """Bring one area up to now. fetch_row(valid) returns the HRRR row for an hour, or None if
-    nothing is published for it yet. Returns the status that was written."""
+    nothing is published for it yet. With fetch_forecast(valid), which answers for hours still
+    ahead, the day files and an outlook are published too. Returns the status that was written."""
     run = Run(area, str(data_dir), cfg, zones, ground_m, stamp, load_params())
     progress = Progress()
     try:
-        _advance(run, now, fetch_row, max_hours, progress)
+        state = _advance(run, now, fetch_row, max_hours, progress)
+        if state is not None and fetch_forecast is not None:
+            _write_days(run, progress.last.valid)
+            # a run stopped by its cap is still catching up; what lies ahead of it is not a forecast
+            if progress.added < max_hours or progress.last.valid + HOUR > now:
+                progress.outlook_h = _outlook(run, now, state, progress.last, fetch_forecast)
     except Exception as e:
         # the status file has to say so, or the last good run's "fresh" would stand; the error still propagates
         _status(run, now, progress, error=f"{type(e).__name__}: {e}")
