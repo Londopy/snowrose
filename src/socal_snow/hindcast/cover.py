@@ -59,9 +59,11 @@ def melt_out_model(snow, dates, settings):
 
 def _seen_spells(dates, state, settings):
     """The days of the scenes that judged a zone, and the snow spells among them that count, as
-    the first scene of each and the one past its last. Snow seen for less than the revisit
-    between bare scenes is set aside, as the model's short spells are; none count in a winter
-    with too little snow."""
+    the first scene of each and the one past its last. Snow between bare scenes whose first and
+    last snowy scenes are under the revisit apart is set aside. That goes further than the
+    model's rule for short spells: snow seen in one scene is dropped however long it may have
+    lain. A spell's days are those from its first to its last snowy scene, and none count in a
+    winter with too few."""
     judged = [d for d, s in zip(dates, state) if s != UNSEEN]
     kept, days = [], 0
     for a, b in _spells(state[state != UNSEEN] == SNOW):

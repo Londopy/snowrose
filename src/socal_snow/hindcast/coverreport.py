@@ -13,7 +13,16 @@ from .archive import HOUR, winter_bounds
 from .replay import daily, replay
 
 MIN_WINTERS = 3  # the gate asks for at least three
-VARIANTS = (("model_swe_mm", 5.0), ("model_swe_mm", 20.0), ("snow_frac", 0.3), ("snow_frac", 0.7))
+# a label, the settings moved for both sides, and those moved for reading the scenes' spells only
+VARIANTS = (
+    ("model_swe_mm 5", {"model_swe_mm": 5.0}, {}),
+    ("model_swe_mm 20", {"model_swe_mm": 20.0}, {}),
+    ("snow_frac 0.3", {"snow_frac": 0.3}, {}),
+    ("snow_frac 0.7", {"snow_frac": 0.7}, {}),
+    ("min_episode_days 3", {"min_episode_days": 3}, {}),
+    ("min_episode_days 7", {"min_episode_days": 7}, {}),
+    ("short scene spells kept", {}, {"min_episode_days": 1}),
+)
 COUNTED = ("scored", "bound")
 ON_THE_DAY = ("both_snow", "both_bare", "model_bare_scene_snow", "model_snow_scene_bare")
 
@@ -57,26 +66,28 @@ def _check(season):
             )
 
 
-def _pairs(season, seen, settings):
+def _pairs(season, seen, settings, spells=None):
     """How each zone with steep terrain is counted: (winter, band, sector, kind, days, and
-    whether the scenes' last snow fell after the model's last day)."""
+    whether the scenes' last snow fell after the model's last day). spells is the settings the
+    scenes' snow spells are read with, where those are not the model's."""
+    spells = spells or settings
     snow = cover.model_snow(season, settings)
     dates, state = seen
     out = []
     for p, b, s in zip(*np.nonzero(season.cells)):
         model = cover.melt_out_model(snow[:, p, b, s], season.dates, settings)
-        bracket = cover.melt_out_observed(dates, state[:, p, b, s], settings)
-        late_snow = cover.new_snow_after(dates, state[:, p, b, s], season.dates[-1], settings)
+        bracket = cover.melt_out_observed(dates, state[:, p, b, s], spells)
+        late_snow = cover.new_snow_after(dates, state[:, p, b, s], season.dates[-1], spells)
         out.append((season.year, int(b), int(s), *cover.compare(model, bracket, season.dates[-1], settings), late_snow))
     return out
 
 
-def _all_pairs(seasons, settings):
+def _all_pairs(seasons, settings, spells):
     return {
         test: [
             pair
             for s in seasons
-            for pair in _pairs(s, cover.observed_states(s.observations, s.cells, settings, test), settings)
+            for pair in _pairs(s, cover.observed_states(s.observations, s.cells, settings, test), settings, spells)
         ]
         for test in cover.TESTS
     }
@@ -228,11 +239,11 @@ def _sensitivity(seasons, settings, as_set):
         rows = _melt_out(pairs, [], settings.within_days)["aspect"]
         return [[r["within"], r["compared"]] for r in rows]
 
-    out = [{"setting": "as set", "value": None, "within": {t: within(p) for t, p in as_set.items()}}]
-    for name, value in VARIANTS:
-        moved = SimpleNamespace(**{**vars(settings), name: value})
-        out.append({"setting": name, "value": value,
-                    "within": {t: within(p) for t, p in _all_pairs(seasons, moved).items()}})  # fmt: skip
+    out = [{"label": "as set", "within": {t: within(p) for t, p in as_set.items()}}]
+    for label, both, scenes in VARIANTS:
+        moved = SimpleNamespace(**{**vars(settings), **both})
+        spells = SimpleNamespace(**{**vars(moved), **scenes})
+        out.append({"label": label, "within": {t: within(p) for t, p in _all_pairs(seasons, moved, spells).items()}})
     return out
 
 
@@ -339,7 +350,10 @@ def to_markdown(r):
         "This replays the snowpack model over archived HRRR weather and sets its snow cover beside what the Sentinel-2",
         f"satellites saw on the same slopes, over {len(r['winters'])} winters. It asks one thing: does the model's snow leave each",
         "slope when the scenes show it leaving? It is one check among several, and whatever it shows the notice above stands.",
-        f"Every threshold used here was fixed before any comparison was run, and none was changed after seeing these results. Model: {stamp}.",
+        "The thresholds in the settings file were taken from the plan before the scene archive existed and have not been changed.",
+        "The counting rules described below were written after one early look at a single area and winter, which already showed the model losing its snow early, and before the first full comparison.",
+        "No rule or threshold was changed after seeing these results. What was added afterwards is the count of late snow, the last three sensitivity columns and the wording of the caveats.",
+        f"Model: {stamp}.",
         "",
         r["source"],
         "",
@@ -351,8 +365,8 @@ def to_markdown(r):
         "- Snow in a scene is told two ways, and every number that depends on it is given as classification / index. The classification is the scene classification that ships with each scene. The index is the normalised difference snow index from the green and short-wave infrared bands: at least 0.4, with green reflectance of at least 0.1.",
         "- The model's melt-out is the first day after its last day with snow. The scenes give a bracket, not a date: the last scene that showed snow and the first after it that showed the zone bare. Cloud and shadow widen the bracket.",
         "- The error is 0 when the model's date is inside the bracket, and otherwise the days to the bracket's nearer end. Negative means the model lost its snow early.",
-        f"- Snow that came after a bare spell and lasted under {s['min_episode_days']} days, about the time between satellite passes, is ignored on both sides: a model spell that short, and snow seen between bare scenes for less than that.",
-        f"- A zone-winter with under {s['min_snow_days']} days of snow on either side has no melt-out to compare.",
+        f"- Snow that came after a bare spell and did not last is ignored on both sides, but the two sides cannot measure that alike. In the model it is a spell shorter than {s['min_episode_days']} days, about the time between satellite passes. In the scenes it is snow whose first and last snowy scenes are under {s['min_episode_days']} days apart: in practice snow seen in a single scene, however far apart the bare scenes around it. Setting that snow aside can only make the scenes' melt-out earlier, which flatters a model that runs early. The sensitivity table gives the results with every snowy scene kept.",
+        f"- A zone-winter with under {s['min_snow_days']} days of snow on either side has no melt-out to compare. The model's days are counted one by one; the scenes' are the days from the first to the last snowy scene of each spell, which runs short when scenes are sparse.",
         f"- The model's replay ends with its weather archive on {r['model_ends']}; the scenes go on past that. Where the model still has snow on its last day, or the scenes still show snow at the last one judged, the true error is not known. If the other side went bare more than {week} days before, the zone-winter is counted as early or late by at least that much, and the median uses that least value, so it understates. Otherwise it is censored: counted here, not scored.",
         f"- The gate for this check is melt-out by aspect within about a week of the scenes, over at least {s['min_winters']} winters. An aspect is called within about a week when at least half of its compared zone-winters are within {week} days.",
         "",
@@ -361,7 +375,7 @@ def to_markdown(r):
     ]  # fmt: skip
     lines += _melt_table("aspect", melt["classification"]["aspect"] + [c_all], melt["index"]["aspect"] + [i_all], week)
     lines += ["", f"Of the compared zone-winters, {c_all['bounds']} / {i_all['bounds']} are least values of the kind described above.",
-              f"In {c_all['after_record']} / {i_all['after_record']} of the compared zone-winters the scenes' last snow fell after the model's record ended, on ground a scene had shown bare. The model had no weather for that snow, so those count against it unfairly, as early.",
+              f"In {c_all['after_record']} / {i_all['after_record']} of the compared zone-winters the scenes' last snow fell after the model's record ended, on ground at least one scene had shown bare. Where that was a real melt-out the model had no weather for the new snow, and it is counted as early all the same.",
               "", "By elevation band:", ""]  # fmt: skip
     lines += _melt_table("band", melt["classification"]["band"], melt["index"]["band"], week)
     lines += ["", "By winter:", ""]
@@ -390,8 +404,8 @@ def to_markdown(r):
     if r["notes"]:
         lines += ["", "Left out:", ""] + [f"- {note}" for note in r["notes"]]
     lines += ["", "## Sensitivity", "",
-              f"The share of compared zone-winters within {week} days, as set and with one threshold moved at a time: the water the model needs to count as snow-covered (model_swe_mm), and the share of a zone's judged cells that must be snow (snow_frac).", "",
-              "| aspect | " + " | ".join("as set" if v["value"] is None else f"{v['setting']} {v['value']:g}" for v in r["sensitivity"]) + " |",
+              f"The share of compared zone-winters within {week} days, as set and with one thing moved at a time: the water the model needs to count as snow-covered (model_swe_mm), the share of a zone's judged cells that must be snow (snow_frac), the shortest spell that counts on both sides (min_episode_days), and every snowy scene kept however briefly the snow was seen. An aspect is within about a week at 50% or more, so a cell that crosses 50% from one column to the next is a verdict that hangs on that choice.", "",
+              "| aspect | " + " | ".join(v["label"] for v in r["sensitivity"]) + " |",
               "|---|" + "---|" * len(r["sensitivity"])]  # fmt: skip
     for k, name in enumerate(ASP_NAMES):
         cells = [

@@ -185,7 +185,7 @@ def test_snow_that_fell_after_the_models_record_is_counted_and_owned_up_to():
     # the model's 1 March against a bracket of 20 to 21 May
     south = group(r, "classification", "aspect", "S")
     assert (south["compared"], south["early"], south["median_days"], south["after_record"]) == (1, 1, -80.0, 1)
-    assert "In 1 / 1 of the compared zone-winters the scenes' last snow fell after the model's record ended" in coverreport.to_markdown(r)
+    assert "In 1 / 1 of the compared zone-winters the scenes' last snow fell after the model's record ended, on ground at least one scene had shown bare." in coverreport.to_markdown(r)
     assert group(coverreport.summarize([one_zone()], [], SETTINGS, STAMP), "classification", "aspect", "S")["after_record"] == 0
 
 
@@ -257,16 +257,46 @@ def test_sensitivity_moves_only_with_the_setting_that_matters():
         if march(2020, 2) <= o.when.date() <= march(2020, 30):
             o.snow[0, 3, N] = o.index[0, 3, N] = 16
     r = coverreport.summarize([thin, patchy], [], SETTINGS, STAMP)
-    rows = {(x["setting"], x["value"]): x["within"]["classification"] for x in r["sensitivity"]}
-    assert list(rows) == [
-        ("as set", None),
-        ("model_swe_mm", 5.0),
-        ("model_swe_mm", 20.0),
-        ("snow_frac", 0.3),
-        ("snow_frac", 0.7),
-    ]
-    assert [rows[k][S] for k in rows] == [[0, 1], [1, 1], [0, 1], [0, 1], [0, 1]]
-    assert [rows[k][N] for k in rows] == [[0, 1], [0, 1], [0, 1], [1, 1], [0, 1]]
+    rows = {x["label"]: x["within"]["classification"] for x in r["sensitivity"]}
+    assert list(rows) == ["as set", "model_swe_mm 5", "model_swe_mm 20", "snow_frac 0.3", "snow_frac 0.7",
+                          "min_episode_days 3", "min_episode_days 7", "short scene spells kept"]  # fmt: skip
+    assert [rows[k][S] for k in rows] == [[0, 1], [1, 1], [0, 1], [0, 1], [0, 1], [0, 1], [0, 1], [0, 1]]
+    assert [rows[k][N] for k in rows] == [[0, 1], [0, 1], [0, 1], [1, 1], [0, 1], [0, 1], [0, 1], [0, 1]]
+
+
+def snowy_again(s, band, sector, first, last):
+    for o in s.observations:
+        if first <= o.when.date() <= last:
+            o.snow[0, band, sector] = o.index[0, band, sector] = CELLS
+
+
+def test_sensitivity_shows_what_the_short_spell_rules_do():
+    # the scenes show snow again for four days in April; the model's 22 March is inside the bracket without them
+    seen_briefly = one_zone(march(2020, 22))
+    snowy_again(seen_briefly, 2, S, april(2020, 10), april(2020, 13))
+    # the model has six more days of snow in April, which the scenes show too
+    north = season(2020, "baldy", {(3, N): zone(march(2020, 1), april(2020, 5), april(2020, 8))})
+    north.swe_mm[[april(2020, 1) <= d <= april(2020, 6) for d in north.dates], 0, 3, N] = 100.0
+    r = coverreport.summarize([seen_briefly, north], [], SETTINGS, STAMP)
+    rows = {x["label"]: x["within"]["classification"] for x in r["sensitivity"]}
+    assert rows["as set"][S] == [1, 1] and rows["as set"][N] == [1, 1]
+    # a spell of four days counts at three: the scenes' last snow is then 13 April, 22 days after the model's
+    assert rows["min_episode_days 3"][S] == [0, 1] and rows["min_episode_days 3"][N] == [1, 1]
+    # at seven the model's six days no longer count, and its melt-out falls back to 1 March
+    assert rows["min_episode_days 7"][S] == [1, 1] and rows["min_episode_days 7"][N] == [0, 1]
+    # keeping every snowy scene moves the scenes and leaves the model's short spells out as before
+    assert rows["short scene spells kept"][S] == [0, 1] and rows["short scene spells kept"][N] == [1, 1]
+    assert rows["model_swe_mm 5"][S] == [1, 1]
+
+
+def test_the_report_says_how_far_the_scene_rule_goes_and_what_came_before_it(result):
+    text = coverreport.to_markdown(result)
+    assert "in practice snow seen in a single scene, however far apart the bare scenes around it" in text
+    assert "can only make the scenes' melt-out earlier" in text
+    assert "before any comparison was run" not in text
+    assert "after one early look at a single area and winter" in text
+    assert "No rule or threshold was changed after seeing these results." in text
+    assert "from the first to the last snowy scene of each spell" in text
 
 
 def test_notes_and_settings_are_carried(result):
@@ -377,3 +407,63 @@ def test_cover_report_command_writes_both_files(tmp_path, monkeypatch, capsys):
     assert (tmp_path / "docs" / "snowcover.md").read_text(encoding="utf-8") == "# cover\n"
     assert json.loads((tmp_path / "docs" / "snowcover.json").read_text(encoding="utf-8")) == {"fake": True}
     assert "snowcover.md" in capsys.readouterr().out
+
+
+def test_both_tests_early_by_different_medians_agree_and_say_which_is_which():
+    early = [season(y, "baldy", {(2, S): zone(march(y, 1), march(y, 20), march(y, 25), (march(y, 10), march(y, 11)))})
+             for y in (2020, 2021, 2022)]  # fmt: skip
+    r = coverreport.summarize(early, [], SETTINGS, STAMP)
+    assert verdict(r, "S")["agree"] is True
+    text = coverreport.to_markdown(r)
+    assert "- S: early by a median of 19 days by the classification, early by a median of 9 days by the index." in text
+
+
+def test_an_aspect_within_by_one_test_only_is_not_within_by_both():
+    split = [season(y, "baldy", {(2, S): zone(march(y, 22), march(y, 20), march(y, 25), (march(y, 10), march(y, 11)))})
+             for y in (2020, 2021, 2022)]  # fmt: skip
+    r = coverreport.summarize(split, [], SETTINGS, STAMP)
+    assert verdict(r, "S")["classification"] == "within about a week" and verdict(r, "S")["agree"] is False
+    assert "By both tests, 0 of 8 aspects are within about a week." in coverreport.to_markdown(r)
+
+
+def test_the_winter_table_counts_zone_scenes_on_every_scene_day():
+    s = one_zone()
+    s.observations[0] = dataclasses.replace(s.observations[0], index=None, no_index="offset")
+    assert coverreport.summarize([s], [], SETTINGS, STAMP)["winters"][0]["zone_scenes"] == 242
+
+
+def test_the_day_table_keeps_its_columns_apart():
+    text = coverreport.to_markdown(coverreport.summarize([one_zone()], [], SETTINGS, STAMP))
+    assert "| S | 177 / 177 | 89% / 89% | 11% / 11% | 0% / 0% |" in text
+
+
+def test_model_still_against_scenes_bare_eight_days_before_its_end_is_a_late_bound():
+    s = season(2020, "baldy", {(2, S): zone(None, april(2020, 21), april(2020, 23))})
+    south = group(coverreport.summarize([s], [], SETTINGS, STAMP), "classification", "aspect", "S")
+    assert (south["compared"], south["late"], south["bounds"], south["censored"]) == (1, 1, 1, 0)
+
+
+def test_seven_days_late_is_within_and_not_late():
+    r = coverreport.summarize([one_zone(april(2020, 1))], [], SETTINGS, STAMP)
+    south = group(r, "classification", "aspect", "S")
+    assert (south["within"], south["late"], south["early"]) == (1, 0, 0)
+
+
+def test_a_mixed_verdict_puts_early_before_late():
+    zones = [("baldy", 2020, march(2020, 1)), ("baldy", 2021, march(2021, 22)), ("baldy", 2022, april(2022, 20)),
+             ("jacinto", 2020, march(2020, 21)), ("jacinto", 2021, april(2021, 20))]  # fmt: skip
+    split = [season(y, a, {(2, S): zone(m, march(y, 20), march(y, 25))}) for a, y, m in zones]
+    r = coverreport.summarize(split, [], SETTINGS, STAMP)
+    assert verdict(r, "S")["classification"] == "mixed: 20% over a week early, 40% over a week late"
+
+
+def test_cover_report_hands_build_the_data_folder_every_area_and_the_stamp(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(cli.coverreport, "build", lambda *a: seen.append(a) or {"fake": True})
+    monkeypatch.setattr(cli.coverreport, "to_markdown", lambda r: "# cover\n")
+    assert cli.main(["cover-report", "--data", str(tmp_path / "data"), "--out", str(tmp_path / "docs")]) == 0
+    data, cfg, _, tables, settings, stamp = seen[0]
+    assert data == str(tmp_path / "data")
+    assert sorted(tables) == sorted(config.area_names(cfg))
+    assert stamp == config.model_stamp()
+    assert settings.within_days == 7
