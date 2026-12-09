@@ -16,15 +16,15 @@ likely ice, soft or wet, how much new and wind-moved snow has landed recently, a
 
 ## Status
 
-Early work. The hourly model run publishes every hour; the peak page that reads it runs locally
-and is not deployed anywhere yet.
+Early work. The model runs on GitHub's hourly schedule, which often runs hours late, and the peak
+page that reads it is at [londo.me/socal-snow](https://londo.me/socal-snow/).
 
 - [x] The snowpack model as a library with an hourly step ([socal-snowpack-sim#4](https://github.com/Londopy/socal-snowpack-sim/pull/4))
 - [x] Hourly HRRR ingest and model runs for the Baldy area
 - [x] Ten past winters replayed and set beside documented avalanches and ice accidents ([report](docs/hindcast.md))
 - [x] Modelled melt-out set beside ten winters of Sentinel-2 snow cover ([report](docs/snowcover.md))
 - [ ] Modelled snow level checked against observations
-- [x] A private peak page with refreeze and softening times by aspect (runs locally, not deployed)
+- [x] A peak page with refreeze and softening times by aspect ([londo.me/socal-snow](https://londo.me/socal-snow/))
 - [ ] All seven areas, an ensemble and confidence labels
 - [ ] An observation form
 
@@ -54,7 +54,8 @@ uncertain the snow level is) are named in [`src/socal_snow/config.toml`](src/soc
 [`site/`](site) is a single page that reads the published files from the `data` branch and shows
 one peak at a time: the surface on every aspect and band at the newest hour, today's freeze and
 thaw by aspect, the concern levels and the numbers behind them, the next two days, the last 14,
-and any past hour from the archive. It needs Node 24.
+and any past hour from the archive. It is published to https://londo.me/socal-snow/ from `main`
+once its tests pass. It needs Node 24.
 
 ```sh
 cd site
