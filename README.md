@@ -16,8 +16,8 @@ likely ice, soft or wet, how much new and wind-moved snow has landed recently, a
 
 ## Status
 
-Early work. The model runs on GitHub's hourly schedule, which often runs hours late, and the peak
-page that reads it, Snowrose, is at [londo.me/snowrose](https://londo.me/snowrose/).
+Early work. The model runs every hour and the peak page that reads it, Snowrose, is at
+[londo.me/snowrose](https://londo.me/snowrose/).
 
 - [x] The snowpack model as a library with an hourly step ([socal-snowpack-sim#4](https://github.com/Londopy/socal-snowpack-sim/pull/4))
 - [x] Hourly HRRR ingest and model runs for the Baldy area
@@ -33,7 +33,8 @@ a full season of field observations and a review by an avalanche professional.
 
 ## How it works
 
-Every hour a GitHub Actions job:
+Every hour a GitHub Actions job (started by a self-hosted timer, with GitHub's own schedule as a
+backup, because GitHub drops most scheduled runs of a quiet repository):
 
 1. reads a dozen HRRR fields at the grid cell nearest each peak, straight from NOAA's files on AWS
    (one small range request per field);
