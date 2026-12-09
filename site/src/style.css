@@ -1092,6 +1092,12 @@ h3 {
   white-space: nowrap;
 }
 
+/* an old run keeps its patterns and loses its colour */
+[data-stale] main {
+  filter: grayscale(1);
+  opacity: 0.8;
+}
+
 .state {
   margin-top: 1.5rem;
   max-width: 40rem;

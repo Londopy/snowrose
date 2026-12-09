@@ -6,6 +6,27 @@ const DATA = "https://raw.githubusercontent.com/Londopy/socal-snow/data/";
 const NOTICE = "Experimental model run. Not validated against field observations. Not an avalanche forecast.";
 const CANNOT_SEE = "The model cannot see cornices, gully cross-loading, rockfall or when cloud arrives.";
 
+test("a run seven hours old greys the page and says how old it is", async ({ page }) => {
+  await open(page, { now: "2026-12-09T12:10:00Z" });
+  await expect(page.locator("#app")).toHaveAttribute("data-stale", "");
+  await expect(page.getByRole("status")).toContainText("The newest model hour ended 7 hours ago. The run may have stopped; read everything below as old.");
+  await expect(page.locator("#today h2")).toContainText("Wed 9 Dec");
+  await expect(page.locator("#today [data-now-slot]").first()).toHaveAttribute("data-now-slot", "4");
+  // the marker falls inside the first run; that run's name must not sit under it
+  const row = page.locator("#today .row").first();
+  const line = await row.locator(".nowline").boundingBox();
+  const name = await row.locator(".run .lab").first().boundingBox();
+  if (name) expect(name.x >= line.x + line.width || name.x + name.width <= line.x).toBe(true);
+  await expect(page.getByText(CANNOT_SEE)).toBeVisible();
+});
+
+test("a run five hours old is not greyed", async ({ page }) => {
+  await open(page, { now: "2026-12-09T10:10:00Z" });
+  await expect(page.locator("h1")).toBeVisible();
+  await expect(page.locator("#app")).not.toHaveAttribute("data-stale");
+  await expect(page.locator(".banner")).toHaveCount(0);
+});
+
 test("the marker and the age follow the clock while the page stays open", async ({ page }) => {
   await open(page, { ticking: true });
   await expect(page.locator(".sub")).toContainText("20 minutes ago");

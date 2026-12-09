@@ -15,7 +15,7 @@ import { pastTable } from "./past.js";
 import { patterns } from "./patterns.js";
 import { rose } from "./rose.js";
 import { axis, dayRows } from "./strip.js";
-import { ageHours, clock, dateLabel, dayLabel, hourOf } from "./time.js";
+import { ageHours, clock, dateLabel, dayLabel, hourOf, isStale } from "./time.js";
 import { compass, fahrenheit, feet, inches, mph } from "./units.js";
 import { archiveView, liveView } from "./view.js";
 import { why } from "./why.js";
@@ -308,9 +308,12 @@ function drawRecord() {
 const liveLink = () => h("a", { href: view ? address({ ...state, at: null }) : "./" }, copy.archive.back);
 
 function drawBanner() {
+  const stale = !view.at && isStale(view.hour.valid, view.now);
+  app.toggleAttribute("data-stale", stale);
   const words = (...kids) => h("div", { class: "wrap" }, h("p", {}, kids));
   const banners = [];
   if (view.at) banners.push(h("div", { class: "banner archived" }, words(copy.archive.banner(clock(view.at), dateLabel(view.at)), " ", liveLink())));
+  if (stale) banners.push(h("div", { class: "banner", role: "status" }, words(copy.state.stale(copy.ago(ageHours(view.hour.valid, view.now))))));
   part("banners").replaceChildren(...banners);
 }
 
@@ -391,6 +394,7 @@ function mount() {
 }
 
 function plate(attrs, ...kids) {
+  app.removeAttribute("data-stale");
   frame(false, h("main", { id: "main", class: "wrap" }, h("section", { class: "plate state", ...attrs }, kids)));
 }
 
