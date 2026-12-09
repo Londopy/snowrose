@@ -146,3 +146,9 @@ test("one Tab from the band buttons reaches a zone of the surface rose", async (
   await page.keyboard.press("Tab");
   expect(await page.evaluate(() => document.activeElement.dataset.key)).toBe("surface:24");
 });
+
+test("a chosen zone with nothing raised reads only its levels", async ({ page }) => {
+  await open(page, { query: "?peak=baldy&band=3&aspect=SE" });
+  await expect(page.locator("#zone h3")).toBeVisible();
+  await expect(page.locator("#zone")).not.toContainText("null");
+});

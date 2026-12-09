@@ -227,7 +227,7 @@ function drawZone() {
   part("zone").replaceChildren(
     h("h3", {}, zoneText(z)),
     levelList(entries),
-    entries.some((e) => e.why) ? h("p", { class: "hint" }, whyNote(whyDay)) : null,
+    ...(entries.some((e) => e.why) ? [h("p", { class: "hint" }, whyNote(whyDay))] : []),
     h("p", {}, copy.concerns.surface(copy.SURFACE[now.surface[z]])),
     h("p", {}, copy.concerns.onGround(copy.concerns.waterValue(inches(now.swe_mm[z])))),
     h("button", { type: "button", class: "plain", "data-key": "zone:clear", onclick: () => go({ aspect: null }) }, copy.concerns.clear),
