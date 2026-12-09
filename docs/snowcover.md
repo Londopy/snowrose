@@ -5,7 +5,10 @@
 This replays the snowpack model over archived HRRR weather and sets its snow cover beside what the Sentinel-2
 satellites saw on the same slopes, over 10 winters. It asks one thing: does the model's snow leave each
 slope when the scenes show it leaving? It is one check among several, and whatever it shows the notice above stands.
-Every threshold used here was fixed before any comparison was run, and none was changed after seeing these results. Model: socal_snowpack 204ff71372ec, socal_snow 0.1.0, params b92c093f9cfb, ingest 79a99dfeba7b.
+The thresholds in the settings file were taken from the plan before the scene archive existed and have not been changed.
+The counting rules described below were written after one early look at a single area and winter, which already showed the model losing its snow early, and before the first full comparison.
+No rule or threshold was changed after seeing these results. What was added afterwards is the count of late snow, the last three sensitivity columns and the wording of the caveats.
+Model: socal_snowpack 204ff71372ec, socal_snow 0.1.0, params b92c093f9cfb, ingest 79a99dfeba7b.
 
 Contains modified Copernicus Sentinel data 2016-2026, processed by ESA.
 
@@ -17,8 +20,8 @@ Contains modified Copernicus Sentinel data 2016-2026, processed by ESA.
 - Snow in a scene is told two ways, and every number that depends on it is given as classification / index. The classification is the scene classification that ships with each scene. The index is the normalised difference snow index from the green and short-wave infrared bands: at least 0.4, with green reflectance of at least 0.1.
 - The model's melt-out is the first day after its last day with snow. The scenes give a bracket, not a date: the last scene that showed snow and the first after it that showed the zone bare. Cloud and shadow widen the bracket.
 - The error is 0 when the model's date is inside the bracket, and otherwise the days to the bracket's nearer end. Negative means the model lost its snow early.
-- Snow that came after a bare spell and lasted under 5 days, about the time between satellite passes, is ignored on both sides: a model spell that short, and snow seen between bare scenes for less than that.
-- A zone-winter with under 14 days of snow on either side has no melt-out to compare.
+- Snow that came after a bare spell and did not last is ignored on both sides, but the two sides cannot measure that alike. In the model it is a spell shorter than 5 days, about the time between satellite passes. In the scenes it is snow whose first and last snowy scenes are under 5 days apart: in practice snow seen in a single scene, however far apart the bare scenes around it. Setting that snow aside can only make the scenes' melt-out earlier, which flatters a model that runs early. The sensitivity table gives the results with every snowy scene kept.
+- A zone-winter with under 14 days of snow on either side has no melt-out to compare. The model's days are counted one by one; the scenes' are the days from the first to the last snowy scene of each spell, which runs short when scenes are sparse.
 - The model's replay ends with its weather archive on 29 April; the scenes go on past that. Where the model still has snow on its last day, or the scenes still show snow at the last one judged, the true error is not known. If the other side went bare more than 7 days before, the zone-winter is counted as early or late by at least that much, and the median uses that least value, so it understates. Otherwise it is censored: counted here, not scored.
 - The gate for this check is melt-out by aspect within about a week of the scenes, over at least 3 winters. An aspect is called within about a week when at least half of its compared zone-winters are within 7 days.
 
@@ -37,7 +40,7 @@ Contains modified Copernicus Sentinel data 2016-2026, processed by ESA.
 | all | 8230 | 6594 / 6154 | 28% / 44% | -16 / -8 | 70% / 51% | 2% / 5% | 405 / 401 | 1231 / 1675 |
 
 Of the compared zone-winters, 52 / 24 are least values of the kind described above.
-In 63 / 40 of the compared zone-winters the scenes' last snow fell after the model's record ended, on ground a scene had shown bare. The model had no weather for that snow, so those count against it unfairly, as early.
+In 63 / 40 of the compared zone-winters the scenes' last snow fell after the model's record ended, on ground at least one scene had shown bare. Where that was a real melt-out the model had no weather for the new snow, and it is counted as early all the same.
 
 By elevation band:
 
@@ -133,18 +136,18 @@ Share of zone-scenes judged, by aspect and month:
 
 ## Sensitivity
 
-The share of compared zone-winters within 7 days, as set and with one threshold moved at a time: the water the model needs to count as snow-covered (model_swe_mm), and the share of a zone's judged cells that must be snow (snow_frac).
+The share of compared zone-winters within 7 days, as set and with one thing moved at a time: the water the model needs to count as snow-covered (model_swe_mm), the share of a zone's judged cells that must be snow (snow_frac), the shortest spell that counts on both sides (min_episode_days), and every snowy scene kept however briefly the snow was seen. An aspect is within about a week at 50% or more, so a cell that crosses 50% from one column to the next is a verdict that hangs on that choice.
 
-| aspect | as set | model_swe_mm 5 | model_swe_mm 20 | snow_frac 0.3 | snow_frac 0.7 |
-|---|---|---|---|---|---|
-| N | 25% / 39% | 26% / 39% | 22% / 37% | 20% / 30% | 31% / 47% |
-| NE | 20% / 35% | 22% / 37% | 18% / 33% | 13% / 25% | 26% / 43% |
-| E | 22% / 40% | 24% / 43% | 17% / 38% | 16% / 33% | 30% / 50% |
-| SE | 31% / 53% | 34% / 55% | 27% / 50% | 27% / 44% | 38% / 56% |
-| S | 44% / 57% | 47% / 58% | 39% / 54% | 36% / 54% | 49% / 58% |
-| SW | 40% / 54% | 43% / 55% | 36% / 52% | 35% / 52% | 46% / 54% |
-| W | 28% / 47% | 30% / 49% | 25% / 42% | 20% / 39% | 35% / 54% |
-| NW | 18% / 32% | 18% / 33% | 16% / 31% | 15% / 24% | 22% / 45% |
+| aspect | as set | model_swe_mm 5 | model_swe_mm 20 | snow_frac 0.3 | snow_frac 0.7 | min_episode_days 3 | min_episode_days 7 | short scene spells kept |
+|---|---|---|---|---|---|---|---|---|
+| N | 25% / 39% | 26% / 39% | 22% / 37% | 20% / 30% | 31% / 47% | 23% / 36% | 24% / 38% | 20% / 30% |
+| NE | 20% / 35% | 22% / 37% | 18% / 33% | 13% / 25% | 26% / 43% | 22% / 33% | 18% / 32% | 18% / 31% |
+| E | 22% / 40% | 24% / 43% | 17% / 38% | 16% / 33% | 30% / 50% | 27% / 43% | 17% / 34% | 22% / 40% |
+| SE | 31% / 53% | 34% / 55% | 27% / 50% | 27% / 44% | 38% / 56% | 38% / 54% | 25% / 43% | 31% / 48% |
+| S | 44% / 57% | 47% / 58% | 39% / 54% | 36% / 54% | 49% / 58% | 50% / 60% | 35% / 43% | 38% / 51% |
+| SW | 40% / 54% | 43% / 55% | 36% / 52% | 35% / 52% | 46% / 54% | 45% / 56% | 33% / 43% | 36% / 48% |
+| W | 28% / 47% | 30% / 49% | 25% / 42% | 20% / 39% | 35% / 54% | 31% / 49% | 24% / 40% | 26% / 43% |
+| NW | 18% / 32% | 18% / 33% | 16% / 31% | 15% / 24% | 22% / 45% | 21% / 34% | 16% / 31% | 16% / 25% |
 
 ## The two snow tests
 
