@@ -5,15 +5,15 @@
    "error": null,
    "hours_added": 1,
    "lag_h": 0.3,
-   "last_valid": "2026-12-10T17:00Z",
+   "last_valid": "2026-12-10T18:00Z",
    "model": {
     "ingest": "33d60952fc4a",
     "params": "b92c093f9cfb",
     "socal_snow": "0.1.0",
     "socal_snowpack": "204ff71372ec"
    },
-   "outlook_h": 43,
-   "ran_at": "2026-12-10T17:17Z",
+   "outlook_h": 42,
+   "ran_at": "2026-12-10T18:17Z",
    "stale": false
   }
  },
