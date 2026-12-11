@@ -54,6 +54,14 @@ min_events = 10              # with fewer incidents than this, a verdict is mark
 hours = 48                   # as far as HRRR's long cycles reach
 archive_block_h = 12         # one outlook is kept for the archive per block of this many UTC hours
 
+[ensemble]
+members = 20                 # the published run and 19 with different weather
+seed = 7
+temp_c_per_km = 6.5          # a member whose snow level is higher is this much warmer per km of the difference
+precip_sd = 0.3              # spread of the log of the precipitation factor
+wind_sd = 0.2                # and of the wind speed factor
+lead_doubles_h = 48          # every spread is twice as wide this many hours ahead
+
 [overview]
 days = 14                    # how far back an area's entry looks for its last storm
 new_snow_h = 72
