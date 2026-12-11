@@ -696,10 +696,17 @@ h3 {
   font-size: 0.9375rem;
 }
 
-.levels .where {
+.levels .where,
+.levels .sure {
   grid-column: 1 / -1;
   font-size: 0.8125rem;
   color: var(--quiet);
+}
+
+.zone-read p .sure {
+  font-size: 0.8125rem;
+  color: var(--quiet);
+  white-space: nowrap;
 }
 
 .pips {

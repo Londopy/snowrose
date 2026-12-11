@@ -159,7 +159,7 @@ under `[ensemble]`. The agreement says how much the outputs move when the weathe
 about that much. It does not say the model is right.
 
 An hour file has `schema`, `notice`, `area`, `valid` and `model` as an hour record does, then
-`members` (20), `confidence` (the percentages a page calls high and medium: 80 and 60) and,
+`since` (the first hour there is a file for), `members` (20), `confidence` (the percentages a page calls high and medium: 80 and 60) and,
 per peak slug, five lists of 40 whole percentages, band-major like an hour record's zone lists:
 `storm`, `wind`, `wet` and `persistent` give the share of members on the same concern level as
 the published run, read from the index as it is published, and `surface` the share with the
@@ -167,7 +167,7 @@ same surface class. An hour file is never rewritten. The first run to publish th
 only its newest hour; there is none for the hours before it.
 
 `outlook.json` goes with `outlook/<area>/latest.json` when its `issued`, `model` and `hours`
-are the same. Under `days` it has, for each local day of that outlook, `day`, `lead_h` (how
+are the same. It has `members` and `confidence` as an hour file does. Under `days` it has, for each local day of that outlook, `day`, `lead_h` (how
 far ahead the day's last hour is) and per peak the share of members whose highest level that
 day, for each of the four problems, is the published run's.
 

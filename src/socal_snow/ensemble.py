@@ -166,16 +166,21 @@ def _start(run, cache, newest):
     return blank, points.load_rows(run.data_dir, run.area, start, newest)
 
 
-def _hour(run, row, out):
-    e = run.cfg.ensemble
+def _lines(cfg):
+    return {"high": cfg.ensemble.confidence_high, "medium": cfg.ensemble.confidence_medium}
+
+
+def _hour(run, row, out, since):
     return {
         "schema": 1,
         "notice": config.NOTICE,
         "area": run.area,
         "valid": format_time(row.valid),
+        # the first hour there is a file for, so a page does not ask for one from before it
+        "since": since or format_time(row.valid),
         "model": run.stamp,
-        "members": e.members,
-        "confidence": {"high": e.confidence_high, "medium": e.confidence_medium},
+        "members": run.cfg.ensemble.members,
+        "confidence": _lines(run.cfg),
         "peaks": run.lists(agreement(out, run.lines, INDEX_SCALE)),
     }
 
@@ -214,6 +219,7 @@ def _outlook(run, at, prev, fetch_forecast):
         "model": run.stamp,
         "hours": single["hours"],
         "members": run.cfg.ensemble.members,
+        "confidence": _lines(run.cfg),
         "days": found,
     }
     store.write_ensemble_outlook(run.data_dir, run.area, doc)
@@ -236,7 +242,7 @@ def run_area(area, data_dir, cache_dir, cfg, zones, ground_m, stamp, fetch_forec
     for row in rows[1:]:
         at, out = run.step(at, prev, row)
         if row.valid > after:
-            store.write_ensemble_hour(data_dir, area, _hour(run, row, out))
+            store.write_ensemble_hour(data_dir, area, _hour(run, row, out, published and published["since"]))
         prev = row
     save_cache(cache_dir, area, at)
     if fetch_forecast is not None:

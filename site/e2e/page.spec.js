@@ -152,3 +152,70 @@ test("a chosen zone with nothing raised reads only its levels", async ({ page })
   await expect(page.locator("#zone h3")).toBeVisible();
   await expect(page.locator("#zone")).not.toContainText("null");
 });
+
+const EXPLAIN = "Confidence is how many of 20 runs with slightly different weather give the same level. It does not say the model is right.";
+const NO_CONFIDENCE = "Confidence is not available for this hour.";
+
+test("a chosen zone says how far the runs agree on each level and on the surface", async ({ page }) => {
+  const agree = fixture("ensemble/baldy/latest.json");
+  Object.assign(agree.peaks.baldy, { wind: agree.peaks.baldy.wind.with(25, 79), wet: agree.peaks.baldy.wet.with(25, 59) });
+  expect(agree.peaks.baldy.surface[25]).toBe(75);
+  const problems = await open(page, { query: "?peak=baldy&band=3&aspect=NE", replace: { "ensemble/baldy/latest.json": agree } });
+  const zone = page.locator("#zone");
+  await expect(zone.locator("li", { hasText: "New snow" })).toContainText("Confidence: high");
+  await expect(zone.locator("li", { hasText: "Wind-drifted snow" })).toContainText("Confidence: medium");
+  await expect(zone.locator("li", { hasText: "Wet snow" })).toContainText("Confidence: low");
+  await expect(zone.locator("li", { hasText: "Buried weak layer" })).toContainText("Confidence: high");
+  await expect(zone.locator("p", { hasText: "Surface:" })).toContainText("Confidence: medium");
+  await expect(page.locator("#concerns")).toContainText(EXPLAIN);
+  await expect(page.locator("#concerns")).not.toContainText(NO_CONFIDENCE);
+  expect(problems).toEqual([]);
+});
+
+test("agreement from another hour is not shown", async ({ page }) => {
+  const other = { ...fixture("ensemble/baldy/latest.json"), valid: "2026-12-09T04:00Z" };
+  const problems = await open(page, {
+    query: "?peak=baldy&band=3&aspect=NE",
+    replace: { "ensemble/baldy/latest.json": other, "ensemble/baldy/outlook.json": 404 },
+  });
+  await expect(page.locator("#zone")).toContainText("Surface:");
+  await expect(page.locator("#concerns")).toContainText(NO_CONFIDENCE);
+  await expect(page.locator("#app")).not.toContainText("Confidence:");
+  await expect(page.locator("#app")).not.toContainText(EXPLAIN);
+  expect(problems.filter((problem) => !problem.includes("404"))).toEqual([]);
+});
+
+test("agreement by another model is not shown", async ({ page }) => {
+  const agree = fixture("ensemble/baldy/latest.json");
+  const other = { ...agree, model: { ...agree.model, params: "0000" } };
+  await open(page, { query: "?peak=baldy&band=3&aspect=NE", replace: { "ensemble/baldy/latest.json": other } });
+  await expect(page.locator("#concerns")).toContainText(NO_CONFIDENCE);
+  await expect(page.locator("#zone")).not.toContainText("Confidence:");
+});
+
+test("an area with no ensemble files shows everything else", async ({ page }) => {
+  const none = { "ensemble/bigbear/latest.json": 404, "ensemble/bigbear/outlook.json": 404 };
+  const problems = await open(page, { query: "?peak=sugarloaf&aspect=N", replace: none });
+  await expect(page.locator("#zone")).toContainText("Surface:");
+  await expect(page.locator("#concerns")).toContainText(NO_CONFIDENCE);
+  await expect(page.locator("#app")).not.toContainText("Confidence:");
+  expect(problems.filter((problem) => !problem.includes("404"))).toEqual([]);
+});
+
+test("old weather makes every confidence low", async ({ page }) => {
+  await open(page, { query: "?peak=baldy&band=3&aspect=E", now: "2026-12-09T12:30:00Z" });
+  const zone = page.locator("#zone");
+  await expect(zone.locator("li")).toHaveCount(4);
+  for (const item of await zone.locator("li").all()) await expect(item).toContainText("Confidence: low");
+  await expect(zone.locator("p", { hasText: "Surface:" })).toContainText("Confidence: low");
+});
+
+test("a past hour uses that hour's agreement, and says when there is none", async ({ page }) => {
+  await open(page, { query: "?peak=baldy&band=3&aspect=E&at=2026-12-09T05:00Z" });
+  await expect(page.locator("#zone li", { hasText: "New snow" })).toContainText("Confidence: high");
+  await expect(page.locator("#concerns")).toContainText(EXPLAIN);
+  await open(page, { query: "?peak=baldy&band=3&aspect=E&at=2026-12-05T15:00Z" });
+  await expect(page.locator("#zone")).toContainText("Surface:");
+  await expect(page.locator("#concerns")).toContainText(NO_CONFIDENCE);
+  await expect(page.locator("#zone")).not.toContainText("Confidence:");
+});

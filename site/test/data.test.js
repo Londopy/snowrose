@@ -37,7 +37,9 @@ test("the live view loads the newest hour, the outlook and the fourteen days bef
     "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07",
   ]);
   assert.equal(view.status.areas.baldy.last_valid, "2026-12-09T05:00Z");
-  assert.equal(asked.length, 17);
+  assert.equal(view.agree.valid, "2026-12-09T05:00Z");
+  assert.equal(view.agreeDays.issued, "2026-12-09T05:00Z");
+  assert.equal(asked.length, 19);
 });
 
 test("a missing outlook is an error that names the file", async () => {
@@ -108,4 +110,21 @@ test("a past hour that was never published is an error naming its file", async (
   serve();
   await assert.rejects(loadAt("baldy", "2026-12-07T03:00Z", BASE),
     (err) => err.file === "out/baldy/2026-12-07/03.json" && err.reason === "missing");
+});
+
+test("the ensemble's files are ones a view can do without", async () => {
+  serve({ "ensemble/baldy/latest.json": 404, "ensemble/baldy/outlook.json": 404 });
+  const view = await load("baldy", BASE);
+  assert.equal(view.agree, null);
+  assert.equal(view.agreeDays, null);
+  assert.equal(view.hour.valid, "2026-12-09T05:00Z");
+});
+
+test("a past hour from before the first ensemble file does not ask for one", async () => {
+  const asked = serve();
+  const view = await loadAt("baldy", "2026-12-05T15:00Z", BASE);
+  assert.equal(view.agree, null);
+  assert.deepEqual(asked.filter((file) => file.startsWith("ensemble/")), ["ensemble/baldy/latest.json"]);
+  const later = await loadAt("baldy", "2026-12-09T05:00Z", BASE);
+  assert.equal(later.agree.valid, "2026-12-09T05:00Z");
 });

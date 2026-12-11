@@ -177,6 +177,7 @@ def test_the_first_run_publishes_only_the_newest_hour(tmp_path):
 def test_later_runs_publish_each_new_hour(tmp_path):
     found = two_runs(tmp_path)
     hours = sorted(name for name in found if "2026-11-02" in name)
+    assert {json.loads(found[h])["since"] for h in hours} == {"2026-11-02T06:00Z"}
     assert [os.path.basename(h) for h in hours] == ["06.json", "07.json", "08.json", "09.json"]
     assert json.loads(found[os.path.join("ensemble", "baldy", "latest.json")])["valid"] == "2026-11-02T09:00Z"
 
@@ -232,6 +233,7 @@ def test_the_outlook_says_how_far_the_runs_agree_on_each_day(tmp_path):
     single = read(data / "outlook" / "baldy" / "latest.json")
     doc = read(data / "ensemble" / "baldy" / "outlook.json")
     assert (doc["issued"], doc["model"], doc["hours"]) == (single["issued"], STAMP, single["hours"])
+    assert doc["confidence"] == {"high": 80, "medium": 60} and doc["members"] == M
     assert [d["day"] for d in doc["days"]] == [d["day"] for d in single["days"]]
     leads = [d["lead_h"] for d in doc["days"]]
     assert leads == sorted(leads) and leads[-1] == single["hours"]
