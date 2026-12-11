@@ -78,7 +78,11 @@ function swatch(fill, label) {
 const legend = (entries) => h("ul", { class: "legend" }, entries.map(([fill, label]) => swatch(fill, label)));
 
 function drawPeaks() {
-  part("peaks").replaceChildren(...Object.entries(view.head.peaks).map(([slug, peak]) => h("a", {
+  const all = Object.entries(view.head.peaks);
+  // one peak leaves nothing to choose between
+  const peaks = all.length < 2 ? [] : all;
+  part("peaks").hidden = !peaks.length;
+  part("peaks").replaceChildren(...peaks.map(([slug, peak]) => h("a", {
     href: address({ ...state, peak: slug, aspect: null }),
     "aria-current": slug === state.peak ? "page" : null,
     "data-key": `peak:${slug}`,

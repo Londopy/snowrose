@@ -92,9 +92,9 @@ async function tick() {
 
 // until the overview is built the bare address lists every peak
 function home() {
-  plate({}, h("h1", {}, copy.page.allAreas), areas.map(({ name, peaks }) => [
+  plate({}, h("h1", {}, copy.page.allAreas), ...areas.flatMap(({ name, peaks }) => [
     h("h2", {}, name),
-    h("p", {}, peaks.map((peak) => [h("a", { href: `?peak=${peak.slug}` }, peak.name), " "])),
+    h("p", {}, peaks.flatMap((peak) => [h("a", { href: `?peak=${peak.slug}` }, peak.name), " "])),
   ]));
 }
 
