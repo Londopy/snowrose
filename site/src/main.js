@@ -6,8 +6,9 @@ import "./style.css";
 
 import areas from "./areas.json" with { type: "json" };
 import * as copy from "./copy.js";
-import { DataError, load, loadAt } from "./data.js";
+import { DataError, load, loadAt, loadOverview } from "./data.js";
 import { h } from "./dom.js";
+import * as home from "./home.js";
 import { patterns } from "./patterns.js";
 import * as peakPage from "./peak.js";
 import { parse } from "./route.js";
@@ -90,12 +91,35 @@ async function tick() {
   else peakPage.drawClock(view);
 }
 
-// until the overview is built the bare address lists every peak
-function home() {
-  plate({}, h("h1", {}, copy.page.allAreas), ...areas.flatMap(({ name, peaks }) => [
-    h("h2", {}, name),
-    h("p", {}, peaks.flatMap((peak) => [h("a", { href: `?peak=${peak.slug}` }, peak.name), " "])),
-  ]));
+async function homeTick() {
+  if (Date.now() - loadedTime >= REFRESH_MS) {
+    const mine = loads;
+    // a refresh that fails leaves the last good numbers up; their age shows, and each area greys in time
+    const fresh = await loadOverview().catch((err) => {
+      if (err instanceof DataError) return null;
+      throw err;
+    });
+    if (mine !== loads) return;
+    loadedTime = Date.now();
+    files = fresh ?? files;
+  }
+  home.draw({ overview: files }, new Date());
+}
+
+async function openHome(mine) {
+  frame(false, null, ...home.parts());
+  home.draw({ loading: true }, new Date());
+  try {
+    files = await loadOverview();
+  } catch (err) {
+    if (!(err instanceof DataError)) throw err;
+    if (mine === loads) home.draw({ error: err }, new Date(), start);
+    return;
+  }
+  if (mine !== loads) return;
+  loadedTime = Date.now();
+  home.draw({ overview: files }, new Date());
+  timer = setInterval(homeTick, MINUTE_MS);
 }
 
 async function start() {
@@ -107,7 +131,8 @@ async function start() {
   loaded = null;
   shown = location.search;
   if (asked.view === "home") {
-    home();
+    app.removeAttribute("data-stale");
+    openHome(mine);
     return;
   }
   plate({ role: "status" }, h("p", {}, at ? copy.state.loadingHour : copy.state.loading));

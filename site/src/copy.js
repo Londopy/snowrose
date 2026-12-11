@@ -53,6 +53,10 @@ export const home = {
   ice: (count, of) => `Ice on ${count} of ${of} steep zones.`,
   concern: (name, word, peak) => `${name}: ${word} on ${peak}.`,
   noConcerns: "Concerns: none noted.",
+  heading: "Model runs by area",
+  intro: (peaks) => `Hourly model output for ${peaks} Southern California peaks. Pick a peak for its snow surface by aspect and elevation.`,
+  old: "Read these as old.",
+  peaksOf: (area) => `Peaks in ${area}`,
 };
 
 export const page = {

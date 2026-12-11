@@ -26,5 +26,7 @@ All notable changes to socal-snow are listed here. The format follows
 - Snowrose, a peak page in `site/` that reads those files: surface by aspect and band, today's freeze and
   thaw, concern levels with the numbers behind them, the next two days, the last 14, and an
   archive of past hours, published to https://londo.me/snowrose/ once its tests pass.
+- Snowrose opens on an overview of the seven areas and has a page for each of the 34 peaks.
+  Links to a Baldy-area peak or to a past hour open as before.
 
 [Unreleased]: https://github.com/Londopy/snowrose/commits/main

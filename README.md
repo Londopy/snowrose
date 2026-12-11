@@ -16,7 +16,7 @@ likely ice, soft or wet, how much new and wind-moved snow has landed recently, a
 
 ## Status
 
-Early work. The model runs every hour and the peak page that reads it, Snowrose, is at
+Early work. The model runs every hour and the page that reads it, Snowrose, is at
 [londo.me/snowrose](https://londo.me/snowrose/).
 
 - [x] The snowpack model as a library with an hourly step ([socal-snowpack-sim#4](https://github.com/Londopy/socal-snowpack-sim/pull/4))
@@ -25,7 +25,8 @@ Early work. The model runs every hour and the peak page that reads it, Snowrose,
 - [x] Modelled melt-out set beside ten winters of Sentinel-2 snow cover ([report](docs/snowcover.md))
 - [ ] Modelled snow level checked against observations
 - [x] A peak page with refreeze and softening times by aspect ([londo.me/snowrose](https://londo.me/snowrose/))
-- [ ] A page for every area, an ensemble and confidence labels
+- [x] An overview of the seven areas and a page for each of the 34 peaks
+- [ ] An ensemble and confidence labels
 - [ ] An observation form
 
 Nothing will be presented as more than a model run until it has been checked against past winters,
@@ -50,10 +51,12 @@ backup, because GitHub drops most scheduled runs of a quiet repository):
 The numbers that are judgement calls (how far below the freezing level snow survives, how
 uncertain the snow level is) are named in [`src/socal_snow/config.toml`](src/socal_snow/config.toml).
 
-## The peak page
+## The page
 
-Snowrose, in [`site/`](site), is a single page that reads the published files from the `data` branch and shows
-one peak at a time: the surface on every aspect and band at the newest hour, today's freeze and
+Snowrose, in [`site/`](site), reads the published files from the `data` branch. It opens on an overview of
+the seven areas: new snow, the last storm's snow level, the overnight low, ridge wind, ice and the
+highest concerns for each, in fixed sentences, with a link to every peak. A peak's page
+(`?peak=throop`) shows the surface on every aspect and band at the newest hour, today's freeze and
 thaw by aspect, the concern levels and the numbers behind them, the next two days, the last 14,
 and any past hour from the archive. It is published to https://londo.me/snowrose/ from `main`
 once its tests pass. It needs Node 24.

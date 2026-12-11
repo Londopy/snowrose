@@ -52,6 +52,9 @@ function pastDays(base, area, before, seasonStart) {
 
 const stampPath = (time) => `${time.slice(0, 10)}/${time.slice(11, 13)}.json`;
 
+/** A few numbers for every area at its newest hour. */
+export const loadOverview = (base = defaultBase()) => get(base, "overview.json");
+
 /** The newest hour, the newest outlook, the run status and the 14 days before the outlook's first. */
 export async function load(area, base = defaultBase()) {
   const [status, hour, outlook] = await Promise.all([
