@@ -1,6 +1,10 @@
+import json
+from datetime import timedelta
+
 import numpy as np
 
 from socal_snow import cli, config, points, run
+from tests.rows import row
 
 
 def test_unknown_area_fails_and_names_the_known_ones(tmp_path, capsys):
@@ -129,17 +133,122 @@ def test_archive_refuses_a_time_off_the_hour_or_a_backwards_range(tmp_path, caps
 def test_run_asks_for_forecasts_only_from_cycles_up_to_its_own_hour(tmp_path, monkeypatch):
     asked = []
 
-    def fake_fetch_row(valid, cells, grid_north, http, cfg, newest_cycle=None):
-        asked.append((valid, newest_cycle, len(cells)))
+    def fake_fetch_rows(valid, cells_by_area, north_by_area, http, cfg, newest_cycle=None):
+        asked.append((valid, newest_cycle, sum(len(c) for c in cells_by_area.values())))
 
-    def fake_run_area(area, data_dir, now, *rest, fetch_forecast):
-        fetch_forecast(now)
-        asked.append(now)
+    def fake_run_area(area, data_dir, now, cfg, zones, ground_m, fetch_row, *rest, fetch_forecast):
+        hour = now.replace(minute=0, second=0, microsecond=0)
+        assert fetch_row(hour) is None and fetch_forecast(hour + timedelta(hours=1)) is None
         return {"area": area, "last_valid": None, "lag_h": None, "hours_added": 0, "stale": False}
 
-    monkeypatch.setattr(points, "fetch_row", fake_fetch_row)
+    monkeypatch.setattr(points, "fetch_rows", fake_fetch_rows)
     monkeypatch.setattr(run, "run_area", fake_run_area)
     assert cli.main(["run", "--area", "baldy", "--data", str(tmp_path)]) == 0
-    (valid, newest, cells), now = asked
-    assert valid == now and cells == 7
-    assert newest == now.replace(minute=0, second=0, microsecond=0)
+    hour = min(valid for valid, _, _ in asked)
+    assert all(newest == hour and cells == 7 for _, newest, cells in asked)
+
+
+def nothing_published(valid, cells_by_area, north_by_area, http, cfg, newest_cycle=None):
+    return None
+
+
+def statuses(data_dir):
+    with open(data_dir / "status.json", encoding="utf-8") as f:
+        return json.load(f)["areas"]
+
+
+def test_run_covers_every_area_by_default(tmp_path, monkeypatch):
+    monkeypatch.setattr(points, "fetch_rows", nothing_published)
+    cli.main(["run", "--data", str(tmp_path)])
+    assert list(statuses(tmp_path)) == sorted(config.area_names(config.load_config()))
+    assert len(statuses(tmp_path)) == 7
+
+
+def test_run_can_be_kept_to_some_areas(tmp_path, monkeypatch):
+    monkeypatch.setattr(points, "fetch_rows", nothing_published)
+    cli.main(["run", "--data", str(tmp_path), "--area", "baldy", "--area", "crest"])
+    assert list(statuses(tmp_path)) == ["baldy", "crest"]
+
+
+def test_one_area_failing_leaves_the_others_running(tmp_path, capsys, monkeypatch):
+    cfg = config.load_config()
+    start = config.season_start(cfg)
+    slugs = cli.load_tables("crest", cfg).zones.slugs
+    for valid in (start, start + timedelta(hours=2)):
+        points.append_row(tmp_path, "crest", slugs, row(valid, n=len(slugs)))
+    monkeypatch.setattr(points, "fetch_rows", nothing_published)
+    assert cli.main(["run", "--data", str(tmp_path)]) == 1
+    assert "crest" in capsys.readouterr().err
+    found = statuses(tmp_path)
+    assert "no row for" in found.pop("crest")["error"]
+    assert len(found) == 6 and all(s["error"] is None for s in found.values())
+
+
+def test_each_hour_is_downloaded_once_for_all_areas(tmp_path, monkeypatch):
+    start = config.season_start(config.load_config())
+    asked = []
+
+    def fake_fetch_rows(valid, cells_by_area, north_by_area, http, cfg, newest_cycle=None):
+        asked.append(valid)
+        if valid > start + timedelta(hours=2):
+            return None
+        return {area: row(valid, n=len(cells)) for area, cells in cells_by_area.items()}
+
+    monkeypatch.setattr(points, "fetch_rows", fake_fetch_rows)
+    assert cli.main(["run", "--data", str(tmp_path), "--max-hours", "2"]) == 0
+    assert len(asked) == len(set(asked))
+    assert {start + timedelta(hours=h) for h in range(3)} <= set(asked)
+    assert all(s["hours_added"] == 2 for s in statuses(tmp_path).values())
+
+
+def test_run_writes_an_overview_of_every_configured_area(tmp_path, monkeypatch):
+    cfg = config.load_config()
+    start = config.season_start(cfg)
+
+    def fake_fetch_rows(valid, cells_by_area, north_by_area, http, cfg, newest_cycle=None):
+        if valid <= start + timedelta(hours=2):
+            return {area: row(valid, n=len(cells)) for area, cells in cells_by_area.items()}
+
+    monkeypatch.setattr(points, "fetch_rows", fake_fetch_rows)
+    assert cli.main(["run", "--data", str(tmp_path), "--area", "crest", "--max-hours", "2"]) == 0
+    with open(tmp_path / "overview.json", encoding="utf-8") as f:
+        doc = json.load(f)
+    assert list(doc["areas"]) == config.area_names(cfg)
+    assert doc["notice"] == config.NOTICE and doc["levels"] == {"watch": 20, "elevated": 45, "strong": 75}
+    crest = doc["areas"].pop("crest")
+    assert crest["valid"] == "2026-11-01T02:00Z" and list(crest["peaks"]) == cli.load_tables("crest", cfg).zones.slugs
+    assert all(entry == {"valid": None} for entry in doc["areas"].values())
+
+
+def test_an_area_that_fails_keeps_its_place_in_the_overview(tmp_path, monkeypatch):
+    cfg = config.load_config()
+    start = config.season_start(cfg)
+
+    def fake_fetch_rows(valid, cells_by_area, north_by_area, http, cfg, newest_cycle=None):
+        if valid <= start + timedelta(hours=2):
+            return {area: row(valid, n=len(cells)) for area, cells in cells_by_area.items()}
+
+    monkeypatch.setattr(points, "fetch_rows", fake_fetch_rows)
+    assert cli.main(["run", "--data", str(tmp_path), "--area", "crest", "--max-hours", "2"]) == 0
+    slugs = cli.load_tables("crest", cfg).zones.slugs
+    points.append_row(tmp_path, "crest", slugs, row(start + timedelta(hours=4), n=len(slugs)))
+    assert cli.main(["run", "--data", str(tmp_path), "--area", "crest"]) == 1
+    with open(tmp_path / "overview.json", encoding="utf-8") as f:
+        assert json.load(f)["areas"]["crest"]["valid"] == "2026-11-01T02:00Z"
+
+
+def test_an_area_with_a_bad_table_leaves_the_others_running(tmp_path, capsys, monkeypatch):
+    load_tables = cli.load_tables
+
+    def broken(area, cfg):
+        if area == "jacinto":
+            raise ValueError("hrrr_cells.json has no HRRR cell for ['san_jacinto'] in area 'jacinto'")
+        return load_tables(area, cfg)
+
+    monkeypatch.setattr(cli, "load_tables", broken)
+    monkeypatch.setattr(points, "fetch_rows", nothing_published)
+    assert cli.main(["run", "--data", str(tmp_path)]) == 1
+    assert "jacinto: hrrr_cells.json has no HRRR cell" in capsys.readouterr().err
+    assert len(statuses(tmp_path)) == 6 and "jacinto" not in statuses(tmp_path)
+    with open(tmp_path / "overview.json", encoding="utf-8") as f:
+        assert len(json.load(f)["areas"]) == 7

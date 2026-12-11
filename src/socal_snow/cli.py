@@ -6,10 +6,12 @@ import os
 import sys
 from collections import namedtuple
 from datetime import datetime, timedelta, timezone
+from functools import partial
 
 from socal_snowpack.params import load_params
 
-from . import config, hrrr, points, run, zones
+from . import config, hrrr, overview, points, run, store, zones
+from .feed import Feed
 from .hindcast import archive, coverreport, events, report, snowcover, zonecells
 from .files import write_atomic
 from .times import parse_time
@@ -56,39 +58,75 @@ def cmd_cells(args, cfg):
 
 
 def cmd_run(args, cfg):
-    tables = load_tables(args.area, cfg)
+    failed = False
+    tables = {}
+    for area in args.area or config.area_names(cfg):
+        try:
+            tables[area] = load_tables(area, cfg)
+        except (ValueError, OSError) as e:
+            print(f"socal-snow: {area}: {e}", file=sys.stderr)
+            failed = True
+    cells = {area: t.cells for area, t in tables.items()}
+    north = {area: t.grid_north for area, t in tables.items()}
     http = hrrr.Http(cfg.hrrr.timeout_s, cfg.hrrr.retries)
 
     now = datetime.now(timezone.utc)
     newest_cycle = now.replace(minute=0, second=0, microsecond=0)
 
-    def fetch_row(valid):
-        return points.fetch_row(valid, tables.cells, tables.grid_north, http, cfg)
+    def fetch_rows(valid):
+        # an hour already past has no cycle after newest_cycle, so this serves analysed hours too
+        return points.fetch_rows(valid, cells, north, http, cfg, newest_cycle)
 
-    def fetch_forecast(valid):
-        return points.fetch_row(valid, tables.cells, tables.grid_north, http, cfg, newest_cycle=newest_cycle)
+    with Feed(fetch_rows, cfg.hrrr.hours_ahead, now + timedelta(hours=cfg.outlook.hours)) as feed:
+        for area, t in tables.items():
+            fetch_row = partial(feed.row, area)
+            try:
+                status = run.run_area(
+                    area,
+                    args.data,
+                    now,
+                    cfg,
+                    t.zones,
+                    t.ground_m,
+                    fetch_row,
+                    config.model_stamp(),
+                    args.max_hours or cfg.run.max_hours,
+                    fetch_forecast=fetch_row,
+                )
+            except (ValueError, OSError, hrrr.GridChanged) as e:
+                print(f"socal-snow: {area}: {e}", file=sys.stderr)
+                failed = True
+                continue
+            failed |= _stuck(area, status)
+    _write_overview(args.data, now, cfg)
+    return int(failed)
 
-    status = run.run_area(
-        args.area,
-        args.data,
-        now,
-        cfg,
-        tables.zones,
-        tables.ground_m,
-        fetch_row,
-        config.model_stamp(),
-        args.max_hours or cfg.run.max_hours,
-        fetch_forecast=fetch_forecast,
-    )
+
+def _write_overview(data_dir, now, cfg):
+    """Every configured area from what is published, whether or not this run reached it."""
+    levels = run.levels(load_params(), cfg)
+    entries = {}
+    for area in config.area_names(cfg):
+        newest = store.read_latest(data_dir, area)
+        records = []
+        if newest:
+            last = parse_time(newest["valid"])
+            records = store.read_hours(data_dir, area, last - timedelta(days=cfg.overview.days), last)
+        entries[area] = overview.entry(records, levels, cfg)
+    store.write_overview(data_dir, overview.document(entries, now, levels))
+
+
+def _stuck(area, status):
+    """Say where an area's run got to. True when it is behind and gained nothing."""
     if status["stale"] and status["hours_added"] == 0:
         # exit non-zero so the scheduled job goes red instead of idling quietly behind
-        print(f"socal-snow: {args.area} is stuck at {status['last_valid']}, lag {status['lag_h']} h", file=sys.stderr)
-        return 1
+        print(f"socal-snow: {area} is stuck at {status['last_valid']}, lag {status['lag_h']} h", file=sys.stderr)
+        return True
     if status["last_valid"] is None:
-        print(f"{args.area}: the season has not started")
+        print(f"{area}: the season has not started")
     else:
-        print(f"{args.area}: {status['last_valid']}, +{status['hours_added']} h, lag {status['lag_h']} h")
-    return 0
+        print(f"{area}: {status['last_valid']}, +{status['hours_added']} h, lag {status['lag_h']} h")
+    return False
 
 
 def _time(text, option):
@@ -162,8 +200,8 @@ def main(argv=None):
     p = sub.add_parser("cells", help="find the HRRR grid cell nearest each of an area's peaks")
     p.add_argument("--area", required=True)
     p.set_defaults(run=cmd_cells)
-    p = sub.add_parser("run", help="bring an area's archive, model state and published hours up to now")
-    p.add_argument("--area", required=True)
+    p = sub.add_parser("run", help="bring every area's archive, model state and published hours up to now")
+    p.add_argument("--area", action="append", help="an area to run; repeat for more (default: all)")
     p.add_argument("--data", required=True, help="folder holding points/, state/, out/ and status.json")
     p.add_argument("--max-hours", type=int, help="most hours to catch up in this run")
     p.set_defaults(run=cmd_run)

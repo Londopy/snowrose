@@ -20,12 +20,12 @@ Early work. The model runs every hour and the peak page that reads it, Snowrose,
 [londo.me/snowrose](https://londo.me/snowrose/).
 
 - [x] The snowpack model as a library with an hourly step ([socal-snowpack-sim#4](https://github.com/Londopy/socal-snowpack-sim/pull/4))
-- [x] Hourly HRRR ingest and model runs for the Baldy area
+- [x] Hourly HRRR ingest and model runs for all seven areas
 - [x] Ten past winters replayed and set beside documented avalanches and ice accidents ([report](docs/hindcast.md))
 - [x] Modelled melt-out set beside ten winters of Sentinel-2 snow cover ([report](docs/snowcover.md))
 - [ ] Modelled snow level checked against observations
 - [x] A peak page with refreeze and softening times by aspect ([londo.me/snowrose](https://londo.me/snowrose/))
-- [ ] All seven areas, an ensemble and confidence labels
+- [ ] A page for every area, an ensemble and confidence labels
 - [ ] An observation form
 
 Nothing will be presented as more than a model run until it has been checked against past winters,
@@ -110,11 +110,12 @@ To rebuild the reports, check out the `hindcast` branch into a folder and run
 ```
 pip install -e .[dev]
 pytest -q                                           # offline
-socal-snow run --area baldy --data data-local/run --max-hours 3
+socal-snow run --data data-local/run --max-hours 3
 ```
 
-The last line downloads about 50 MB from AWS and writes three modelled hours, starting at the
-season start in `config.toml`. Run it again and it carries on from where it stopped.
+The last line downloads about 80 MB from AWS and writes three modelled hours for every area,
+starting at the season start in `config.toml`. Run it again and it carries on from where it
+stopped. `--area baldy` keeps it to one area and can be repeated.
 
 ## Data
 

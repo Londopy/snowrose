@@ -105,12 +105,6 @@ def fetch_rows(valid, cells_by_area, north_by_area, http, cfg, newest_cycle=None
     return None
 
 
-def fetch_row(valid, cells, grid_north, http, cfg, newest_cycle=None):
-    """The row for one valid hour at one set of cells, or None."""
-    rows = fetch_rows(valid, {"": cells}, {"": grid_north}, http, cfg, newest_cycle)
-    return rows and rows[""]
-
-
 def fill_gap(before, after):
     """Rows for the hours missing between two rows: the fields at the hour interpolated in time,
     no precipitation, and lead_h 0 with cycle equal to valid to mark them as made up."""
