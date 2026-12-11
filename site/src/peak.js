@@ -87,10 +87,16 @@ function drawPeaks() {
       go({ peak: slug, aspect: null });
     },
   }, peak.name)));
-  // on a phone the tabs scroll in one row; keep the chosen one in view without moving the page
+  revealTab();
+  // the tabs widen when the font arrives, which can be after the first draw
+  document.fonts.ready.then(revealTab);
+}
+
+// on a phone the tabs scroll in one row; keep the chosen one in view without moving the page
+function revealTab() {
   const nav = part("peaks");
-  const chosen = nav.querySelector("[aria-current]");
-  if (chosen.offsetLeft + chosen.offsetWidth > nav.clientWidth) nav.scrollLeft = chosen.offsetLeft + chosen.offsetWidth - nav.clientWidth;
+  const chosen = nav?.querySelector("[aria-current]");
+  if (chosen && chosen.offsetLeft + chosen.offsetWidth > nav.clientWidth) nav.scrollLeft = chosen.offsetLeft + chosen.offsetWidth - nav.clientWidth;
 }
 
 function bandButton(band) {
