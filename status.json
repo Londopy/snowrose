@@ -3,7 +3,7 @@
   "baldy": {
    "area": "baldy",
    "error": null,
-   "hours_added": 1,
+   "hours_added": 0,
    "lag_h": 0.3,
    "last_valid": "2026-12-11T03:00Z",
    "model": {
@@ -13,7 +13,7 @@
     "socal_snowpack": "204ff71372ec"
    },
    "outlook_h": 45,
-   "ran_at": "2026-12-11T03:15Z",
+   "ran_at": "2026-12-11T03:17Z",
    "stale": false
   }
  },
