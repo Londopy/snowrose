@@ -1,7 +1,7 @@
 {
  "notice": "Experimental model run. Not validated against field observations. Not an avalanche forecast.",
- "valid": "2026-12-01T00:00Z",
- "file": "2026-12-01.npz",
+ "valid": "2026-12-04T00:00Z",
+ "file": "2026-12-04.npz",
  "model": {
   "socal_snowpack": "204ff71372ec",
   "socal_snow": "0.1.0",

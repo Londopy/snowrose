@@ -1,0 +1,3 @@
+{"schema": 1, "notice": "Experimental model run. Not validated against field observations. Not an avalanche forecast.", "area": "wrightwood", "peaks": ["wright"], "hours": {
+"2026-12-04T00:00Z": {"cycle": "2026-12-03T23:00Z", "lead_h": 1, "t2m_c": [1.68], "z0c_m": [3124.48], "rh0c_pct": [68.0], "t700_c": [-0.52], "z700_m": [3060.58], "t500_c": [-14.31], "z500_m": [5689.64], "u700_ms": [10.03], "v700_ms": [1.12], "precip_mm": [0.0], "cloud_pct": [100.0], "sw_wm2": [58.5]}
+}}
