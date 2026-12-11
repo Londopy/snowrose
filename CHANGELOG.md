@@ -13,6 +13,8 @@ All notable changes to socal-snow are listed here. The format follows
 - All seven areas configured, with their zone and HRRR cell tables.
 - The hourly run covers every area from one download of each HRRR hour. An area that fails is
   reported and the others carry on.
+- `overview.json` on the `data` branch: new snow, the last storm's snow level, the overnight low,
+  ridge wind, ice and the highest concerns for each area.
 - An archive of HRRR values at every peak for the ten winters from 2016-17, on the `hindcast` branch.
 - A hindcast report that replays those winters and sets the model's flags beside documented
   avalanches and falls on ice, with a storm-total rule as the baseline to beat.

@@ -10,7 +10,7 @@ from functools import partial
 
 from socal_snowpack.params import load_params
 
-from . import config, hrrr, points, run, zones
+from . import config, hrrr, overview, points, run, store, zones
 from .feed import Feed
 from .hindcast import archive, coverreport, events, report, snowcover, zonecells
 from .files import write_atomic
@@ -92,7 +92,22 @@ def cmd_run(args, cfg):
                 failed = True
                 continue
             failed |= _stuck(area, status)
+    _write_overview(args.data, now, cfg)
     return int(failed)
+
+
+def _write_overview(data_dir, now, cfg):
+    """Every configured area from what is published, whether or not this run reached it."""
+    levels = run.levels(load_params(), cfg)
+    entries = {}
+    for area in config.area_names(cfg):
+        newest = store.read_latest(data_dir, area)
+        records = []
+        if newest:
+            last = parse_time(newest["valid"])
+            records = store.read_hours(data_dir, area, last - timedelta(days=cfg.overview.days), last)
+        entries[area] = overview.entry(records, levels, cfg)
+    store.write_overview(data_dir, overview.document(entries, now, levels))
 
 
 def _stuck(area, status):

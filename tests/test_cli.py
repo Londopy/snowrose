@@ -199,3 +199,39 @@ def test_each_hour_is_downloaded_once_for_all_areas(tmp_path, monkeypatch):
     assert len(asked) == len(set(asked))
     assert {start + timedelta(hours=h) for h in range(3)} <= set(asked)
     assert all(s["hours_added"] == 2 for s in statuses(tmp_path).values())
+
+
+def test_run_writes_an_overview_of_every_configured_area(tmp_path, monkeypatch):
+    cfg = config.load_config()
+    start = config.season_start(cfg)
+
+    def fake_fetch_rows(valid, cells_by_area, north_by_area, http, cfg, newest_cycle=None):
+        if valid <= start + timedelta(hours=2):
+            return {area: row(valid, n=len(cells)) for area, cells in cells_by_area.items()}
+
+    monkeypatch.setattr(points, "fetch_rows", fake_fetch_rows)
+    assert cli.main(["run", "--data", str(tmp_path), "--area", "crest", "--max-hours", "2"]) == 0
+    with open(tmp_path / "overview.json", encoding="utf-8") as f:
+        doc = json.load(f)
+    assert list(doc["areas"]) == config.area_names(cfg)
+    assert doc["notice"] == config.NOTICE and doc["levels"] == {"watch": 20, "elevated": 45, "strong": 75}
+    crest = doc["areas"].pop("crest")
+    assert crest["valid"] == "2026-11-01T02:00Z" and list(crest["peaks"]) == cli.load_tables("crest", cfg).zones.slugs
+    assert all(entry == {"valid": None} for entry in doc["areas"].values())
+
+
+def test_an_area_that_fails_keeps_its_place_in_the_overview(tmp_path, monkeypatch):
+    cfg = config.load_config()
+    start = config.season_start(cfg)
+
+    def fake_fetch_rows(valid, cells_by_area, north_by_area, http, cfg, newest_cycle=None):
+        if valid <= start + timedelta(hours=2):
+            return {area: row(valid, n=len(cells)) for area, cells in cells_by_area.items()}
+
+    monkeypatch.setattr(points, "fetch_rows", fake_fetch_rows)
+    assert cli.main(["run", "--data", str(tmp_path), "--area", "crest", "--max-hours", "2"]) == 0
+    slugs = cli.load_tables("crest", cfg).zones.slugs
+    points.append_row(tmp_path, "crest", slugs, row(start + timedelta(hours=4), n=len(slugs)))
+    assert cli.main(["run", "--data", str(tmp_path), "--area", "crest"]) == 1
+    with open(tmp_path / "overview.json", encoding="utf-8") as f:
+        assert json.load(f)["areas"]["crest"]["valid"] == "2026-11-01T02:00Z"

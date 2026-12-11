@@ -7,6 +7,7 @@ the status file has the same form with minutes.
 
 ```
 status.json                         last run per area
+overview.json                       a few numbers for each area at its newest hour
 points/<area>/<YYYY-MM-DD>.json     what HRRR said at each peak, one line per hour
 out/<area>/<YYYY-MM-DD>/<HH>.json   the published record for one hour
 out/<area>/latest.json              a copy of the newest hour record
@@ -147,6 +148,37 @@ last run).
 One run covers every area, from one download of each HRRR hour. An area that fails writes its
 status first and the others carry on. The run exits non-zero when any area failed, or is stale
 and added nothing, so the scheduled job shows red instead of falling behind unnoticed.
+
+## overview.json
+
+Written at the end of every run from the hour records already published, for a page that lists
+the areas. It has `ran_at`, `levels` as in the outlook, and under `areas` one entry per
+configured area, in the order of `config.toml`. An area with no hours yet has `"valid": null`
+and nothing else. An area whose run failed keeps the entry of its newest published hour, so
+`valid` says how old it is.
+
+```json
+{"valid": "2026-12-11T02:00Z",
+ "new_snow_mm": 12.4,
+ "storm": {"ended": "2026-12-09T11:00Z", "snow_level_m": 1830},
+ "low": {"night_of": "2026-12-09", "t_c": -4.1},
+ "wind": {"speed_ms": 11.2, "from_deg": 250},
+ "ice": [12, 160],
+ "concerns": [{"problem": "wind", "level": 2, "peak": "throop"}],
+ "peaks": {"throop": {"level": 2, "ice": [3, 24]}}}
+```
+
+Only zones with steep terrain are counted.
+
+| Key | What it holds |
+| --- | --- |
+| `new_snow_mm` | snow water over the 72 hours to `valid` at each peak's highest steep band; the largest of the peaks |
+| `storm` | the newest storm in the last 14 days, or null: hours with at least 0.1 mm at the area's wettest peak, joined across fewer than 12 dry hours, adding up to 5 mm or more. `ended` is its last wet hour and `snow_level_m` the mean snow level there, weighted by precipitation, to 10 m |
+| `low` | the lowest temperature at the 2,600 to 2,900 m band over the peaks, from 18:00 to 09:00 local standard time, and the local day that night began. Tonight is used once `valid` is past 04:00; before that, the last finished night. Null when none of that night's hours are published |
+| `wind` | the newest hour at the peak where it is strongest |
+| `ice` | zones whose surface reads ice at `valid`, and the zones counted |
+| `concerns` | up to two problems at "watch" or above at `valid`, highest index first, each with the peak it is highest on. `level` is 0 to 3: none noted, watch, elevated, strong signal |
+| `peaks` | per peak, its highest `level` over the four problems and its own `ice` pair |
 
 ## The hindcast branch's snow cover
 

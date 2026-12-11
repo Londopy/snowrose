@@ -96,6 +96,15 @@ def read_hours(data_dir, area, first, last):
     return found
 
 
+def read_latest(data_dir, area):
+    """The newest published hour record, or None before the first."""
+    return _load(os.path.join(str(data_dir), "out", area, "latest.json"))
+
+
+def write_overview(data_dir, doc):
+    write_atomic(os.path.join(str(data_dir), "overview.json"), _dump(doc))
+
+
 def _day_path(data_dir, area, day):
     return os.path.join(str(data_dir), "days", area, f"{day}.json")
 

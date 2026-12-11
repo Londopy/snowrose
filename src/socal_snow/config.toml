@@ -54,6 +54,17 @@ min_events = 10              # with fewer incidents than this, a verdict is mark
 hours = 48                   # as far as HRRR's long cycles reach
 archive_block_h = 12         # one outlook is kept for the archive per block of this many UTC hours
 
+[overview]
+days = 14                    # how far back an area's entry looks for its last storm
+new_snow_h = 72
+wet_mm = 0.1                 # an hour with less precipitation than this is dry
+dry_gap_h = 12               # wet hours with fewer dry ones between them are one storm
+storm_mm = 5.0               # less than this in all is not a storm
+low_band = 2                 # its middle is 2,750 m, 9,022 ft
+night_from_h = 18            # a night runs from this local hour ...
+night_to_h = 9               # ... to this one the next morning
+night_counts_from_h = 4      # tonight's low is shown once the newest hour is past this
+
 [site]
 utc_offset_h = -8            # local days are cut at standard time all winter, as in [hindcast]
 watch = 0.2                  # an index at or above this reads "watch"; hand-set, below the model's "elevated"
