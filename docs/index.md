@@ -11,7 +11,7 @@ On 7 avalanche incidents the index is behind the storm baseline: 7 hits with ski
 - The model is run 20 times with slightly different weather. In each run a zone's level is 1 to 5, from its highest problem index against the lines 0.2, 0.45, 0.75, 1.0.
 - The index is the level of the run 80% of the way up, so runs that disagree push it up and never down.
 - It may not read 1 with 15 mm of new snow water at the band in the last 48 hours, with 3 or more hours of ridge wind at 15 m/s on dry snow in that time, during rain on snow, or in the 24 hours from the first hour above freezing after such a snowfall. It reads 2 then.
-- When the runs at the two ends are 2 or more levels apart there is no index, written 0.
+- When the runs a fifth of the way in from each end are 2 or more levels apart there is no index, written 0.
 - Here a day is flagged on a peak when any steep zone reaches 3 in any hour of the local day. Hits, chance and skill are worked out as in the [hindcast report](hindcast.md): an incident is a hit when its peak is flagged within 1 day of its date, and skill is hits less the hits random snowy dates would score, per incident.
 - The storm baseline flags a peak and band when 30 mm of snow water falls within 2 days, that day and the next 2.
 - No setting was changed after seeing these results. Model: socal_snowpack 204ff71372ec, socal_snow 0.1.0, params b92c093f9cfb, ingest 73e8900b090e.
@@ -41,9 +41,9 @@ The index flagged every incident it was tested on.
 
 ## Each winter
 
-Flagged peak-days, and the share of zone-days on steep ground whose highest index that day was each level.
+Flagged peak-days, and the share of zone-days on steep ground whose highest index that day was each level. A zone-day counts as no index only when every hour of it had none.
 
-| winter | peak-days | index flagged | baseline flagged | no index | 1 | 2 | 3 | 4 | 5 | problems |
+| winter | peak-days | index flagged | baseline flagged | no index all day | 1 | 2 | 3 | 4 | 5 | problems |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 2016-17 | 6120 | 3457 | 867 | 0% | 47% | 29% | 14% | 4% | 7% | - |
 | 2017-18 | 6120 | 769 | 223 | 0% | 81% | 16% | 1% | 1% | 1% | - |

@@ -202,6 +202,19 @@ test("day agreement for another outlook is not shown", async ({ page }) => {
   await expect(page.locator("#next")).not.toContainText("Confidence:");
 });
 
+test("an outlook that has not been renewed for hours is low, however the runs agree", async ({ page }) => {
+  const issued = "2026-12-08T21:00Z";
+  await open(page, {
+    replace: {
+      "outlook/baldy/latest.json": { ...fixture("outlook/baldy/latest.json"), issued },
+      "ensemble/baldy/outlook.json": { ...agreeing(100), issued },
+    },
+  });
+  const today = page.locator("#today .daylevels li");
+  await expect(today).toHaveCount(4);
+  for (const item of await today.all()) await expect(item).toContainText("Confidence: low");
+});
+
 test("a day's confidence is that of the least sure aspect at its level", async ({ page }) => {
   const doc = agreeing(100);
   const wet = outlook.days[0].peaks.baldy.wet;

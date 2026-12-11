@@ -6,6 +6,7 @@ from datetime import timedelta
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 from socal_snowpack.params import load_params
 from socal_snowpack.state import empty_state
 
@@ -200,6 +201,37 @@ def test_no_cache_gives_the_same_files_as_one(tmp_path):
         shutil.rmtree(cache)
 
     assert two_runs(tmp_path / "kept") == two_runs(tmp_path / "lost", lose)
+
+
+def _cut_short(cache):
+    path = cache / "baldy.npz"
+    path.write_bytes(path.read_bytes()[:2000])
+
+
+def _empty(cache):
+    (cache / "baldy.npz").write_bytes(b"")
+
+
+def _not_a_cache(cache):
+    (cache / "baldy.npz").write_bytes(b"not a cache at all")
+
+
+def _without(name):
+    def drop(cache):
+        path = cache / "baldy.npz"
+        with np.load(path) as z:
+            kept = {k: z[k] for k in z.files if k != name}
+        np.savez_compressed(path, **kept)
+
+    return drop
+
+
+@pytest.mark.parametrize("damage", [_cut_short, _empty, _not_a_cache, _without("recent_snow_mm"), _without("swe_mm")])
+def test_a_cache_that_cannot_be_read_is_thrown_away(tmp_path, damage):
+    def lose(cache):
+        shutil.rmtree(cache)
+
+    assert two_runs(tmp_path / "a", damage) == two_runs(tmp_path / "b", lose)
 
 
 def test_the_cache_is_what_a_run_starts_from(tmp_path):

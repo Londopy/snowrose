@@ -154,9 +154,14 @@ function drawSurface() {
 }
 
 // the confidence line for a share of agreeing runs; an archive hour is read as it stood, with weather of its own hour
-function sure(share, lines, leadH = 0) {
-  const lagH = view.at ? 0 : ageHours(view.hour.valid, view.now);
+function sure(share, lines, leadH = 0, since = view.hour.valid) {
+  const lagH = view.at ? 0 : ageHours(since, view.now);
   return copy.confidence.label(copy.confidence.words[confidence(share, { lagH, leadH, lines })]);
+}
+
+// a forecast that was not renewed is as old as its issue time, however new the hour beside it
+function older() {
+  return view.agreeDays.issued < view.hour.valid ? view.agreeDays.issued : view.hour.valid;
 }
 
 function dayLevels(name, day) {
@@ -166,7 +171,7 @@ function dayLevels(name, day) {
     const names = top.aspects.map((a) => view.head.aspects[a]).join(", ");
     return {
       name: copy.PROBLEMS[key], word: top.word, where: names && copy.concerns.on(names),
-      sure: agree && sure(weakest(agree.peaks[state.peak][key], top.zones), view.agreeDays.confidence, agree.lead_h),
+      sure: agree && sure(weakest(agree.peaks[state.peak][key], top.zones), view.agreeDays.confidence, agree.lead_h, older()),
     };
   });
   return h("div", { class: "daylevels" }, h("h3", {}, copy.today.levels), levelList(entries));

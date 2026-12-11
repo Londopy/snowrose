@@ -144,7 +144,7 @@ def to_markdown(r):
         f"- The model is run {rules['members']} times with slightly different weather. In each run a zone's level is 1 to 5, from its highest problem index against the lines {', '.join(str(v) for v in rules['lines'])}.",
         f"- The index is the level of the run {rules['percentile']}% of the way up, so runs that disagree push it up and never down.",
         f"- It may not read 1 with {rules['snow_floor_mm']:.0f} mm of new snow water at the band in the last {rules['snow_floor_h']} hours, with {rules['wind_floor_hours']} or more hours of ridge wind at {rules['wind_floor_ms']:.0f} m/s on dry snow in that time, during rain on snow, or in the {rules['warm_floor_h']} hours from the first hour above freezing after such a snowfall. It reads 2 then.",
-        f"- When the runs at the two ends are {rules['no_index_spread']} or more levels apart there is no index, written 0.",
+        f"- When the runs a fifth of the way in from each end are {rules['no_index_spread']} or more levels apart there is no index, written 0.",
         f"- Here a day is flagged on a peak when any steep zone reaches {rules['flag_at']} in any hour of the local day. Hits, chance and skill are worked out as in the [hindcast report](hindcast.md): an incident is a hit when its peak is flagged within {report._count(rules['match_days'], 'day', 'days')} of its date, and skill is hits less the hits random snowy dates would score, per incident.",
         f"- The storm baseline flags a peak and band when {rules['baseline_storm_mm']:.0f} mm of snow water falls within {report._count(rules['baseline_window_days'], 'day', 'days')}, that day and the next {rules['baseline_flag_days']}.",
         f"- No setting was changed after seeing these results. Model: {stamp}.",
@@ -172,8 +172,9 @@ def to_markdown(r):
         "The index flagged every incident it was tested on."
     ]
     lines += ["", "## Each winter", "",
-              "Flagged peak-days, and the share of zone-days on steep ground whose highest index that day was each level.", "",
-              "| winter | peak-days | index flagged | baseline flagged | no index | 1 | 2 | 3 | 4 | 5 | problems |",
+              "Flagged peak-days, and the share of zone-days on steep ground whose highest index that day was each level. "
+              "A zone-day counts as no index only when every hour of it had none.", "",
+              "| winter | peak-days | index flagged | baseline flagged | no index all day | 1 | 2 | 3 | 4 | 5 | problems |",
               "|---|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
     for year, w in sorted(_by_winter(r["winters"]).items()):
         shares = w["levels"] / max(w["peak_days"], 1)

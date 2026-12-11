@@ -9,6 +9,7 @@ import dataclasses
 import json
 import math
 import os
+import zipfile
 from datetime import UTC, datetime, timedelta
 
 import numpy as np
@@ -119,16 +120,21 @@ def save_cache(cache_dir, area, cache):
 
 
 def load_cache(cache_dir, area):
+    """The kept members, or None when there are none or the file cannot be read: one cut short,
+    or written by a model with other fields. The run then steps the season again."""
     path = _cache_path(cache_dir, area)
     if not os.path.exists(path):
         return None
-    with np.load(path) as z:
-        head = json.loads(str(z["head"]))
-        fields = {f.name: z[f.name] for f in dataclasses.fields(State)}
-        high = z["high"]
-        recent = dangerindex.Recent(**{f.name: z[f"recent_{f.name}"] for f in dataclasses.fields(dangerindex.Recent)})
-    fields["hour_index"] = int(fields["hour_index"])
-    return Cache(parse_time(head["valid"]), head["model"], State(**fields), high, recent)
+    try:
+        with np.load(path) as z:
+            head = json.loads(str(z["head"]))
+            fields = {f.name: z[f.name] for f in dataclasses.fields(State)}
+            high = z["high"]
+            recent = dangerindex.Recent(**{f.name: z[f"recent_{f.name}"] for f in dataclasses.fields(dangerindex.Recent)})
+        fields["hour_index"] = int(fields["hour_index"])
+        return Cache(parse_time(head["valid"]), head["model"], State(**fields), high, recent)
+    except (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile):
+        return None
 
 
 @dataclasses.dataclass(frozen=True)
