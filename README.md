@@ -26,7 +26,8 @@ Early work. The model runs every hour and the peak page that reads it, Snowrose,
 - [ ] Modelled snow level checked against observations
 - [x] A peak page with refreeze and softening times by aspect ([londo.me/snowrose](https://londo.me/snowrose/))
 - [ ] All seven areas, an ensemble and confidence labels
-- [ ] An observation form
+- [ ] Field observations to check the model against, read from the conditions reports on
+      [Kickstep](https://kickstep.londo.me/) once those are open, in place of a form of its own
 
 Nothing will be presented as more than a model run until it has been checked against past winters,
 a full season of field observations and a review by an avalanche professional.
