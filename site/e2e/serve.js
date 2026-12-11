@@ -13,7 +13,7 @@ export const fixture = (file) => JSON.parse(readFileSync(FIXTURES + file, "utf8"
  * and no file is answered until `hold` resolves.
  * Returns the list of console errors and failed requests seen.
  */
-export async function open(page, { query = "", now = "2026-12-09T05:20:00Z", replace = {}, ticking = false, hold = null } = {}) {
+export async function open(page, { query = "?peak=baldy", now = "2026-12-09T05:20:00Z", replace = {}, ticking = false, hold = null } = {}) {
   const problems = [];
   page.on("console", (message) => {
     if (message.type() === "error") problems.push(message.text());

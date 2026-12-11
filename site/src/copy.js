@@ -42,9 +42,27 @@ export const fmt = {
 
 export const PROBLEMS = { storm: "New snow", wind: "Wind-drifted snow", wet: "Wet snow", persistent: "Buried weak layer" };
 
+// the overview's sentences for one area
+export const home = {
+  newSnow: (amount) => `${amount[0].toUpperCase()}${amount.slice(1)} of new snow in the last 3 days.`,
+  noNewSnow: "No new snow in the last 3 days.",
+  storm: (ft) => `The last storm's snow level was about ${ft} ft.`,
+  noStorm: "No storm in the last 14 days.",
+  low: (temp) => `Last night's low at 9,000 ft was ${temp}.`,
+  wind: (speed, from) => `Ridge wind ${speed} from ${from}.`,
+  ice: (count, of) => `Ice on ${count} of ${of} steep zones.`,
+  concern: (name, word, peak) => `${name}: ${word} on ${peak}.`,
+  noConcerns: "Concerns: none noted.",
+  heading: "Model runs by area",
+  intro: (peaks) => `Hourly model output for ${peaks} Southern California peaks. Pick a peak for its snow surface by aspect and elevation.`,
+  old: "Read these as old.",
+  unreadable: "This area's numbers could not be read.",
+  peaksOf: (area) => `Peaks in ${area}`,
+};
+
 export const page = {
   brand: "Snowrose",
-  areas: { baldy: "Baldy area" },
+  allAreas: "All areas",
   skip: "Skip to the model output",
   sections: "Sections",
   nav: { surface: "Surface", today: "Today", concerns: "Concerns", next: "Next days", past: "Last 14 days", record: "Record", archive: "Archive" },
