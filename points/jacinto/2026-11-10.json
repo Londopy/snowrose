@@ -1,0 +1,3 @@
+{"schema": 1, "notice": "Experimental model run. Not validated against field observations. Not an avalanche forecast.", "area": "jacinto", "peaks": ["san_jacinto", "jean", "marion"], "hours": {
+"2026-11-10T00:00Z": {"cycle": "2026-11-09T23:00Z", "lead_h": 1, "t2m_c": [10.08, 8.96, 8.27], "z0c_m": [4356.24, 4328.64, 4346.24], "rh0c_pct": [15.0, 15.0, 15.0], "t700_c": [7.5, 7.5, 7.56], "z700_m": [3157.36, 3157.33, 3157.33], "t500_c": [-10.13, -10.13, -10.19], "z500_m": [5836.23, 5836.29, 5836.17], "u700_ms": [0.4, 0.49, 0.46], "v700_ms": [-1.55, -1.4, -1.53], "precip_mm": [0.0, 0.0, 0.0], "cloud_pct": [0.0, 0.0, 0.0], "sw_wm2": [119.1, 122.6, 122.6]}
+}}
