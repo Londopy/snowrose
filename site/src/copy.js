@@ -42,6 +42,19 @@ export const fmt = {
 
 export const PROBLEMS = { storm: "New snow", wind: "Wind-drifted snow", wet: "Wet snow", persistent: "Buried weak layer" };
 
+// the overview's sentences for one area
+export const home = {
+  newSnow: (amount) => `${amount[0].toUpperCase()}${amount.slice(1)} of new snow in the last 3 days.`,
+  noNewSnow: "No new snow in the last 3 days.",
+  storm: (ft) => `The last storm's snow level was about ${ft} ft.`,
+  noStorm: "No storm in the last 14 days.",
+  low: (temp) => `Last night's low at 9,000 ft was ${temp}.`,
+  wind: (speed, from) => `Ridge wind ${speed} from ${from}.`,
+  ice: (count, of) => `Ice on ${count} of ${of} steep zones.`,
+  concern: (name, word, peak) => `${name}: ${word} on ${peak}.`,
+  noConcerns: "Concerns: none noted.",
+};
+
 export const page = {
   brand: "Snowrose",
   allAreas: "All areas",
