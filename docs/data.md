@@ -144,8 +144,9 @@ newest modelled hour is more than 6 hours old, or the season has started and the
 published or kept, null if it did neither), `model`, and `error` (null, or what stopped the
 last run).
 
-A run that fails still writes its status first. A run that is stale and added nothing exits
-non-zero, so the scheduled job shows red instead of falling behind unnoticed.
+One run covers every area, from one download of each HRRR hour. An area that fails writes its
+status first and the others carry on. The run exits non-zero when any area failed, or is stale
+and added nothing, so the scheduled job shows red instead of falling behind unnoticed.
 
 ## The hindcast branch's snow cover
 
