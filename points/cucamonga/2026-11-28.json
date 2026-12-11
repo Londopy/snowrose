@@ -1,0 +1,3 @@
+{"schema": 1, "notice": "Experimental model run. Not validated against field observations. Not an avalanche forecast.", "area": "cucamonga", "peaks": ["cucamonga", "bighorn_peak", "ontario"], "hours": {
+"2026-11-28T00:00Z": {"cycle": "2026-11-27T23:00Z", "lead_h": 1, "t2m_c": [13.8, 13.8, 13.99], "z0c_m": [4600.0, 4600.0, 4586.24], "rh0c_pct": [10.0, 10.0, 11.0], "t700_c": [11.22, 11.22, 11.22], "z700_m": [3174.54, 3174.54, 3174.85], "t500_c": [-9.4, -9.4, -9.4], "z500_m": [5870.16, 5870.16, 5870.35], "u700_ms": [6.33, 6.33, 6.34], "v700_ms": [-8.79, -8.79, -8.79], "precip_mm": [0.0, 0.0, 0.0], "cloud_pct": [8.0, 8.0, 9.0], "sw_wm2": [97.8, 97.8, 97.6]}
+}}
