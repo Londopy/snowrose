@@ -24,15 +24,24 @@ function age(entry, now) {
   return isStale(entry.valid, now) ? [said, " ", h("strong", {}, copy.home.old)] : said;
 }
 
-// the peaks are links whatever could be loaded; entry is the area's part of overview.json, when there is one
-function row({ name, peaks }, entry, now) {
+// an area that has run carries every number the sentences need; one that has not carries valid: null
+function readable(entry) {
+  if (!entry) return false;
+  if (entry.valid === null) return true;
+  return !Number.isNaN(Date.parse(entry.valid)) && Boolean(entry.wind) && Array.isArray(entry.ice) && Array.isArray(entry.concerns);
+}
+
+// the peaks are links whatever could be loaded; entry is the area's part of overview.json once that is in
+function row({ name, peaks }, entry, loaded, now) {
   const names = Object.fromEntries(peaks.map((peak) => [peak.slug, peak.name]));
-  return h("li", { "data-old": Boolean(entry?.valid) && isStale(entry.valid, now) },
+  const ok = readable(entry);
+  const ran = ok && entry.valid;
+  return h("li", { "data-old": Boolean(ran) && isStale(entry.valid, now) },
     h("div", { class: "where" },
       h("h2", {}, h("a", { href: `?peak=${peaks[0].slug}` }, name)),
-      entry ? h("p", { class: "sub" }, age(entry, now)) : null),
+      loaded ? h("p", { class: "sub" }, ok ? age(entry, now) : copy.home.unreadable) : null),
     h("div", { class: "what" },
-      entry?.valid ? h("ul", { class: "said" }, summary(entry, names).map((line) => h("li", {}, line))) : null,
+      ran ? h("ul", { class: "said" }, summary(entry, names).map((line) => h("li", {}, line))) : null,
       h("ul", { class: "peaklist", "aria-label": copy.home.peaksOf(name) },
         peaks.map((peak) => h("li", {}, h("a", { href: `?peak=${peak.slug}` }, peak.name))))));
 }
@@ -49,5 +58,10 @@ function state({ error, loading }, retry) {
 /** Draw the areas from overview.json, or without their numbers while it is loading or could not be had. */
 export function draw({ overview, error, loading }, now, retry) {
   part("home-state").replaceChildren(...state({ error, loading }, retry));
-  part("areas").replaceChildren(...areas.map((area) => row(area, overview?.areas[area.area], now)));
+  const list = part("areas");
+  const links = () => [...list.querySelectorAll("a")];
+  // every link is redrawn each minute; the one in use keeps the focus
+  const held = links().indexOf(document.activeElement);
+  list.replaceChildren(...areas.map((area) => row(area, overview?.areas?.[area.area], Boolean(overview), now)));
+  if (held >= 0) links()[held].focus({ preventScroll: true });
 }

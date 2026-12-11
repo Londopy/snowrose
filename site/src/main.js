@@ -109,14 +109,17 @@ async function homeTick() {
 async function openHome(mine) {
   frame(false, null, ...home.parts());
   home.draw({ loading: true }, new Date());
+  let got;
   try {
-    files = await loadOverview();
+    got = await loadOverview();
   } catch (err) {
     if (!(err instanceof DataError)) throw err;
     if (mine === loads) home.draw({ error: err }, new Date(), start);
     return;
   }
+  // a load the reader has since left must not put its files under another address
   if (mine !== loads) return;
+  files = got;
   loadedTime = Date.now();
   home.draw({ overview: files }, new Date());
   timer = setInterval(homeTick, MINUTE_MS);
@@ -136,14 +139,16 @@ async function start() {
     return;
   }
   plate({ role: "status" }, h("p", {}, at ? copy.state.loadingHour : copy.state.loading));
+  let got;
   try {
-    files = await (at ? loadAt(area, at) : load(area));
+    got = await (at ? loadAt(area, at) : load(area));
   } catch (err) {
     if (!(err instanceof DataError)) throw err;
     if (mine === loads) fail(err, at);
     return;
   }
   if (mine !== loads) return;
+  files = got;
   loaded = { area, at };
   loadedTime = Date.now();
   view = at ? archiveView(files, at) : liveView(files, new Date());

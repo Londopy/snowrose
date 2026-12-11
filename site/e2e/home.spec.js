@@ -105,3 +105,33 @@ test("the address of a peak that does not exist opens the overview", async ({ pa
   await home(page, { query: "?peak=nosuch" });
   await expect(page.locator("#areas h2")).toHaveCount(7);
 });
+
+test("an area whose numbers cannot be read says so and the others keep theirs", async ({ page }) => {
+  const { jacinto, ...rest } = overview.areas;
+  const areas = { ...rest, crest: { valid: "2026-12-09T05:00Z" }, bigbear: { ...overview.areas.bigbear, valid: "soon" } };
+  const problems = await home(page, { replace: { "overview.json": { ...overview, areas } } });
+  await expect(area(page, "Baldy area").locator(".said li")).toHaveCount(6);
+  for (const name of ["Angeles Crest", "Big Bear", "San Jacinto"]) {
+    await expect(area(page, name).locator(".sub")).toHaveText("This area's numbers could not be read.");
+    await expect(area(page, name).locator(".said")).toHaveCount(0);
+  }
+  await expect(page.locator("#areas .peaklist a")).toHaveCount(34);
+  expect(problems).toEqual([]);
+});
+
+test("an overview file with no areas still lists every peak", async ({ page }) => {
+  const problems = await home(page, { replace: { "overview.json": { notice: overview.notice } } });
+  await expect(page.locator("#areas .sub")).toHaveText(Array(7).fill("This area's numbers could not be read."));
+  await expect(page.locator("#areas .peaklist a")).toHaveCount(34);
+  expect(problems).toEqual([]);
+});
+
+test("the ages count up and a focused peak link keeps focus", async ({ page }) => {
+  await home(page, { ticking: true });
+  const link = page.getByRole("link", { name: "Grinnell Mountain" });
+  await expect(link).toBeVisible();
+  await link.focus();
+  await page.clock.runFor(61_000);
+  await expect(area(page, "Angeles Crest").locator(".sub")).toHaveText("Newest model hour ended 9 pm on 8 December, 21 minutes ago.");
+  await expect(link).toBeFocused();
+});

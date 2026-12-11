@@ -219,3 +219,26 @@ test("clearing the zone keeps focus in the readout", async ({ page }) => {
   await page.getByRole("button", { name: "Clear the zone" }).click();
   expect(await page.evaluate(() => document.activeElement.closest("#zone") !== null)).toBe(true);
 });
+
+test("an archive hour that arrives after Back does not replace the newest run", async ({ page }) => {
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  const problems = await open(page, { ticking: true });
+  await expect(page.locator(".head .sub")).toContainText("20 minutes ago");
+  await page.route("**/out/baldy/2026-12-05/15.json", async (route) => {
+    await gate;
+    await route.fallback();
+  });
+  await page.evaluate(() => {
+    history.pushState(null, "", "?peak=baldy&at=2026-12-05T15:00Z");
+    dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await page.goBack();
+  await expect(page.locator(".head .sub")).toContainText("20 minutes ago");
+  release();
+  await page.clock.runFor(61_000);
+  await expect(page.locator(".head .sub")).toContainText("21 minutes ago");
+  await expect(page.locator("#app")).not.toHaveAttribute("data-stale");
+  // the archive hour's other files are still on their way when the test ends
+  expect(problems.filter((problem) => !problem.startsWith("failed: "))).toEqual([]);
+});
