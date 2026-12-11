@@ -32,10 +32,8 @@ def _new_snow(hours, cfg):
     return round(max(totals), 1)
 
 
-def _storm(hours, cfg):
-    """The newest run of wet hours at the wettest peak that adds up to a storm, or None."""
-    o = cfg.overview
-    slug = max(hours[-1][1]["peaks"], key=lambda s: sum(r["peaks"][s]["weather"]["precip_mm"] for _, r in hours))
+def _storms(hours, slug, o):
+    """(last wet hour, total, mean snow level) of each run of wet hours at a peak that adds up to a storm."""
     runs = []
     for valid, r in hours:
         weather = r["peaks"][slug]["weather"]
@@ -45,12 +43,19 @@ def _storm(hours, cfg):
             runs[-1].append((valid, weather))
         else:
             runs.append([(valid, weather)])
-    for run in reversed(runs):
+    for run in runs:
         mm = sum(w["precip_mm"] for _, w in run)
         if mm >= o.storm_mm:
-            level = sum(w["precip_mm"] * w["snow_level_m"] for _, w in run) / mm
-            return {"ended": format_time(run[-1][0]), "snow_level_m": round(level / 10) * 10}
-    return None
+            yield run[-1][0], mm, sum(w["precip_mm"] * w["snow_level_m"] for _, w in run) / mm
+
+
+def _storm(hours, cfg):
+    """The storm that ended last at any peak, the wetter one if two ended together, or None."""
+    found = [storm for slug in hours[-1][1]["peaks"] for storm in _storms(hours, slug, cfg.overview)]
+    if not found:
+        return None
+    ended, _, level = max(found)
+    return {"ended": format_time(ended), "snow_level_m": round(level / 10) * 10}
 
 
 def _low(hours, cfg):

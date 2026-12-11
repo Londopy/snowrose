@@ -113,7 +113,7 @@ pytest -q                                           # offline
 socal-snow run --data data-local/run --max-hours 3
 ```
 
-The last line downloads about 50 MB from AWS and writes three modelled hours for every area,
+The last line downloads about 80 MB from AWS and writes three modelled hours for every area,
 starting at the season start in `config.toml`. Run it again and it carries on from where it
 stopped. `--area baldy` keeps it to one area and can be repeated.
 

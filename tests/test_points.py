@@ -43,10 +43,15 @@ def publish(http, valid, lead, **kw):
     http.add(hrrr.url(BASE, valid - timedelta(hours=lead), lead), fields(lead, **kw))
 
 
+def fetch_row(valid, cells, grid_north, http, cfg, newest_cycle=None):
+    rows = points.fetch_rows(valid, {"": cells}, {"": grid_north}, http, cfg, newest_cycle)
+    return rows and rows[""]
+
+
 def a_row(valid=VALID, **kw):
     http = FakeHttp()
     publish(http, valid, 1, **kw)
-    return points.fetch_row(valid, CELLS, NORTH, http, fake_config())
+    return fetch_row(valid, CELLS, NORTH, http, fake_config())
 
 
 def test_fetch_row_converts_units():
@@ -61,7 +66,7 @@ def test_fetch_row_converts_units():
 def test_missing_cycle_falls_back_to_a_longer_lead():
     http = FakeHttp()
     publish(http, VALID, 2, precip=3.0)
-    row = points.fetch_row(VALID, CELLS, NORTH, http, fake_config())
+    row = fetch_row(VALID, CELLS, NORTH, http, fake_config())
     assert row.lead_h == 2 and row.cycle == VALID - timedelta(hours=2)
     np.testing.assert_allclose(row.precip_mm, [3.0, 3.0], atol=0.01)
 
@@ -70,7 +75,7 @@ def test_nan_temperature_falls_back_too():
     http = FakeHttp()
     publish(http, VALID, 1, t2m=np.nan)
     publish(http, VALID, 2, t2m=275.15)
-    row = points.fetch_row(VALID, CELLS, NORTH, http, fake_config())
+    row = fetch_row(VALID, CELLS, NORTH, http, fake_config())
     assert row.lead_h == 2
     np.testing.assert_allclose(row.t2m_c, [2.0, 2.0], atol=0.01)
 
@@ -81,7 +86,7 @@ def test_missing_freezing_level_is_kept_as_nan():
 
 
 def test_nothing_published_gives_none():
-    assert points.fetch_row(VALID, CELLS, NORTH, FakeHttp(), fake_config()) is None
+    assert fetch_row(VALID, CELLS, NORTH, FakeHttp(), fake_config()) is None
 
 
 def test_append_then_load_round_trips(tmp_path):
@@ -176,7 +181,7 @@ def test_append_returns_the_row_as_archived(tmp_path):
 def test_winds_are_turned_from_the_grid_to_true_north():
     http = FakeHttp()
     publish(http, VALID, 1)
-    row = points.fetch_row(VALID, CELLS, np.full(2, -12.55), http, fake_config())
+    row = fetch_row(VALID, CELLS, np.full(2, -12.55), http, fake_config())
     np.testing.assert_allclose(row.u700_ms, [9.76, 9.76], atol=0.01)
     np.testing.assert_allclose(row.v700_ms, [2.17, 2.17], atol=0.01)
 
@@ -185,7 +190,7 @@ def test_a_broken_file_falls_back_to_the_next_cycle():
     http = FakeHttp()
     http.add(hrrr.url(BASE, VALID - timedelta(hours=1), 1), [f for f in fields(1) if f[0] != "APCP"])
     publish(http, VALID, 2, precip=3.0)
-    row = points.fetch_row(VALID, CELLS, NORTH, http, fake_config())
+    row = fetch_row(VALID, CELLS, NORTH, http, fake_config())
     assert row.lead_h == 2
     np.testing.assert_allclose(row.precip_mm, [3.0, 3.0], atol=0.01)
 
@@ -211,7 +216,7 @@ def test_each_hrrr_record_lands_in_its_own_column():
         (name, level, "0-1 hour acc fcst" if name == "APCP" else "1 hour fcst", np.full(N, raw))
         for (name, level), (raw, _, _) in records.items()
     ])
-    row = points.fetch_row(VALID, CELLS, NORTH, http, fake_config())
+    row = fetch_row(VALID, CELLS, NORTH, http, fake_config())
     for raw, column, want in records.values():
         np.testing.assert_allclose(getattr(row, column), [want, want], atol=0.01, err_msg=column)
 
@@ -220,7 +225,7 @@ def test_an_old_hour_can_come_from_a_long_six_hourly_forecast():
     http = FakeHttp()
     valid = datetime(2026, 12, 2, 6, tzinfo=timezone.utc)
     publish(http, valid, 30)  # the 00Z cycle of the day before runs to 48 h
-    row = points.fetch_row(valid, CELLS, NORTH, http, fake_config())
+    row = fetch_row(valid, CELLS, NORTH, http, fake_config())
     assert row.lead_h == 30 and row.cycle.hour == 0
 
 
@@ -228,7 +233,7 @@ def test_hourly_cycles_are_not_asked_past_their_18_hours():
     http = FakeHttp()
     valid = datetime(2026, 12, 2, 6, tzinfo=timezone.utc)
     publish(http, valid, 29)  # a 01Z cycle has no hour 29
-    assert points.fetch_row(valid, CELLS, NORTH, http, fake_config()) is None
+    assert fetch_row(valid, CELLS, NORTH, http, fake_config()) is None
     assert not any("t01z.wrfsfcf29" in u for u, _, _ in http.requests)
 
 
@@ -267,7 +272,7 @@ def test_each_area_gets_its_own_wind_rotation():
 def test_fetch_row_matches_fetch_rows():
     http = FakeHttp()
     http.add(hrrr.url(BASE, VALID - timedelta(hours=1), 1), ramp_fields(1))
-    one = points.fetch_row(VALID, CELLS, NORTH, http, fake_config())
+    one = fetch_row(VALID, CELLS, NORTH, http, fake_config())
     many = points.fetch_rows(VALID, {"x": CELLS}, {"x": NORTH}, http, fake_config())["x"]
     for name in points.SOURCES:
         np.testing.assert_array_equal(getattr(one, name), getattr(many, name))
@@ -341,7 +346,7 @@ def test_the_surface_file_is_preferred_when_both_exist():
     http = FakeHttp()
     publish(http, VALID, 1, t2m=273.15)
     http.add(hrrr.url(BASE, VALID - timedelta(hours=1), 1, "wrfprs"), fields(1, t2m=290.15))
-    row = points.fetch_row(VALID, CELLS, NORTH, http, fake_config())
+    row = fetch_row(VALID, CELLS, NORTH, http, fake_config())
     np.testing.assert_allclose(row.t2m_c, [0.0, 0.0], atol=0.01)
     assert not any("wrfprs" in u for u, _, _ in http.requests)
 
@@ -377,7 +382,7 @@ def test_a_forecast_fetch_asks_for_no_cycle_after_the_newest():
     valid, newest = at("2026-12-09T06:00Z"), at("2026-12-09T03:00Z")
     publish(http, valid, 1)
     publish(http, valid, 4)
-    row = points.fetch_row(valid, CELLS, NORTH, http, fake_config(), newest_cycle=newest)
+    row = fetch_row(valid, CELLS, NORTH, http, fake_config(), newest_cycle=newest)
     assert row.lead_h == 4 and row.cycle == at("2026-12-09T02:00Z")
     assert not any(f"t{h:02d}z" in u for u, _, _ in http.requests for h in (4, 5))
     assert any("t03z.wrfsfcf03" in u for u, _, _ in http.requests)

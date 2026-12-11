@@ -146,7 +146,8 @@ published or kept, null if it did neither), `model`, and `error` (null, or what 
 last run).
 
 One run covers every area, from one download of each HRRR hour. An area that fails writes its
-status first and the others carry on. The run exits non-zero when any area failed, or is stale
+status first and the others carry on; one whose packaged tables cannot be read is skipped, and
+its status is left as the last run that reached it wrote it. The run exits non-zero when any area failed, or is stale
 and added nothing, so the scheduled job shows red instead of falling behind unnoticed.
 
 ## overview.json
@@ -173,7 +174,7 @@ Only zones with steep terrain are counted.
 | Key | What it holds |
 | --- | --- |
 | `new_snow_mm` | snow water over the 72 hours to `valid` at each peak's highest steep band; the largest of the peaks |
-| `storm` | the newest storm in the last 14 days, or null: hours with at least 0.1 mm at the area's wettest peak, joined across fewer than 12 dry hours, adding up to 5 mm or more. `ended` is its last wet hour and `snow_level_m` the mean snow level there, weighted by precipitation, to 10 m |
+| `storm` | the newest storm in the last 14 days, or null: hours with at least 0.1 mm at one peak, joined across fewer than 12 dry hours, adding up to 5 mm or more. Of the peaks' storms it is the one that ended last. `ended` is its last wet hour and `snow_level_m` the mean snow level at that peak, weighted by precipitation, to 10 m |
 | `low` | the lowest temperature at the 2,600 to 2,900 m band over the peaks, from 18:00 to 09:00 local standard time, and the local day that night began. Tonight is used once `valid` is past 04:00; before that, the last finished night. Null when none of that night's hours are published |
 | `wind` | the newest hour at the peak where it is strongest |
 | `ice` | zones whose surface reads ice at `valid`, and the zones counted |

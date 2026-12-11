@@ -235,3 +235,20 @@ def test_an_area_that_fails_keeps_its_place_in_the_overview(tmp_path, monkeypatc
     assert cli.main(["run", "--data", str(tmp_path), "--area", "crest"]) == 1
     with open(tmp_path / "overview.json", encoding="utf-8") as f:
         assert json.load(f)["areas"]["crest"]["valid"] == "2026-11-01T02:00Z"
+
+
+def test_an_area_with_a_bad_table_leaves_the_others_running(tmp_path, capsys, monkeypatch):
+    load_tables = cli.load_tables
+
+    def broken(area, cfg):
+        if area == "jacinto":
+            raise ValueError("hrrr_cells.json has no HRRR cell for ['san_jacinto'] in area 'jacinto'")
+        return load_tables(area, cfg)
+
+    monkeypatch.setattr(cli, "load_tables", broken)
+    monkeypatch.setattr(points, "fetch_rows", nothing_published)
+    assert cli.main(["run", "--data", str(tmp_path)]) == 1
+    assert "jacinto: hrrr_cells.json has no HRRR cell" in capsys.readouterr().err
+    assert len(statuses(tmp_path)) == 6 and "jacinto" not in statuses(tmp_path)
+    with open(tmp_path / "overview.json", encoding="utf-8") as f:
+        assert len(json.load(f)["areas"]) == 7

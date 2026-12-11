@@ -58,7 +58,14 @@ def cmd_cells(args, cfg):
 
 
 def cmd_run(args, cfg):
-    tables = {area: load_tables(area, cfg) for area in args.area or config.area_names(cfg)}
+    failed = False
+    tables = {}
+    for area in args.area or config.area_names(cfg):
+        try:
+            tables[area] = load_tables(area, cfg)
+        except (ValueError, OSError) as e:
+            print(f"socal-snow: {area}: {e}", file=sys.stderr)
+            failed = True
     cells = {area: t.cells for area, t in tables.items()}
     north = {area: t.grid_north for area, t in tables.items()}
     http = hrrr.Http(cfg.hrrr.timeout_s, cfg.hrrr.retries)
@@ -70,7 +77,6 @@ def cmd_run(args, cfg):
         # an hour already past has no cycle after newest_cycle, so this serves analysed hours too
         return points.fetch_rows(valid, cells, north, http, cfg, newest_cycle)
 
-    failed = False
     with Feed(fetch_rows, cfg.hrrr.hours_ahead, now + timedelta(hours=cfg.outlook.hours)) as feed:
         for area, t in tables.items():
             fetch_row = partial(feed.row, area)

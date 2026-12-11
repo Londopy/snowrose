@@ -80,6 +80,18 @@ def test_storm_is_the_newest_run_of_wet_hours_that_adds_up_to_enough():
     assert found == {"ended": format_time(NOW - 40 * HOUR), "snow_level_m": 1950}
 
 
+def test_storm_is_the_newest_at_any_peak_not_the_wettest_peaks_last():
+    def make(valid):
+        ago = round((NOW - valid) / HOUR)
+        return {
+            "a": peak(precip_mm={240: 30.0, 24: 4.0}.get(ago, 0.0), snow_level_m=1500),
+            "b": peak(precip_mm=8.0 if ago == 24 else 0.0, snow_level_m=2100),
+        }
+
+    found = entry(hours(14 * 24, make))["storm"]
+    assert found == {"ended": format_time(NOW - 24 * HOUR), "snow_level_m": 2100}
+
+
 def test_wet_hours_join_across_a_dry_gap_shorter_than_12_hours():
     # 11 dry hours between 52 and 40 hours ago: one storm of 5 mm
     joined = entry(storms({40: (2.5, 1800), 52: (2.5, 2204)}))["storm"]
