@@ -96,7 +96,7 @@ test("the archive picker runs from the season's start to the newest hour", async
 });
 
 test("an address that names no hour shows the newest run", async ({ page }) => {
-  await open(page, { query: "?at=yesterday" });
+  await open(page, { query: "?peak=baldy&at=yesterday" });
   await expect(page.locator("#surface h2")).toHaveText("Surface at 9 pm");
   await expect(page.locator(".banner")).toHaveCount(0);
 });

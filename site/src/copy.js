@@ -44,7 +44,7 @@ export const PROBLEMS = { storm: "New snow", wind: "Wind-drifted snow", wet: "We
 
 export const page = {
   brand: "Snowrose",
-  areas: { baldy: "Baldy area" },
+  allAreas: "All areas",
   skip: "Skip to the model output",
   sections: "Sections",
   nav: { surface: "Surface", today: "Today", concerns: "Concerns", next: "Next days", past: "Last 14 days", record: "Record", archive: "Archive" },
