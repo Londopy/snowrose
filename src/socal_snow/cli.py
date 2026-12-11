@@ -10,9 +10,9 @@ from functools import partial
 
 from socal_snowpack.params import load_params
 
-from . import config, hrrr, overview, points, run, store, zones
+from . import config, ensemble, hrrr, overview, points, run, store, zones
 from .feed import Feed
-from .hindcast import archive, coverreport, events, report, snowcover, zonecells
+from .hindcast import archive, coverreport, events, indexreport, report, snowcover, zonecells
 from .files import write_atomic
 from .times import parse_time
 
@@ -98,8 +98,21 @@ def cmd_run(args, cfg):
                 failed = True
                 continue
             failed |= _stuck(area, status)
+            if args.cache:
+                failed |= not _ensemble(area, args, cfg, t, fetch_row)
     _write_overview(args.data, now, cfg)
     return int(failed)
+
+
+def _ensemble(area, args, cfg, tables, fetch_row):
+    """The area's ensemble, after its run. A failure here is said and leaves what the run published."""
+    try:
+        ensemble.run_area(area, args.data, args.cache, cfg, tables.zones, tables.ground_m, config.model_stamp(),
+                          fetch_forecast=fetch_row)  # fmt: skip
+    except (ValueError, OSError, hrrr.GridChanged) as e:
+        print(f"socal-snow: {area}: ensemble: {e}", file=sys.stderr)
+        return False
+    return True
 
 
 def _write_overview(data_dir, now, cfg):
@@ -182,6 +195,14 @@ def cmd_report(args, cfg):
     print(f"wrote hindcast.md and hindcast.json to {args.out}")
 
 
+def cmd_index_report(args, cfg):
+    tables = {area: load_tables(area, cfg) for area in config.area_names(cfg)}
+    result = indexreport.build(args.data, cfg, load_params(), tables, events.load_events(cfg=cfg), config.model_stamp())
+    write_atomic(os.path.join(args.out, "index.md"), indexreport.to_markdown(result))
+    write_atomic(os.path.join(args.out, "index.json"), json.dumps(result, indent=1) + "\n")
+    print(f"wrote index.md and index.json to {args.out}")
+
+
 def cmd_cover_report(args, cfg):
     tables = {area: load_tables(area, cfg) for area in config.area_names(cfg)}
     result = coverreport.build(args.data, cfg, load_params(), tables, snowcover.load_settings(), config.model_stamp())
@@ -204,6 +225,7 @@ def main(argv=None):
     p.add_argument("--area", action="append", help="an area to run; repeat for more (default: all)")
     p.add_argument("--data", required=True, help="folder holding points/, state/, out/ and status.json")
     p.add_argument("--max-hours", type=int, help="most hours to catch up in this run")
+    p.add_argument("--cache", help="folder to keep the ensemble's members in between runs; without it no ensemble is run")
     p.set_defaults(run=cmd_run)
     p = sub.add_parser("archive", help="archive HRRR values for a stretch of past hours, for every area at once")
     p.add_argument("--data", required=True, help="folder holding points/")
@@ -221,6 +243,10 @@ def main(argv=None):
     p.add_argument("--data", required=True, help="a checkout of the hindcast branch")
     p.add_argument("--out", required=True, help="folder to write hindcast.md and hindcast.json into")
     p.set_defaults(run=cmd_report)
+    p = sub.add_parser("index-report", help="replay the archived winters with the ensemble and test the danger index")
+    p.add_argument("--data", required=True, help="a checkout of the hindcast branch")
+    p.add_argument("--out", required=True, help="folder to write index.md and index.json into")
+    p.set_defaults(run=cmd_index_report)
     p = sub.add_parser("cover-report", help="replay the archived winters and set their snow cover beside the scenes")
     p.add_argument("--data", required=True, help="a checkout of the hindcast branch")
     p.add_argument("--out", required=True, help="folder to write snowcover.md and snowcover.json into")

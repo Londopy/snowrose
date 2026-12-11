@@ -40,18 +40,21 @@ def load_snapshot(data_dir, area, stamp):
     return parse_time(pointer["valid"]), load_state(path)
 
 
+def _hour_path(data_dir, top, area, valid):
+    return os.path.join(str(data_dir), top, area, f"{valid:%Y-%m-%d}", f"{valid:%H}.json")
+
+
 def hour_path(data_dir, area, valid):
-    return os.path.join(str(data_dir), "out", area, f"{valid:%Y-%m-%d}", f"{valid:%H}.json")
+    return _hour_path(data_dir, "out", area, valid)
 
 
-def write_hour(data_dir, area, record):
-    """Publish one hour's record. An hour already published is never rewritten; returns whether it wrote."""
-    path = hour_path(data_dir, area, parse_time(record["valid"]))
+def _write_hour(data_dir, top, area, record):
+    path = _hour_path(data_dir, top, area, parse_time(record["valid"]))
     if os.path.exists(path):
         return False
     text = json.dumps(record, separators=(",", ":")) + "\n"
     write_atomic(path, text)
-    latest = os.path.join(str(data_dir), "out", area, "latest.json")
+    latest = os.path.join(str(data_dir), top, area, "latest.json")
     newest = None
     if os.path.exists(latest):
         with open(latest, encoding="utf-8") as f:
@@ -59,6 +62,16 @@ def write_hour(data_dir, area, record):
     if newest is None or record["valid"] >= newest:
         write_atomic(latest, text)
     return True
+
+
+def write_hour(data_dir, area, record):
+    """Publish one hour's record. An hour already published is never rewritten; returns whether it wrote."""
+    return _write_hour(data_dir, "out", area, record)
+
+
+def write_ensemble_hour(data_dir, area, record):
+    """Publish how far the ensemble agreed at one hour, under the same rule as write_hour."""
+    return _write_hour(data_dir, "ensemble", area, record)
 
 
 def write_status(data_dir, status):
@@ -99,6 +112,24 @@ def read_hours(data_dir, area, first, last):
 def read_latest(data_dir, area):
     """The newest published hour record, or None before the first."""
     return _load(os.path.join(str(data_dir), "out", area, "latest.json"))
+
+
+def write_index_hour(data_dir, area, record):
+    """Log the danger index at one hour, under the same rule as write_hour."""
+    return _write_hour(data_dir, "index", area, record)
+
+
+def read_ensemble_latest(data_dir, area):
+    """The newest published ensemble hour, or None before the first."""
+    return _load(os.path.join(str(data_dir), "ensemble", area, "latest.json"))
+
+
+def read_ensemble_outlook(data_dir, area):
+    return _load(os.path.join(str(data_dir), "ensemble", area, "outlook.json"))
+
+
+def write_ensemble_outlook(data_dir, area, doc):
+    write_atomic(os.path.join(str(data_dir), "ensemble", area, "outlook.json"), _dump(doc))
 
 
 def write_overview(data_dir, doc):

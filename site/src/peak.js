@@ -1,4 +1,5 @@
 import { level, zone } from "./concern.js";
+import { confidence, weakest } from "./confidence.js";
 import { picker } from "./archive.js";
 import * as copy from "./copy.js";
 import { h, s } from "./dom.js";
@@ -152,11 +153,26 @@ function drawSurface() {
   );
 }
 
-function dayLevels(day) {
+// the confidence line for a share of agreeing runs; an archive hour is read as it stood, with weather of its own hour
+function sure(share, lines, leadH = 0, since = view.hour.valid) {
+  const lagH = view.at ? 0 : ageHours(since, view.now);
+  return copy.confidence.label(copy.confidence.words[confidence(share, { lagH, leadH, lines })]);
+}
+
+// a forecast that was not renewed is as old as its issue time, however new the hour beside it
+function older() {
+  return view.agreeDays.issued < view.hour.valid ? view.agreeDays.issued : view.hour.valid;
+}
+
+function dayLevels(name, day) {
+  const agree = view.agreeDays?.days.find((d) => d.day === name);
   const entries = PROBLEMS.map((key) => {
     const top = topOfBand(day[key], day.has_terrain, state.band, view.head.levels);
     const names = top.aspects.map((a) => view.head.aspects[a]).join(", ");
-    return { name: copy.PROBLEMS[key], word: top.word, where: names && copy.concerns.on(names) };
+    return {
+      name: copy.PROBLEMS[key], word: top.word, where: names && copy.concerns.on(names),
+      sure: agree && sure(weakest(agree.peaks[state.peak][key], top.zones), view.agreeDays.confidence, agree.lead_h, older()),
+    };
   });
   return h("div", { class: "daylevels" }, h("h3", {}, copy.today.levels), levelList(entries));
 }
@@ -178,7 +194,7 @@ function drawToday() {
     axis(view.today.first_valid),
     h("p", { class: "hint" }, view.at ? copy.today.keyArchive : copy.today.key,
       made ? [" ", copy.today.made(clock(made), dateLabel(made))] : null),
-    ...(view.dayWhole ? [dayLevels(day)] : []),
+    ...(view.dayWhole ? [dayLevels(view.day, day)] : []),
   );
 }
 
@@ -197,6 +213,9 @@ function drawConcerns() {
     (z) => [`p-w${bin(inches(now.swe_mm[z]), WATER_BINS_IN)}`, copy.concerns.waterValue(inches(now.swe_mm[z]))]));
   part("concerns-body").replaceChildren(
     h("h2", {}, copy.concerns.heading(clock(view.hour.valid))),
+    // the day lists above and below carry confidence too, so the line that explains it stays while either has any
+    h("p", { class: "hint" }, [view.agree ? null : copy.confidence.unavailable, view.agree || view.agreeDays ? copy.confidence.explain : null]
+      .filter(Boolean).join(" ")),
     h("div", { class: "roses" }, roses, water),
     h("div", { class: "keys" },
       legend([...copy.LEVELS.map((word, i) => [`p-l${i}`, word]), ["p-flat", copy.surface.flat]]),
@@ -213,17 +232,22 @@ function drawZone() {
   }
   const now = view.hour.peaks[state.peak];
   const { whyDay, whyPast } = view;
+  const agree = view.agree?.peaks[state.peak];
   const entry = (key) => {
     const word = level(now[key][z], view.head.levels);
     const raised = word !== copy.LEVELS[0] && whyDay;
-    return { name: copy.PROBLEMS[key], word, why: raised ? why(key, state.peak, state.band, state.aspect, whyPast, whyDay, view.head.levels) : null };
+    return {
+      name: copy.PROBLEMS[key], word, sure: agree && sure(agree[key][z], view.agree.confidence),
+      why: raised ? why(key, state.peak, state.band, state.aspect, whyPast, whyDay, view.head.levels) : null,
+    };
   };
   const entries = PROBLEMS.map(entry);
   part("zone").replaceChildren(
     h("h3", {}, zoneText(z)),
     levelList(entries),
     ...(entries.some((e) => e.why) ? [h("p", { class: "hint" }, whyNote(whyDay))] : []),
-    h("p", {}, copy.concerns.surface(copy.SURFACE[now.surface[z]])),
+    h("p", {}, copy.concerns.surface(copy.SURFACE[now.surface[z]]),
+      agree ? [" ", h("span", { class: "sure" }, sure(agree.surface[z], view.agree.confidence))] : null),
     h("p", {}, copy.concerns.onGround(copy.concerns.waterValue(inches(now.swe_mm[z])))),
     h("button", { type: "button", class: "plain", "data-key": "zone:clear", onclick: () => go({ aspect: null }) }, copy.concerns.clear),
   );
@@ -249,7 +273,7 @@ function drawNext() {
         issued: view.issued, now: view.now, picked: state.aspect, onAspect: (aspect) => go({ aspect }),
       }),
       axis(summary.first_valid),
-      dayLevels(summary.peaks[state.peak]),
+      dayLevels(day, summary.peaks[state.peak]),
     ] : h("p", {}, copy.next.none)));
   const list = hours(view.outlook, state.peak, state.band);
   part("next").replaceChildren(
@@ -380,9 +404,15 @@ function refocus(was) {
 export function drawClock(next) {
   view = next;
   const was = document.activeElement;
+  const old = app.hasAttribute("data-stale");
   drawBanner();
   drawHead();
   drawToday();
+  // weather that has just turned old takes every confidence down with it
+  if (app.hasAttribute("data-stale") !== old) {
+    drawZone();
+    drawNext();
+  }
   refocus(was);
 }
 

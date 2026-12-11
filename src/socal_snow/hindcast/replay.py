@@ -68,21 +68,28 @@ def replay(rows, zones, ground_m, cfg, params):
     )
 
 
-def daily(series, cfg):
-    """Whole local days only. An hour belongs to the day its first minute falls in."""
-    h = cfg.hindcast
-    starts = [v - HOUR + timedelta(hours=h.utc_offset_h) for v in series.valid]
+def whole_days(valid, cfg):
+    """The whole local days in a run of hours ending at valid: their dates, and a function that
+    cuts an hourly array into (D, 24, ...). An hour belongs to the day its first minute falls in."""
+    starts = [v - HOUR + timedelta(hours=cfg.hindcast.utc_offset_h) for v in valid]
     first = next((i for i, t in enumerate(starts) if t.hour == 0), len(starts))
     n = (len(starts) - first) // 24
 
     def by_day(a):
         return a[first : first + 24 * n].reshape((n, 24) + a.shape[1:])
 
+    return [starts[first + 24 * d].date() for d in range(n)], by_day
+
+
+def daily(series, cfg):
+    """Whole local days only."""
+    h = cfg.hindcast
+    dates, by_day = whole_days(series.valid, cfg)
     index = {k: by_day(getattr(series, k)).max(axis=1) for k in PROBLEMS}
     index["any"] = np.maximum.reduce([index[k] for k in PROBLEMS])
     morning = by_day(series.surface)[:, h.ice_from_h : h.ice_to_h] == ICE
     return Days(
-        dates=[starts[first + 24 * d].date() for d in range(n)],
+        dates=dates,
         index=index,
         ice=morning.sum(axis=1) >= h.ice_min_hours,
         snowfall_mm=by_day(series.snow_mm).sum(axis=1)[..., 0],

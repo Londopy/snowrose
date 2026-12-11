@@ -28,5 +28,10 @@ All notable changes to socal-snow are listed here. The format follows
   archive of past hours, published to https://londo.me/snowrose/ once its tests pass.
 - Snowrose opens on an overview of the seven areas and has a page for each of the 34 peaks.
   Links to a Baldy-area peak or to a past hour open as before.
+- An ensemble beside each hourly run: 19 more runs with slightly different weather, and files on
+  the `data` branch saying how far they agree with the published one.
+- Snowrose says how far the runs agree, in words, beside each concern level and each day ahead.
+- A model index from the ensemble, logged each hour on the `data` branch for the record and shown
+  on no page, and a report that sets it beside ten winters of documented avalanches.
 
 [Unreleased]: https://github.com/Londopy/snowrose/commits/main

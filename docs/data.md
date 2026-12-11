@@ -15,6 +15,10 @@ days/<area>/<YYYY-MM-DD>.json       one local day of hour records, summed up
 outlook/<area>/latest.json          the newest outlook: forecast hours and the days they fall in
 outlook/<area>/<YYYY-MM-DD>/<HH>.json   outlooks kept for the record, by issue time
 outlook/<area>/index.json           the issue times of the kept outlooks
+ensemble/<area>/<YYYY-MM-DD>/<HH>.json   how far 20 runs with different weather agree at one hour
+ensemble/<area>/latest.json         a copy of the newest of those
+ensemble/<area>/outlook.json        the same for each day of the newest outlook
+index/<area>/<YYYY-MM-DD>/<HH>.json     a model index from those 20 runs, kept for the record
 state/<area>/<YYYY-MM-DD>.npz       model state at that day's 00:00Z
 state/<area>/latest.json            which snapshot is newest, and which model made it
 ```
@@ -136,6 +140,65 @@ made it.
 | `peaks` | per peak slug: `name`, `summit_ft` (the listed height) and `cells`, the number of steep terrain cells in each zone |
 | `forecast` | `valid`, `cycle` and `lead_h`, one entry per forecast hour, and under `peaks` the weather the model was given: `t_c` and `snow_mm` (five values an hour, by band), `precip_mm`, `snow_level_m`, `wind_ms`, `wind_from_deg`, `cloud_pct`, `sw_wm2` |
 | `days` | a summary like a day file's, without the heading keys, for each local day from that of `issued` to that of the last forecast hour. Modelled and forecast hours are mixed: `analysed` and `forecast` say how many of each, and the modelled ones come first |
+
+## ensemble
+
+Beside the published run the job steps 19 more, each given slightly different weather, and
+writes how far they agree with it. The published run is member 0 of 20. A member's weather
+differs in three ways, each the same at every peak, since a forecast that has the snow level
+wrong has it wrong across the range:
+
+- the snow level is moved by a draw with a spread of 150 m, and the air temperature with it
+  at 6.5 C per km;
+- the precipitation is multiplied by a factor whose log has a spread of 0.3, with a mean of 1;
+- the wind speed is multiplied by a factor whose log has a spread of 0.2.
+
+The draws depend on the hour alone and change slowly through a UTC day, so a run made again
+gives the same members. In the forecast every spread is wider by `1 + lead / 48`, with the
+lead in hours past `issued`. These numbers are judgement calls and are in `config.toml`
+under `[ensemble]`. The agreement says how much the outputs move when the weather is wrong by
+about that much. It does not say the model is right.
+
+An hour file has `schema`, `notice`, `area`, `valid` and `model` as an hour record does, then
+`since` (the first hour there is a file for), `members` (20), `confidence` (the percentages a page calls high and medium: 80 and 60) and,
+per peak slug, five lists of 40 whole percentages, band-major like an hour record's zone lists:
+`storm`, `wind`, `wet` and `persistent` give the share of members on the same concern level as
+the published run, read from the index as it is published, and `surface` the share with the
+same surface class. An hour file is never rewritten. The first run to publish these wrote
+only its newest hour; there is none for the hours before it.
+
+`outlook.json` goes with `outlook/<area>/latest.json` when its `issued`, `model` and `hours`
+are the same. It has `members` and `confidence` as an hour file does. Under `days` it has, for each local day of that outlook, `day`, `lead_h` (how
+far ahead the day's last hour is) and per peak the share of members whose highest level that
+day, for each of the four problems, is the published run's.
+
+The members themselves are not on this branch. The job keeps them in an Actions cache from
+one run to the next; when that is lost, the next run steps the whole season again from
+`points/` and publishes the same files.
+
+## index
+
+Each hour that gets an ensemble file also gets one of these. It is a record for checking the
+model against, and no page reads it. Its `label` is "MODEL INDEX - simulated, not a forecast":
+it is one number from a model nobody has checked in the field, and the 1 to 5 it uses is not
+an avalanche centre's danger scale.
+
+A file has `schema`, `notice`, `label`, `area`, `valid`, `model` and `members`, then per peak
+slug one list of 40 whole numbers, band-major like an hour record's zone lists:
+
+- In each of the 20 runs a zone's level is 1 plus the number of the lines 0.20, 0.45, 0.75 and
+  1.00 its highest problem index has reached.
+- The index is the level of the 16th run when the 20 are put in order, so disagreement between
+  the runs moves it up.
+- It does not read 1 where the published run has 15 mm or more of new snow water in the last
+  48 hours, three or more hours of ridge wind at 15 m/s on dry snow in that time, rain on snow
+  this hour, or a first hour above freezing within the last 24 after such a snowfall. It reads
+  2 there.
+- It is 0, meaning no index, where the runs a fifth of the way in from each end are two or
+  more levels apart.
+
+The settings are in `config.toml` under `[index]`. [index.md](index.md) sets this index beside
+ten past winters' documented avalanches.
 
 ## status.json
 

@@ -137,6 +137,13 @@ export const concerns = {
   on: (aspects) => `on ${aspects}`,
 };
 
+export const confidence = {
+  label: (word) => `Confidence: ${word}`,
+  words: { high: "high", medium: "medium", low: "low" },
+  explain: "Confidence is how many of 20 runs with slightly different weather give the same level. It does not say the model is right.",
+  unavailable: "Confidence is not available for this hour.",
+};
+
 export const why = {
   newSnow: "New snow at this band, last 3 days",
   began: "Snowfall began",
