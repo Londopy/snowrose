@@ -1,0 +1,1470 @@
+{
+ "notice": "Experimental model run. Not validated against field observations. Not an avalanche forecast.",
+ "label": "MODEL INDEX - simulated, not a forecast",
+ "model": {
+  "socal_snowpack": "204ff71372ec",
+  "socal_snow": "0.1.0",
+  "params": "b92c093f9cfb",
+  "ingest": "73e8900b090e"
+ },
+ "rules": {
+  "lines": [
+   0.2,
+   0.45,
+   0.75,
+   1.0
+  ],
+  "percentile": 80,
+  "members": 20,
+  "flag_at": 3,
+  "snow_floor_mm": 15.0,
+  "snow_floor_h": 48,
+  "wind_floor_ms": 15.0,
+  "wind_floor_hours": 3,
+  "warm_floor_h": 24,
+  "no_index_spread": 2,
+  "match_days": 1,
+  "baseline_storm_mm": 30.0,
+  "baseline_window_days": 2,
+  "baseline_flag_days": 2,
+  "min_events": 10
+ },
+ "winters": [
+  {
+   "winter": 2016,
+   "area": "baldy",
+   "problem": null,
+   "peak_days": 1260,
+   "flagged_peak_days": 741,
+   "baseline_peak_days": 168,
+   "share_by_level": [
+    0.00020796197266785503,
+    0.4705288175876411,
+    0.2936423054070113,
+    0.1362448009506833,
+    0.02878787878787879,
+    0.07058823529411765
+   ]
+  },
+  {
+   "winter": 2016,
+   "area": "cucamonga",
+   "problem": null,
+   "peak_days": 540,
+   "flagged_peak_days": 310,
+   "baseline_peak_days": 73,
+   "share_by_level": [
+    0.00041459369817578774,
+    0.49966832504145936,
+    0.2615257048092869,
+    0.1423714759535655,
+    0.03150912106135987,
+    0.06451077943615258
+   ]
+  },
+  {
+   "winter": 2016,
+   "area": "wrightwood",
+   "problem": null,
+   "peak_days": 180,
+   "flagged_peak_days": 74,
+   "baseline_peak_days": 19,
+   "share_by_level": [
+    0.00034722222222222224,
+    0.55625,
+    0.2503472222222222,
+    0.11666666666666667,
+    0.029861111111111113,
+    0.04652777777777778
+   ]
+  },
+  {
+   "winter": 2016,
+   "area": "crest",
+   "problem": null,
+   "peak_days": 1440,
+   "flagged_peak_days": 727,
+   "baseline_peak_days": 171,
+   "share_by_level": [
+    0.00024305555555555555,
+    0.4982638888888889,
+    0.2784375,
+    0.1288888888888889,
+    0.028194444444444446,
+    0.06597222222222222
+   ]
+  },
+  {
+   "winter": 2016,
+   "area": "gorgonio",
+   "problem": null,
+   "peak_days": 1980,
+   "flagged_peak_days": 1197,
+   "baseline_peak_days": 332,
+   "share_by_level": [
+    0.0010500190912562048,
+    0.42554410080183275,
+    0.2949408171057656,
+    0.14831996945399006,
+    0.04980908743795342,
+    0.08033600610920198
+   ]
+  },
+  {
+   "winter": 2016,
+   "area": "bigbear",
+   "problem": null,
+   "peak_days": 180,
+   "flagged_peak_days": 83,
+   "baseline_peak_days": 18,
+   "share_by_level": [
+    0.00041152263374485596,
+    0.5446502057613168,
+    0.3030864197530864,
+    0.09156378600823045,
+    0.02757201646090535,
+    0.03271604938271605
+   ]
+  },
+  {
+   "winter": 2016,
+   "area": "jacinto",
+   "problem": null,
+   "peak_days": 540,
+   "flagged_peak_days": 325,
+   "baseline_peak_days": 86,
+   "share_by_level": [
+    0.0014814814814814814,
+    0.4577777777777778,
+    0.2794814814814815,
+    0.1397037037037037,
+    0.04540740740740741,
+    0.07614814814814815
+   ]
+  },
+  {
+   "winter": 2017,
+   "area": "baldy",
+   "problem": null,
+   "peak_days": 1260,
+   "flagged_peak_days": 165,
+   "baseline_peak_days": 48,
+   "share_by_level": [
+    0.0,
+    0.8189839572192513,
+    0.15956625074272132,
+    0.011021984551396316,
+    0.005436720142602496,
+    0.004991087344028521
+   ]
+  },
+  {
+   "winter": 2017,
+   "area": "cucamonga",
+   "problem": null,
+   "peak_days": 540,
+   "flagged_peak_days": 51,
+   "baseline_peak_days": 16,
+   "share_by_level": [
+    0.0,
+    0.8310945273631841,
+    0.15240464344941956,
+    0.008374792703150911,
+    0.005638474295190713,
+    0.0024875621890547263
+   ]
+  },
+  {
+   "winter": 2017,
+   "area": "wrightwood",
+   "problem": null,
+   "peak_days": 180,
+   "flagged_peak_days": 0,
+   "baseline_peak_days": 0,
+   "share_by_level": [
+    0.0,
+    0.8607638888888889,
+    0.13923611111111112,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "winter": 2017,
+   "area": "crest",
+   "problem": null,
+   "peak_days": 1440,
+   "flagged_peak_days": 121,
+   "baseline_peak_days": 51,
+   "share_by_level": [
+    0.0,
+    0.8295833333333333,
+    0.15038194444444444,
+    0.009930555555555555,
+    0.006736111111111111,
+    0.0033680555555555556
+   ]
+  },
+  {
+   "winter": 2017,
+   "area": "gorgonio",
+   "problem": null,
+   "peak_days": 1980,
+   "flagged_peak_days": 357,
+   "baseline_peak_days": 81,
+   "share_by_level": [
+    0.0,
+    0.7749140893470791,
+    0.18268423062237496,
+    0.020198549064528445,
+    0.009889270714012983,
+    0.012313860252004582
+   ]
+  },
+  {
+   "winter": 2017,
+   "area": "bigbear",
+   "problem": null,
+   "peak_days": 180,
+   "flagged_peak_days": 2,
+   "baseline_peak_days": 3,
+   "share_by_level": [
+    0.0,
+    0.8874485596707818,
+    0.10925925925925926,
+    0.0032921810699588477,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "winter": 2017,
+   "area": "jacinto",
+   "problem": null,
+   "peak_days": 540,
+   "flagged_peak_days": 73,
+   "baseline_peak_days": 24,
+   "share_by_level": [
+    0.0,
+    0.8136296296296296,
+    0.15422222222222223,
+    0.01474074074074074,
+    0.008814814814814815,
+    0.008592592592592593
+   ]
+  },
+  {
+   "winter": 2018,
+   "area": "baldy",
+   "problem": null,
+   "peak_days": 1260,
+   "flagged_peak_days": 732,
+   "baseline_peak_days": 226,
+   "share_by_level": [
+    0.000326797385620915,
+    0.4805704099821747,
+    0.26737967914438504,
+    0.1470291146761735,
+    0.0370172311348782,
+    0.06767676767676768
+   ]
+  },
+  {
+   "winter": 2018,
+   "area": "cucamonga",
+   "problem": null,
+   "peak_days": 540,
+   "flagged_peak_days": 313,
+   "baseline_peak_days": 79,
+   "share_by_level": [
+    0.0,
+    0.4966832504145937,
+    0.26475953565505805,
+    0.15207296849087895,
+    0.03208955223880597,
+    0.05439469320066335
+   ]
+  },
+  {
+   "winter": 2018,
+   "area": "wrightwood",
+   "problem": null,
+   "peak_days": 180,
+   "flagged_peak_days": 77,
+   "baseline_peak_days": 24,
+   "share_by_level": [
+    0.0,
+    0.5600694444444444,
+    0.26944444444444443,
+    0.10520833333333333,
+    0.03576388888888889,
+    0.029513888888888888
+   ]
+  },
+  {
+   "winter": 2018,
+   "area": "crest",
+   "problem": null,
+   "peak_days": 1440,
+   "flagged_peak_days": 768,
+   "baseline_peak_days": 228,
+   "share_by_level": [
+    0.00010416666666666667,
+    0.4814583333333333,
+    0.27427083333333335,
+    0.14604166666666665,
+    0.03375,
+    0.064375
+   ]
+  },
+  {
+   "winter": 2018,
+   "area": "gorgonio",
+   "problem": null,
+   "peak_days": 1980,
+   "flagged_peak_days": 1016,
+   "baseline_peak_days": 392,
+   "share_by_level": [
+    0.0008209240168003055,
+    0.437877052310042,
+    0.2949408171057656,
+    0.12466590301641849,
+    0.0475754104620084,
+    0.09411989308896525
+   ]
+  },
+  {
+   "winter": 2018,
+   "area": "bigbear",
+   "problem": null,
+   "peak_days": 180,
+   "flagged_peak_days": 66,
+   "baseline_peak_days": 11,
+   "share_by_level": [
+    0.00020576131687242798,
+    0.5833333333333334,
+    0.30020576131687243,
+    0.06954732510288066,
+    0.0331275720164609,
+    0.013580246913580247
+   ]
+  },
+  {
+   "winter": 2018,
+   "area": "jacinto",
+   "problem": null,
+   "peak_days": 540,
+   "flagged_peak_days": 291,
+   "baseline_peak_days": 92,
+   "share_by_level": [
+    0.0002962962962962963,
+    0.45940740740740743,
+    0.29214814814814816,
+    0.11888888888888889,
+    0.04925925925925926,
+    0.08
+   ]
+  },
+  {
+   "winter": 2019,
+   "area": "baldy",
+   "problem": null,
+   "peak_days": 1267,
+   "flagged_peak_days": 810,
+   "baseline_peak_days": 234,
+   "share_by_level": [
+    2.9544715927556358e-05,
+    0.45150234880491624,
+    0.2731999881821136,
+    0.13596478269861434,
+    0.06331432623275327,
+    0.07598900936567494
+   ]
+  },
+  {
+   "winter": 2019,
+   "area": "cucamonga",
+   "problem": null,
+   "peak_days": 543,
+   "flagged_peak_days": 377,
+   "baseline_peak_days": 109,
+   "share_by_level": [
+    8.246062505153789e-05,
+    0.4229405458893378,
+    0.2558753195349221,
+    0.16698276572936424,
+    0.06217531128885957,
+    0.09194359693246475
+   ]
+  },
+  {
+   "winter": 2019,
+   "area": "wrightwood",
+   "problem": null,
+   "peak_days": 181,
+   "flagged_peak_days": 82,
+   "baseline_peak_days": 23,
+   "share_by_level": [
+    0.0,
+    0.5314226519337016,
+    0.2776243093922652,
+    0.10013812154696132,
+    0.056284530386740333,
+    0.034530386740331494
+   ]
+  },
+  {
+   "winter": 2019,
+   "area": "crest",
+   "problem": null,
+   "peak_days": 1448,
+   "flagged_peak_days": 944,
+   "baseline_peak_days": 308,
+   "share_by_level": [
+    0.00017265193370165745,
+    0.41149861878453037,
+    0.2613950276243094,
+    0.17033839779005525,
+    0.062120165745856354,
+    0.09447513812154697
+   ]
+  },
+  {
+   "winter": 2019,
+   "area": "gorgonio",
+   "problem": null,
+   "peak_days": 1991,
+   "flagged_peak_days": 894,
+   "baseline_peak_days": 277,
+   "share_by_level": [
+    0.0002658009151145792,
+    0.5116098042566118,
+    0.2884129786789695,
+    0.09595413035636309,
+    0.038313303335801484,
+    0.0654439824571396
+   ]
+  },
+  {
+   "winter": 2019,
+   "area": "bigbear",
+   "problem": null,
+   "peak_days": 181,
+   "flagged_peak_days": 41,
+   "baseline_peak_days": 15,
+   "share_by_level": [
+    0.0,
+    0.6752608962553714,
+    0.22999795375485982,
+    0.04951913239206057,
+    0.03867403314917127,
+    0.006547984448536935
+   ]
+  },
+  {
+   "winter": 2019,
+   "area": "jacinto",
+   "problem": null,
+   "peak_days": 543,
+   "flagged_peak_days": 268,
+   "baseline_peak_days": 91,
+   "share_by_level": [
+    0.0,
+    0.5320810313075507,
+    0.2575322283609576,
+    0.10666666666666667,
+    0.05009208103130755,
+    0.053627992633517495
+   ]
+  },
+  {
+   "winter": 2020,
+   "area": "baldy",
+   "problem": null,
+   "peak_days": 1260,
+   "flagged_peak_days": 361,
+   "baseline_peak_days": 120,
+   "share_by_level": [
+    0.0,
+    0.723440285204991,
+    0.14958407605466428,
+    0.06556743909685087,
+    0.03906714200831848,
+    0.02234105763517528
+   ]
+  },
+  {
+   "winter": 2020,
+   "area": "cucamonga",
+   "problem": null,
+   "peak_days": 540,
+   "flagged_peak_days": 147,
+   "baseline_peak_days": 54,
+   "share_by_level": [
+    0.0,
+    0.7319237147595357,
+    0.14751243781094528,
+    0.06194029850746269,
+    0.03341625207296849,
+    0.025207296849087894
+   ]
+  },
+  {
+   "winter": 2020,
+   "area": "wrightwood",
+   "problem": null,
+   "peak_days": 180,
+   "flagged_peak_days": 40,
+   "baseline_peak_days": 15,
+   "share_by_level": [
+    0.00034722222222222224,
+    0.7329861111111111,
+    0.15555555555555556,
+    0.05277777777777778,
+    0.04895833333333333,
+    0.009375
+   ]
+  },
+  {
+   "winter": 2020,
+   "area": "crest",
+   "problem": null,
+   "peak_days": 1440,
+   "flagged_peak_days": 295,
+   "baseline_peak_days": 112,
+   "share_by_level": [
+    0.0,
+    0.7476388888888889,
+    0.14357638888888888,
+    0.05565972222222222,
+    0.035833333333333335,
+    0.017291666666666667
+   ]
+  },
+  {
+   "winter": 2020,
+   "area": "gorgonio",
+   "problem": null,
+   "peak_days": 1980,
+   "flagged_peak_days": 569,
+   "baseline_peak_days": 214,
+   "share_by_level": [
+    9.545628102329134e-05,
+    0.7219931271477663,
+    0.14896907216494845,
+    0.06145475372279496,
+    0.038965253913707525,
+    0.02852233676975945
+   ]
+  },
+  {
+   "winter": 2020,
+   "area": "bigbear",
+   "problem": null,
+   "peak_days": 180,
+   "flagged_peak_days": 26,
+   "baseline_peak_days": 6,
+   "share_by_level": [
+    0.0,
+    0.7639917695473251,
+    0.17160493827160495,
+    0.034156378600823045,
+    0.02962962962962963,
+    0.0006172839506172839
+   ]
+  },
+  {
+   "winter": 2020,
+   "area": "jacinto",
+   "problem": null,
+   "peak_days": 540,
+   "flagged_peak_days": 144,
+   "baseline_peak_days": 57,
+   "share_by_level": [
+    0.0,
+    0.7197037037037037,
+    0.1457037037037037,
+    0.05985185185185185,
+    0.047703703703703706,
+    0.027037037037037037
+   ]
+  },
+  {
+   "winter": 2021,
+   "area": "baldy",
+   "problem": null,
+   "peak_days": 1260,
+   "flagged_peak_days": 587,
+   "baseline_peak_days": 123,
+   "share_by_level": [
+    0.0006238859180035651,
+    0.6262626262626263,
+    0.2228461081402258,
+    0.07596553773024362,
+    0.02358882947118241,
+    0.05071301247771836
+   ]
+  },
+  {
+   "winter": 2021,
+   "area": "cucamonga",
+   "problem": null,
+   "peak_days": 540,
+   "flagged_peak_days": 245,
+   "baseline_peak_days": 57,
+   "share_by_level": [
+    0.0005804311774461028,
+    0.631592039800995,
+    0.20721393034825872,
+    0.07164179104477612,
+    0.025207296849087894,
+    0.06376451077943615
+   ]
+  },
+  {
+   "winter": 2021,
+   "area": "wrightwood",
+   "problem": null,
+   "peak_days": 180,
+   "flagged_peak_days": 66,
+   "baseline_peak_days": 13,
+   "share_by_level": [
+    0.00034722222222222224,
+    0.6791666666666667,
+    0.19826388888888888,
+    0.08611111111111111,
+    0.016666666666666666,
+    0.019444444444444445
+   ]
+  },
+  {
+   "winter": 2021,
+   "area": "crest",
+   "problem": null,
+   "peak_days": 1440,
+   "flagged_peak_days": 583,
+   "baseline_peak_days": 143,
+   "share_by_level": [
+    0.00034722222222222224,
+    0.6652083333333333,
+    0.195,
+    0.070625,
+    0.025972222222222223,
+    0.042847222222222224
+   ]
+  },
+  {
+   "winter": 2021,
+   "area": "gorgonio",
+   "problem": null,
+   "peak_days": 1980,
+   "flagged_peak_days": 793,
+   "baseline_peak_days": 155,
+   "share_by_level": [
+    0.0,
+    0.5857961053837343,
+    0.2728522336769759,
+    0.06729667812142039,
+    0.028178694158075602,
+    0.04587628865979381
+   ]
+  },
+  {
+   "winter": 2021,
+   "area": "bigbear",
+   "problem": null,
+   "peak_days": 180,
+   "flagged_peak_days": 41,
+   "baseline_peak_days": 9,
+   "share_by_level": [
+    0.0,
+    0.7158436213991769,
+    0.22078189300411522,
+    0.028395061728395062,
+    0.015637860082304528,
+    0.01934156378600823
+   ]
+  },
+  {
+   "winter": 2021,
+   "area": "jacinto",
+   "problem": null,
+   "peak_days": 540,
+   "flagged_peak_days": 205,
+   "baseline_peak_days": 49,
+   "share_by_level": [
+    0.0,
+    0.6447407407407407,
+    0.22325925925925927,
+    0.05748148148148148,
+    0.026962962962962963,
+    0.04755555555555555
+   ]
+  },
+  {
+   "winter": 2022,
+   "area": "baldy",
+   "problem": null,
+   "peak_days": 1260,
+   "flagged_peak_days": 683,
+   "baseline_peak_days": 339,
+   "share_by_level": [
+    0.000683303624480095,
+    0.3310457516339869,
+    0.3319073083778966,
+    0.11931075460487225,
+    0.054901960784313725,
+    0.16215092097445039
+   ]
+  },
+  {
+   "winter": 2022,
+   "area": "cucamonga",
+   "problem": null,
+   "peak_days": 540,
+   "flagged_peak_days": 292,
+   "baseline_peak_days": 140,
+   "share_by_level": [
+    0.0017412935323383085,
+    0.3428689883913765,
+    0.32056384742951904,
+    0.1281094527363184,
+    0.055970149253731345,
+    0.15074626865671642
+   ]
+  },
+  {
+   "winter": 2022,
+   "area": "wrightwood",
+   "problem": null,
+   "peak_days": 180,
+   "flagged_peak_days": 90,
+   "baseline_peak_days": 38,
+   "share_by_level": [
+    0.001388888888888889,
+    0.40520833333333334,
+    0.3072916666666667,
+    0.1125,
+    0.06875,
+    0.10486111111111111
+   ]
+  },
+  {
+   "winter": 2022,
+   "area": "crest",
+   "problem": null,
+   "peak_days": 1440,
+   "flagged_peak_days": 783,
+   "baseline_peak_days": 354,
+   "share_by_level": [
+    0.001388888888888889,
+    0.35149305555555554,
+    0.3205208333333333,
+    0.13246527777777778,
+    0.057708333333333334,
+    0.13642361111111112
+   ]
+  },
+  {
+   "winter": 2022,
+   "area": "gorgonio",
+   "problem": null,
+   "peak_days": 1980,
+   "flagged_peak_days": 1058,
+   "baseline_peak_days": 516,
+   "share_by_level": [
+    0.00038182512409316535,
+    0.28510882016036654,
+    0.35261550210003817,
+    0.1252959144711722,
+    0.06529209621993128,
+    0.17130584192439863
+   ]
+  },
+  {
+   "winter": 2022,
+   "area": "bigbear",
+   "problem": null,
+   "peak_days": 180,
+   "flagged_peak_days": 83,
+   "baseline_peak_days": 30,
+   "share_by_level": [
+    0.0,
+    0.43065843621399175,
+    0.3475308641975309,
+    0.09897119341563786,
+    0.05411522633744856,
+    0.06872427983539095
+   ]
+  },
+  {
+   "winter": 2022,
+   "area": "jacinto",
+   "problem": null,
+   "peak_days": 540,
+   "flagged_peak_days": 284,
+   "baseline_peak_days": 130,
+   "share_by_level": [
+    0.0012592592592592592,
+    0.3551111111111111,
+    0.3277037037037037,
+    0.122,
+    0.06162962962962963,
+    0.1322962962962963
+   ]
+  },
+  {
+   "winter": 2023,
+   "area": "baldy",
+   "problem": null,
+   "peak_days": 1267,
+   "flagged_peak_days": 579,
+   "baseline_peak_days": 148,
+   "share_by_level": [
+    0.0,
+    0.5426477974414275,
+    0.25957987413951017,
+    0.10006795284663338,
+    0.044671610482465214,
+    0.05303276508996366
+   ]
+  },
+  {
+   "winter": 2023,
+   "area": "cucamonga",
+   "problem": null,
+   "peak_days": 543,
+   "flagged_peak_days": 256,
+   "baseline_peak_days": 77,
+   "share_by_level": [
+    0.0,
+    0.5227179022016987,
+    0.2583491382864682,
+    0.11874330007421456,
+    0.0398284818998928,
+    0.060361177537725734
+   ]
+  },
+  {
+   "winter": 2023,
+   "area": "wrightwood",
+   "problem": null,
+   "peak_days": 181,
+   "flagged_peak_days": 65,
+   "baseline_peak_days": 17,
+   "share_by_level": [
+    0.0,
+    0.6274171270718232,
+    0.23791436464088397,
+    0.07009668508287292,
+    0.02658839779005525,
+    0.03798342541436464
+   ]
+  },
+  {
+   "winter": 2023,
+   "area": "crest",
+   "problem": null,
+   "peak_days": 1448,
+   "flagged_peak_days": 627,
+   "baseline_peak_days": 181,
+   "share_by_level": [
+    0.0,
+    0.5417472375690607,
+    0.25700966850828727,
+    0.10883977900552486,
+    0.039191988950276244,
+    0.053211325966850825
+   ]
+  },
+  {
+   "winter": 2023,
+   "area": "gorgonio",
+   "problem": null,
+   "peak_days": 1991,
+   "flagged_peak_days": 703,
+   "baseline_peak_days": 211,
+   "share_by_level": [
+    0.0,
+    0.5010726965502839,
+    0.326308594862448,
+    0.07871504243321752,
+    0.03366178732129635,
+    0.06024187883275427
+   ]
+  },
+  {
+   "winter": 2023,
+   "area": "bigbear",
+   "problem": null,
+   "peak_days": 181,
+   "flagged_peak_days": 43,
+   "baseline_peak_days": 9,
+   "share_by_level": [
+    0.0022508696541845715,
+    0.6423163494986699,
+    0.2772662164927358,
+    0.0423572744014733,
+    0.016983834663392674,
+    0.01882545528954369
+   ]
+  },
+  {
+   "winter": 2023,
+   "area": "jacinto",
+   "problem": null,
+   "peak_days": 543,
+   "flagged_peak_days": 129,
+   "baseline_peak_days": 49,
+   "share_by_level": [
+    0.0,
+    0.6275506445672192,
+    0.26239410681399633,
+    0.04029465930018416,
+    0.02968692449355433,
+    0.04007366482504604
+   ]
+  },
+  {
+   "winter": 2024,
+   "area": "baldy",
+   "problem": null,
+   "peak_days": 1260,
+   "flagged_peak_days": 270,
+   "baseline_peak_days": 77,
+   "share_by_level": [
+    0.00011883541295306001,
+    0.7123588829471182,
+    0.20074272133095664,
+    0.037670825906120024,
+    0.024004753416518122,
+    0.02510398098633393
+   ]
+  },
+  {
+   "winter": 2024,
+   "area": "cucamonga",
+   "problem": null,
+   "peak_days": 540,
+   "flagged_peak_days": 115,
+   "baseline_peak_days": 33,
+   "share_by_level": [
+    0.0,
+    0.7228855721393035,
+    0.18524046434494196,
+    0.039303482587064675,
+    0.02404643449419569,
+    0.028524046434494195
+   ]
+  },
+  {
+   "winter": 2024,
+   "area": "wrightwood",
+   "problem": null,
+   "peak_days": 180,
+   "flagged_peak_days": 26,
+   "baseline_peak_days": 11,
+   "share_by_level": [
+    0.0,
+    0.7795138888888888,
+    0.15902777777777777,
+    0.028125,
+    0.025,
+    0.008333333333333333
+   ]
+  },
+  {
+   "winter": 2024,
+   "area": "crest",
+   "problem": null,
+   "peak_days": 1440,
+   "flagged_peak_days": 267,
+   "baseline_peak_days": 70,
+   "share_by_level": [
+    0.0,
+    0.7483680555555555,
+    0.18090277777777777,
+    0.03288194444444444,
+    0.0184375,
+    0.01940972222222222
+   ]
+  },
+  {
+   "winter": 2024,
+   "area": "gorgonio",
+   "problem": null,
+   "peak_days": 1980,
+   "flagged_peak_days": 517,
+   "baseline_peak_days": 143,
+   "share_by_level": [
+    0.0,
+    0.7281786941580756,
+    0.15798014509354716,
+    0.04789996181748759,
+    0.024474990454371896,
+    0.04146620847651775
+   ]
+  },
+  {
+   "winter": 2024,
+   "area": "bigbear",
+   "problem": null,
+   "peak_days": 180,
+   "flagged_peak_days": 28,
+   "baseline_peak_days": 8,
+   "share_by_level": [
+    0.0,
+    0.7884773662551441,
+    0.14814814814814814,
+    0.024897119341563786,
+    0.019135802469135803,
+    0.01934156378600823
+   ]
+  },
+  {
+   "winter": 2024,
+   "area": "jacinto",
+   "problem": null,
+   "peak_days": 540,
+   "flagged_peak_days": 99,
+   "baseline_peak_days": 33,
+   "share_by_level": [
+    0.0,
+    0.826,
+    0.09140740740740741,
+    0.031185185185185184,
+    0.024148148148148148,
+    0.02725925925925926
+   ]
+  },
+  {
+   "winter": 2025,
+   "area": "baldy",
+   "problem": null,
+   "peak_days": 1260,
+   "flagged_peak_days": 731,
+   "baseline_peak_days": 194,
+   "share_by_level": [
+    0.00026737967914438503,
+    0.5669637551990493,
+    0.22694592988710635,
+    0.11229946524064172,
+    0.04031491384432561,
+    0.05320855614973262
+   ]
+  },
+  {
+   "winter": 2025,
+   "area": "cucamonga",
+   "problem": null,
+   "peak_days": 540,
+   "flagged_peak_days": 277,
+   "baseline_peak_days": 78,
+   "share_by_level": [
+    0.0002487562189054726,
+    0.5998341625207296,
+    0.21575456053067993,
+    0.0988391376451078,
+    0.03308457711442786,
+    0.05223880597014925
+   ]
+  },
+  {
+   "winter": 2025,
+   "area": "wrightwood",
+   "problem": null,
+   "peak_days": 180,
+   "flagged_peak_days": 50,
+   "baseline_peak_days": 13,
+   "share_by_level": [
+    0.0,
+    0.6885416666666667,
+    0.196875,
+    0.06805555555555555,
+    0.022222222222222223,
+    0.024305555555555556
+   ]
+  },
+  {
+   "winter": 2025,
+   "area": "crest",
+   "problem": null,
+   "peak_days": 1440,
+   "flagged_peak_days": 647,
+   "baseline_peak_days": 180,
+   "share_by_level": [
+    0.00010416666666666667,
+    0.6000694444444444,
+    0.22322916666666667,
+    0.10336805555555556,
+    0.033541666666666664,
+    0.0396875
+   ]
+  },
+  {
+   "winter": 2025,
+   "area": "gorgonio",
+   "problem": null,
+   "peak_days": 1980,
+   "flagged_peak_days": 936,
+   "baseline_peak_days": 194,
+   "share_by_level": [
+    0.0006872852233676976,
+    0.5803741886216113,
+    0.24486445208094693,
+    0.09224894998090874,
+    0.029037800687285224,
+    0.052787323405880104
+   ]
+  },
+  {
+   "winter": 2025,
+   "area": "bigbear",
+   "problem": null,
+   "peak_days": 180,
+   "flagged_peak_days": 28,
+   "baseline_peak_days": 10,
+   "share_by_level": [
+    0.0008230452674897119,
+    0.7578189300411523,
+    0.1829218106995885,
+    0.026954732510288067,
+    0.019753086419753086,
+    0.011728395061728396
+   ]
+  },
+  {
+   "winter": 2025,
+   "area": "jacinto",
+   "problem": null,
+   "peak_days": 540,
+   "flagged_peak_days": 175,
+   "baseline_peak_days": 50,
+   "share_by_level": [
+    0.0008148148148148148,
+    0.6900740740740741,
+    0.18822222222222224,
+    0.0682962962962963,
+    0.016074074074074074,
+    0.03651851851851852
+   ]
+  }
+ ],
+ "outcomes": [
+  {
+   "id": "2005-02-baldy-bowl-slab",
+   "date": "2005-02-26",
+   "area": "baldy",
+   "peak": "baldy",
+   "summary": "A large slab avalanche in Baldy Bowl in February 2005, known from a photo dated 26 February; the day it released is not recorded.",
+   "index": {
+    "status": "untested",
+    "why": "before November 2016, when usable HRRR weather starts",
+    "peak_hit": null,
+    "zone_hit": null,
+    "chance": null,
+    "values": []
+   },
+   "baseline": {
+    "status": "untested",
+    "why": "before November 2016, when usable HRRR weather starts",
+    "peak_hit": null,
+    "zone_hit": null,
+    "chance": null,
+    "values": []
+   }
+  },
+  {
+   "id": "2008-01-25-mountain-high",
+   "date": "2008-01-25",
+   "area": "wrightwood",
+   "peak": null,
+   "summary": "Fatal avalanches in Sawmill Canyon and Government Canyon outside the Mountain High ski area, after a cold storm on a hard melt-freeze crust.",
+   "index": {
+    "status": "untested",
+    "why": "before November 2016, when usable HRRR weather starts",
+    "peak_hit": null,
+    "zone_hit": null,
+    "chance": null,
+    "values": []
+   },
+   "baseline": {
+    "status": "untested",
+    "why": "before November 2016, when usable HRRR weather starts",
+    "peak_hit": null,
+    "zone_hit": null,
+    "chance": null,
+    "values": []
+   }
+  },
+  {
+   "id": "2017-01-26-baldy-bowl",
+   "date": "2017-01-26",
+   "area": "baldy",
+   "peak": "baldy",
+   "summary": "Hikers near the top of Baldy Bowl were carried down by an avalanche around midday and came to rest at about 9,000 ft; two or three were injured. No source says what set it off. The bowl's aspect is from the map, not the sources.",
+   "index": {
+    "status": "hit",
+    "why": null,
+    "peak_hit": true,
+    "zone_hit": true,
+    "chance": 0.7797228300510576,
+    "values": [
+     5.0,
+     5.0,
+     4.0,
+     3.0,
+     4.0
+    ]
+   },
+   "baseline": {
+    "status": "hit",
+    "why": null,
+    "peak_hit": true,
+    "zone_hit": true,
+    "chance": 0.25309992706053974,
+    "values": [
+     1.0,
+     1.0,
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "2020-04-24-san-jacinto-north-face",
+   "date": "2020-04-24",
+   "area": "jacinto",
+   "peak": "san_jacinto",
+   "summary": "Two people on the Snow Creek route on San Jacinto's north face were struck by large loose wet avalanches in the afternoon and airlifted unhurt. They were at about 7,000 ft, below the terrain the model covers; the slides came down the face above them.",
+   "index": {
+    "status": "hit",
+    "why": null,
+    "peak_hit": true,
+    "zone_hit": true,
+    "chance": 0.7346303501945526,
+    "values": [
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ]
+   },
+   "baseline": {
+    "status": "miss",
+    "why": null,
+    "peak_hit": false,
+    "zone_hit": false,
+    "chance": 0.21478599221789882,
+    "values": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "2021-03-13-baldy-bowl",
+   "date": "2021-03-13",
+   "area": "baldy",
+   "peak": "baldy",
+   "summary": "A hiker off-trail in Baldy Bowl at about 8,500 ft was caught in an avalanche on Saturday morning; six hikers were rescued. One report describes a human-triggered wind slab that stepped down to a dry loose slide. The bowl's aspect is from the map, not the sources.",
+   "index": {
+    "status": "hit",
+    "why": null,
+    "peak_hit": true,
+    "zone_hit": true,
+    "chance": 0.7797228300510576,
+    "values": [
+     4.0,
+     4.0,
+     3.0,
+     3.0,
+     3.0
+    ]
+   },
+   "baseline": {
+    "status": "hit",
+    "why": null,
+    "peak_hit": true,
+    "zone_hit": true,
+    "chance": 0.25309992706053974,
+    "values": [
+     1.0,
+     1.0,
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "2023-02-26-san-jacinto-north-face",
+   "date": "2023-02-26",
+   "area": "jacinto",
+   "peak": "san_jacinto",
+   "summary": "A natural avalanche down San Jacinto's north face, photographed from Interstate 10 on a Sunday morning during a weekend of blizzard warnings. Nobody is believed to have been on the slope.",
+   "index": {
+    "status": "hit",
+    "why": null,
+    "peak_hit": true,
+    "zone_hit": true,
+    "chance": 0.7346303501945526,
+    "values": [
+     5.0,
+     5.0,
+     5.0,
+     4.0,
+     3.0
+    ]
+   },
+   "baseline": {
+    "status": "hit",
+    "why": null,
+    "peak_hit": true,
+    "zone_hit": true,
+    "chance": 0.21478599221789882,
+    "values": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": "2023-03-01-baldy-road-movie-slope",
+   "date": "2023-03-01",
+   "area": "baldy",
+   "peak": null,
+   "summary": "Avalanches in the Movie Slope area below the ski area parking lot blocked Mt. Baldy Road after a storm that left several feet of new snow. The road is below the lowest elevation the model covers, so this is checked against the whole area.",
+   "index": {
+    "status": "hit",
+    "why": null,
+    "peak_hit": true,
+    "zone_hit": null,
+    "chance": 0.8431372549019608,
+    "values": [
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0
+    ]
+   },
+   "baseline": {
+    "status": "hit",
+    "why": null,
+    "peak_hit": true,
+    "zone_hit": null,
+    "chance": 0.26870007262164125,
+    "values": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": "2023-03-02-baldy-road-bowling-alley",
+   "date": "2023-03-02",
+   "area": "baldy",
+   "peak": null,
+   "summary": "At about 5:30 a.m. the next day another avalanche covered the Bowling Alley section of Mt. Baldy Road. Also below the lowest elevation the model covers, and checked against the whole area.",
+   "index": {
+    "status": "hit",
+    "why": null,
+    "peak_hit": true,
+    "zone_hit": null,
+    "chance": 0.8431372549019608,
+    "values": [
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     4.0
+    ]
+   },
+   "baseline": {
+    "status": "hit",
+    "why": null,
+    "peak_hit": true,
+    "zone_hit": null,
+    "chance": 0.26870007262164125,
+    "values": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": "2024-02-06-baldy-area-avalanche-reports",
+   "date": "2024-02-06",
+   "area": "baldy",
+   "peak": null,
+   "summary": "During a record-setting storm the sheriff's office received about a dozen reports of avalanches in the Mt. Baldy area between Monday 5 and Thursday 8 February. None is dated or placed singly.",
+   "index": {
+    "status": "hit",
+    "why": null,
+    "peak_hit": true,
+    "zone_hit": null,
+    "chance": 0.9159970781592404,
+    "values": [
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0,
+     5.0
+    ]
+   },
+   "baseline": {
+    "status": "hit",
+    "why": null,
+    "peak_hit": true,
+    "zone_hit": null,
+    "chance": 0.3718042366691015,
+    "values": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  }
+ ],
+ "skill": {
+  "index": {
+   "events": 7,
+   "hits": 7,
+   "expected": 5.630977948454382,
+   "expected_any_date": 4.333094950010373,
+   "skill": 0.1955745787922311,
+   "skill_any_date": 0.38098643571280394
+  },
+  "baseline": {
+   "events": 7,
+   "hits": 6,
+   "expected": 1.844976220469261,
+   "expected_any_date": 1.4440172873008694,
+   "skill": 0.5935748256472484,
+   "skill_any_date": 0.6508546732427328
+  }
+ },
+ "verdict": "behind"
+}

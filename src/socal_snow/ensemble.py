@@ -148,7 +148,7 @@ class _Run:
         now = np.stack([getattr(out, key) for key in PROBLEMS])
         same_day = days.local_day(row.valid, self.cfg) == days.local_day(prev.valid, self.cfg)
         high = np.maximum(at.high, now) if same_day else now
-        recent = dangerindex.update(at.recent, *(_Member0(part) for part in (forcing, out, state)), self.cfg)
+        recent = dangerindex.update(at.recent, *(Published(part) for part in (forcing, out, state)), self.cfg)
         return Cache(row.valid, self.stamp, state, high, recent), out
 
     def lists(self, shares):
@@ -158,7 +158,7 @@ class _Run:
         }
 
 
-class _Member0:
+class Published:
     """The published run's part of something that holds every member's arrays."""
 
     def __init__(self, whole):
