@@ -17,7 +17,7 @@ from socal_snowpack.params import load_params
 from socal_snowpack.state import State, empty_state
 from socal_snowpack.step import step
 
-from . import config, days, points, store
+from . import config, dangerindex, days, points, store
 from .forcing import build_forcing
 from .run import INDEX_SCALE, levels
 from .times import format_time, parse_time
@@ -93,11 +93,13 @@ def agreement(out, lines, scale):
 
 @dataclasses.dataclass(frozen=True)
 class Cache:
-    """The members at an hour, and each problem's highest index so far in that hour's local day."""
+    """The members at an hour, each problem's highest index so far in that hour's local day,
+    and what the danger index's floors need of the hours before."""
     valid: datetime
     model: dict
     state: State
     high: np.ndarray
+    recent: dangerindex.Recent
 
 
 def _cache_path(cache_dir, area):
@@ -111,7 +113,8 @@ def save_cache(cache_dir, area, cache):
     head = json.dumps({"valid": format_time(cache.valid), "model": cache.model})
     fields = {f.name: getattr(cache.state, f.name) for f in dataclasses.fields(State)}
     # one file, replaced whole, so the state can never be from another hour than the one named
-    np.savez_compressed(tmp, head=np.array(head), high=cache.high, **fields)
+    recent = {f"recent_{k}": v for k, v in dataclasses.asdict(cache.recent).items()}
+    np.savez_compressed(tmp, head=np.array(head), high=cache.high, **recent, **fields)
     os.replace(tmp, final)
 
 
@@ -123,8 +126,9 @@ def load_cache(cache_dir, area):
         head = json.loads(str(z["head"]))
         fields = {f.name: z[f.name] for f in dataclasses.fields(State)}
         high = z["high"]
+        recent = dangerindex.Recent(**{f.name: z[f"recent_{f.name}"] for f in dataclasses.fields(dangerindex.Recent)})
     fields["hour_index"] = int(fields["hour_index"])
-    return Cache(parse_time(head["valid"]), head["model"], State(**fields), high)
+    return Cache(parse_time(head["valid"]), head["model"], State(**fields), high, recent)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -140,17 +144,29 @@ class _Run:
 
     def step(self, at, prev, row, lead_h=0):
         """The members an hour on from at, and that hour's outputs."""
-        state, _, out = advance(at.state, prev, row, self.zones, self.ground_m, self.cfg, self.params, lead_h)
+        state, forcing, out = advance(at.state, prev, row, self.zones, self.ground_m, self.cfg, self.params, lead_h)
         now = np.stack([getattr(out, key) for key in PROBLEMS])
         same_day = days.local_day(row.valid, self.cfg) == days.local_day(prev.valid, self.cfg)
         high = np.maximum(at.high, now) if same_day else now
-        return Cache(row.valid, self.stamp, state, high), out
+        recent = dangerindex.update(at.recent, *(_Member0(part) for part in (forcing, out, state)), self.cfg)
+        return Cache(row.valid, self.stamp, state, high, recent), out
 
     def lists(self, shares):
         return {
             slug: {key: [int(v) for v in share[i].ravel()] for key, share in shares.items()}
             for i, slug in enumerate(self.zones.slugs)
         }
+
+
+class _Member0:
+    """The published run's part of something that holds every member's arrays."""
+
+    def __init__(self, whole):
+        self.whole = whole
+
+    def __getattr__(self, name):
+        return getattr(self.whole, name)[0]
+
 
 
 def _start(run, cache, newest):
@@ -162,7 +178,8 @@ def _start(run, cache, newest):
             return cache, rows
     start = config.season_start(run.cfg)
     shape = (run.cfg.ensemble.members, len(run.zones.slugs))
-    blank = Cache(start, run.stamp, empty_state(shape, run.params), np.zeros((len(PROBLEMS), *shape, 1, 1)))
+    blank = Cache(start, run.stamp, empty_state(shape, run.params), np.zeros((len(PROBLEMS), *shape, 1, 1)),
+                  dangerindex.start(shape[1], run.cfg))  # fmt: skip
     return blank, points.load_rows(run.data_dir, run.area, start, newest)
 
 
@@ -182,6 +199,21 @@ def _hour(run, row, out, since):
         "members": run.cfg.ensemble.members,
         "confidence": _lines(run.cfg),
         "peaks": run.lists(agreement(out, run.lines, INDEX_SCALE)),
+    }
+
+
+def _index(run, at, out):
+    """The danger index at an hour, for the record. An analysed hour's weather is its own, so never stale here."""
+    found = dangerindex.index(dangerindex.members_level(out, run.cfg), dangerindex.floors(at.recent, run.cfg), False, run.cfg)
+    return {
+        "schema": 1,
+        "notice": config.NOTICE,
+        "label": dangerindex.LABEL,
+        "area": run.area,
+        "valid": format_time(at.valid),
+        "model": run.stamp,
+        "members": run.cfg.ensemble.members,
+        "peaks": {slug: [int(v) for v in found[i].ravel()] for i, slug in enumerate(run.zones.slugs)},
     }
 
 
@@ -243,6 +275,7 @@ def run_area(area, data_dir, cache_dir, cfg, zones, ground_m, stamp, fetch_forec
         at, out = run.step(at, prev, row)
         if row.valid > after:
             store.write_ensemble_hour(data_dir, area, _hour(run, row, out, published and published["since"]))
+            store.write_index_hour(data_dir, area, _index(run, at, out))
         prev = row
     save_cache(cache_dir, area, at)
     if fetch_forecast is not None:

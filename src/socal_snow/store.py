@@ -114,6 +114,11 @@ def read_latest(data_dir, area):
     return _load(os.path.join(str(data_dir), "out", area, "latest.json"))
 
 
+def write_index_hour(data_dir, area, record):
+    """Log the danger index at one hour, under the same rule as write_hour."""
+    return _write_hour(data_dir, "index", area, record)
+
+
 def read_ensemble_latest(data_dir, area):
     """The newest published ensemble hour, or None before the first."""
     return _load(os.path.join(str(data_dir), "ensemble", area, "latest.json"))

@@ -146,7 +146,7 @@ def two_runs(folder, between=lambda cache: None, stamp=STAMP):
     go(data, 33, forecast=Feed())
     between(cache)
     ens(data, cache, Feed(), stamp)
-    return tree(data, "ensemble")
+    return tree(data, "ensemble", "index")
 
 
 def spoil(cache, **changes):
@@ -174,9 +174,22 @@ def test_the_first_run_publishes_only_the_newest_hour(tmp_path):
     assert min(min(v) for peak in doc["peaks"].values() for v in peak.values()) < 100
 
 
+def test_the_index_is_logged_beside_each_hour_under_its_label(tmp_path):
+    found = two_runs(tmp_path)
+    logged = sorted(name for name in found if name.startswith("index") and "2026-11-02" in name)
+    assert [os.path.basename(h) for h in logged] == ["06.json", "07.json", "08.json", "09.json"]
+    doc = json.loads(found[os.path.join("index", "baldy", "latest.json")])
+    assert doc["label"] == "MODEL INDEX - simulated, not a forecast" and doc["notice"] == config.NOTICE
+    assert (doc["schema"], doc["area"], doc["valid"], doc["model"], doc["members"]) == (1, "baldy", "2026-11-02T09:00Z", STAMP, M)
+    assert list(doc["peaks"]) == ["baldy", "thunder"]
+    assert all(len(v) == 40 and set(v) <= {0, 1, 2, 3, 4, 5} for v in doc["peaks"].values())
+    # 24 mm of snow fell at every band less than two days before: nothing may read 1
+    assert 1 not in doc["peaks"]["baldy"]
+
+
 def test_later_runs_publish_each_new_hour(tmp_path):
     found = two_runs(tmp_path)
-    hours = sorted(name for name in found if "2026-11-02" in name)
+    hours = sorted(name for name in found if name.startswith("ensemble") and "2026-11-02" in name)
     assert {json.loads(found[h])["since"] for h in hours} == {"2026-11-02T06:00Z"}
     assert [os.path.basename(h) for h in hours] == ["06.json", "07.json", "08.json", "09.json"]
     assert json.loads(found[os.path.join("ensemble", "baldy", "latest.json")])["valid"] == "2026-11-02T09:00Z"
