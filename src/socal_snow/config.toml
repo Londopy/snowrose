@@ -61,6 +61,8 @@ temp_c_per_km = 6.5          # a member whose snow level is higher is this much 
 precip_sd = 0.3              # spread of the log of the precipitation factor
 wind_sd = 0.2                # and of the wind speed factor
 lead_doubles_h = 48          # every spread is twice as wide this many hours ahead
+confidence_high = 80         # percent of members on the published level for "high" ...
+confidence_medium = 60       # ... and for "medium"; the page reads these from the file
 
 [overview]
 days = 14                    # how far back an area's entry looks for its last storm

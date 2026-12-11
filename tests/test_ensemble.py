@@ -1,13 +1,17 @@
 import dataclasses
+import json
+import os
+import shutil
 from datetime import timedelta
+from types import SimpleNamespace
 
 import numpy as np
 from socal_snowpack.params import load_params
 from socal_snowpack.state import empty_state
 
-from socal_snow import ensemble, run
+from socal_snow import config, ensemble, run
 from socal_snow.forcing import build_forcing
-from tests.test_run import CFG, GROUND, START, ZONES, weather
+from tests.test_run import CFG, GROUND, STAMP, START, ZONES, Feed, go, read, tree, weather
 
 PARAMS = load_params()
 HOUR = timedelta(hours=1)
@@ -104,3 +108,149 @@ def test_every_peak_gets_the_same_shift():
         np.testing.assert_allclose(ratio[:, 0], ratio[:, 1])
     shift = f.snow_level_m - base.snow_level_m
     np.testing.assert_allclose(shift[:, 0], shift[:, 1])
+
+
+LINES = [20, 40, 70]
+
+
+def hourly(**fields):
+    blank = {key: np.zeros((3, 1, 5, 8)) for key in ("storm", "wind", "wet", "persistent", "surface")}
+    return SimpleNamespace(**{**blank, **fields})
+
+
+def test_agreement_is_the_share_of_members_on_the_published_level():
+    storm = np.zeros((3, 1, 5, 8))
+    storm[:, 0, 0, 0] = [0.5, 0.45, 0.1]
+    storm[:, 0, 0, 1] = [0.2, 0.196, 0.9]
+    storm[:, 0, 0, 2] = [0.1, 0.5, 0.9]
+    surface = np.zeros((3, 1, 5, 8), int)
+    surface[:, 0, 4, 7] = [3, 3, 4]
+    got = ensemble.agreement(hourly(storm=storm, surface=surface), LINES, 100)
+    assert sorted(got) == ["persistent", "storm", "surface", "wet", "wind"]
+    assert got["storm"].shape == (1, 5, 8)
+    # 0.196 is written as 20, which the page reads as the level 0.2 is on
+    assert got["storm"][0, 0, :3].tolist() == [67, 67, 33]
+    assert got["surface"][0, 4, 7] == 67
+    assert got["wind"].min() == 100
+
+
+def ens(data_dir, cache, forecast=None, stamp=STAMP):
+    return ensemble.run_area("baldy", data_dir, cache, CFG, ZONES, GROUND, stamp, fetch_forecast=forecast)
+
+
+def two_runs(folder, between=lambda cache: None, stamp=STAMP):
+    """Hours 30 then 33 with the ensemble after each; returns what the second one published."""
+    data, cache = folder / "data", folder / "cache"
+    go(data, 30, forecast=Feed())
+    ens(data, cache, Feed())
+    go(data, 33, forecast=Feed())
+    between(cache)
+    ens(data, cache, Feed(), stamp)
+    return tree(data, "ensemble")
+
+
+def spoil(cache, **changes):
+    """Put an empty state in the cache, so that using it would show."""
+    kept = ensemble.load_cache(cache, "baldy")
+    blank = empty_state((M, 2), PARAMS)
+    ensemble.save_cache(cache, "baldy", dataclasses.replace(kept, state=blank, **changes))
+
+
+def test_the_first_run_publishes_only_the_newest_hour(tmp_path):
+    go(tmp_path / "data", 30)
+    ens(tmp_path / "data", tmp_path / "cache")
+    found = tree(tmp_path / "data", "ensemble")
+    hour = os.path.join("ensemble", "baldy", "2026-11-02", "06.json")
+    assert sorted(found) == sorted([hour, os.path.join("ensemble", "baldy", "latest.json")])
+    doc = json.loads(found[hour])
+    assert doc == json.loads(found[os.path.join("ensemble", "baldy", "latest.json")])
+    assert (doc["schema"], doc["notice"], doc["area"], doc["valid"]) == (1, config.NOTICE, "baldy", "2026-11-02T06:00Z")
+    assert doc["model"] == STAMP and doc["members"] == M and doc["confidence"] == {"high": 80, "medium": 60}
+    assert list(doc["peaks"]) == ["baldy", "thunder"]
+    for peak in doc["peaks"].values():
+        assert sorted(peak) == ["persistent", "storm", "surface", "wet", "wind"]
+        assert all(len(v) == 40 and all(isinstance(n, int) and 0 <= n <= 100 for n in v) for v in peak.values())
+    # twelve hours of snow on a 150 m spread of snow level: the members cannot all agree everywhere
+    assert min(min(v) for peak in doc["peaks"].values() for v in peak.values()) < 100
+
+
+def test_later_runs_publish_each_new_hour(tmp_path):
+    found = two_runs(tmp_path)
+    hours = sorted(name for name in found if "2026-11-02" in name)
+    assert [os.path.basename(h) for h in hours] == ["06.json", "07.json", "08.json", "09.json"]
+    assert json.loads(found[os.path.join("ensemble", "baldy", "latest.json")])["valid"] == "2026-11-02T09:00Z"
+
+
+def test_no_cache_gives_the_same_files_as_one(tmp_path):
+    def lose(cache):
+        shutil.rmtree(cache)
+
+    assert two_runs(tmp_path / "kept") == two_runs(tmp_path / "lost", lose)
+
+
+def test_the_cache_is_what_a_run_starts_from(tmp_path):
+    # the check on the three tests below: a spoiled cache that is used does change the files
+    assert two_runs(tmp_path / "kept") != two_runs(tmp_path / "spoiled", spoil)
+
+
+def test_a_cache_from_another_model_is_thrown_away(tmp_path):
+    other = {**STAMP, "params": "cccc"}
+
+    def lose(cache):
+        shutil.rmtree(cache)
+
+    assert two_runs(tmp_path / "spoiled", spoil, other) == two_runs(tmp_path / "lost", lose, other)
+
+
+def test_a_cache_ahead_of_the_archive_is_thrown_away(tmp_path):
+    def ahead(cache):
+        spoil(cache, valid=START + timedelta(hours=40))
+
+    def lose(cache):
+        shutil.rmtree(cache)
+
+    assert two_runs(tmp_path / "ahead", ahead) == two_runs(tmp_path / "lost", lose)
+
+
+def test_an_hour_file_is_never_rewritten(tmp_path):
+    data, cache = tmp_path / "data", tmp_path / "cache"
+    go(data, 30)
+    ens(data, cache)
+    path = data / "ensemble" / "baldy" / "2026-11-02" / "06.json"
+    path.write_text("kept\n", encoding="utf-8")
+    shutil.rmtree(cache)
+    go(data, 31)
+    ens(data, cache)
+    assert path.read_text(encoding="utf-8") == "kept\n"
+    assert (data / "ensemble" / "baldy" / "2026-11-02" / "07.json").exists()
+
+
+def test_the_outlook_says_how_far_the_runs_agree_on_each_day(tmp_path):
+    data = tmp_path / "data"
+    go(data, 33, forecast=Feed())
+    ens(data, tmp_path / "cache", Feed())
+    single = read(data / "outlook" / "baldy" / "latest.json")
+    doc = read(data / "ensemble" / "baldy" / "outlook.json")
+    assert (doc["issued"], doc["model"], doc["hours"]) == (single["issued"], STAMP, single["hours"])
+    assert [d["day"] for d in doc["days"]] == [d["day"] for d in single["days"]]
+    leads = [d["lead_h"] for d in doc["days"]]
+    assert leads == sorted(leads) and leads[-1] == single["hours"]
+    # the issue hour, 1 am local, is the first of its day, which has 23 forecast hours left
+    assert leads[0] == 23
+    for day in doc["days"]:
+        assert list(day["peaks"]) == ["baldy", "thunder"]
+        for peak in day["peaks"].values():
+            assert sorted(peak) == ["persistent", "storm", "wet", "wind"]
+            assert all(len(v) == 40 and all(0 <= n <= 100 for n in v) for v in peak.values())
+
+
+def test_no_outlook_without_the_published_one(tmp_path):
+    data = tmp_path / "data"
+    go(data, 33)
+    ens(data, tmp_path / "cache", Feed())
+    assert not (data / "ensemble" / "baldy" / "outlook.json").exists()
+
+
+def test_nothing_is_published_before_the_first_hour(tmp_path):
+    ens(tmp_path / "data", tmp_path / "cache")
+    assert tree(tmp_path / "data", "ensemble") == {}

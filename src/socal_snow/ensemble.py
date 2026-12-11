@@ -6,16 +6,25 @@ number that sets how much is in config.toml under [ensemble].
 """
 
 import dataclasses
+import json
 import math
+import os
 from datetime import UTC, datetime, timedelta
 
 import numpy as np
+from socal_snowpack.grid import PROBLEMS
+from socal_snowpack.params import load_params
+from socal_snowpack.state import State, empty_state
 from socal_snowpack.step import step
 
+from . import config, days, points, store
 from .forcing import build_forcing
+from .run import INDEX_SCALE, levels
+from .times import format_time, parse_time
 
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 DAY = timedelta(days=1)
+HOUR = timedelta(hours=1)
 
 
 def _draw(day, cfg):
@@ -61,3 +70,174 @@ def advance(state, prev, row, zones, ground_m, cfg, params, lead_h=0):
     forcing = perturb(build_forcing(prev, row, ground_m, float(np.mean(zones.lon)), cfg), row.valid, cfg, lead_h)
     state, out = step(state, forcing, params, zones.horizon)
     return state, forcing, out
+
+
+def _share(a):
+    """Whole percent of members that read as member 0 does, per zone."""
+    return np.rint((a == a[0]).mean(axis=0) * 100).astype(int)
+
+
+def _levels(index, lines, scale):
+    """Concern levels from an index, read from the whole number it is published as."""
+    whole = np.rint(index * scale)
+    return sum((whole >= line).astype(int) for line in lines)
+
+
+def agreement(out, lines, scale):
+    """How far the members agree with the published run: for each problem the share on its
+    concern level, and for the surface the share in its class. lines are where the levels start."""
+    shares = {key: _share(_levels(getattr(out, key), lines, scale)) for key in PROBLEMS}
+    shares["surface"] = _share(out.surface)
+    return shares
+
+
+@dataclasses.dataclass(frozen=True)
+class Cache:
+    """The members at an hour, and each problem's highest index so far in that hour's local day."""
+    valid: datetime
+    model: dict
+    state: State
+    high: np.ndarray
+
+
+def _cache_path(cache_dir, area):
+    return os.path.join(str(cache_dir), f"{area}.npz")
+
+
+def save_cache(cache_dir, area, cache):
+    os.makedirs(str(cache_dir), exist_ok=True)
+    final = _cache_path(cache_dir, area)
+    tmp = final[:-4] + ".tmp.npz"
+    head = json.dumps({"valid": format_time(cache.valid), "model": cache.model})
+    fields = {f.name: getattr(cache.state, f.name) for f in dataclasses.fields(State)}
+    # one file, replaced whole, so the state can never be from another hour than the one named
+    np.savez_compressed(tmp, head=np.array(head), high=cache.high, **fields)
+    os.replace(tmp, final)
+
+
+def load_cache(cache_dir, area):
+    path = _cache_path(cache_dir, area)
+    if not os.path.exists(path):
+        return None
+    with np.load(path) as z:
+        head = json.loads(str(z["head"]))
+        fields = {f.name: z[f.name] for f in dataclasses.fields(State)}
+        high = z["high"]
+    fields["hour_index"] = int(fields["hour_index"])
+    return Cache(parse_time(head["valid"]), head["model"], State(**fields), high)
+
+
+@dataclasses.dataclass(frozen=True)
+class _Run:
+    area: str
+    data_dir: str
+    cfg: object
+    zones: object
+    ground_m: np.ndarray
+    stamp: dict
+    params: object
+    lines: list
+
+    def step(self, at, prev, row, lead_h=0):
+        """The members an hour on from at, and that hour's outputs."""
+        state, _, out = advance(at.state, prev, row, self.zones, self.ground_m, self.cfg, self.params, lead_h)
+        now = np.stack([getattr(out, key) for key in PROBLEMS])
+        same_day = days.local_day(row.valid, self.cfg) == days.local_day(prev.valid, self.cfg)
+        high = np.maximum(at.high, now) if same_day else now
+        return Cache(row.valid, self.stamp, state, high), out
+
+    def lists(self, shares):
+        return {
+            slug: {key: [int(v) for v in share[i].ravel()] for key, share in shares.items()}
+            for i, slug in enumerate(self.zones.slugs)
+        }
+
+
+def _start(run, cache, newest):
+    """The members to step on from and the archived rows from their hour to the newest. A cache
+    made by another model, ahead of the archive or with no row to stand on is not used."""
+    if cache and cache.model == run.stamp and cache.valid <= newest:
+        rows = points.load_rows(run.data_dir, run.area, cache.valid, newest)
+        if rows and rows[0].valid == cache.valid:
+            return cache, rows
+    start = config.season_start(run.cfg)
+    shape = (run.cfg.ensemble.members, len(run.zones.slugs))
+    blank = Cache(start, run.stamp, empty_state(shape, run.params), np.zeros((len(PROBLEMS), *shape, 1, 1)))
+    return blank, points.load_rows(run.data_dir, run.area, start, newest)
+
+
+def _hour(run, row, out):
+    e = run.cfg.ensemble
+    return {
+        "schema": 1,
+        "notice": config.NOTICE,
+        "area": run.area,
+        "valid": format_time(row.valid),
+        "model": run.stamp,
+        "members": e.members,
+        "confidence": {"high": e.confidence_high, "medium": e.confidence_medium},
+        "peaks": run.lists(agreement(out, run.lines, INDEX_SCALE)),
+    }
+
+
+def _day(run, at, lead_h):
+    shares = {key: _share(_levels(at.high[k], run.lines, INDEX_SCALE)) for k, key in enumerate(PROBLEMS)}
+    day = days.local_day(at.valid, run.cfg)
+    return {"day": day.isoformat(), "lead_h": lead_h, "peaks": run.lists(shares)}
+
+
+def _outlook(run, at, prev, fetch_forecast):
+    """Step the members on beside the published outlook and say, for each local day in it, how far
+    they agree on the day's highest level. The stepped members are thrown away."""
+    single = store.read_outlook(run.data_dir, run.area)
+    if not single or single["issued"] != format_time(at.valid) or single["model"] != run.stamp:
+        return
+    old = store.read_ensemble_outlook(run.data_dir, run.area)
+    if old and all(old[key] == single[key] for key in ("issued", "model", "hours")):
+        return
+    found = []
+    for lead_h in range(1, single["hours"] + 1):
+        row = fetch_forecast(prev.valid + HOUR)
+        if row is None:
+            raise ValueError(f"the forecast for {format_time(prev.valid + HOUR)} is no longer to be had")
+        row = points.rounded(row)
+        ahead, _ = run.step(at, prev, row, lead_h)
+        if days.local_day(row.valid, run.cfg) != days.local_day(prev.valid, run.cfg):
+            found.append(_day(run, at, lead_h - 1))
+        at, prev = ahead, row
+    found.append(_day(run, at, single["hours"]))
+    doc = {
+        "schema": 1,
+        "notice": config.NOTICE,
+        "area": run.area,
+        "issued": single["issued"],
+        "model": run.stamp,
+        "hours": single["hours"],
+        "members": run.cfg.ensemble.members,
+        "days": found,
+    }
+    store.write_ensemble_outlook(run.data_dir, run.area, doc)
+
+
+def run_area(area, data_dir, cache_dir, cfg, zones, ground_m, stamp, fetch_forecast=None):
+    """Bring the area's ensemble level with its newest published hour, and publish how far the
+    members agree for each hour not yet published; before the first, only for the newest.
+    With fetch_forecast the days of the published outlook get the same. The members are kept in
+    cache_dir between runs; without them every hour of the archive is stepped again."""
+    newest = store.read_latest(data_dir, area)
+    if not newest:
+        return
+    params = load_params()
+    run = _Run(area, str(data_dir), cfg, zones, ground_m, stamp, params, sorted(levels(params, cfg).values()))
+    at, rows = _start(run, load_cache(cache_dir, area), parse_time(newest["valid"]))
+    published = store.read_ensemble_latest(data_dir, area)
+    after = parse_time(published["valid"]) if published else rows[-1].valid - HOUR
+    prev = rows[0]
+    for row in rows[1:]:
+        at, out = run.step(at, prev, row)
+        if row.valid > after:
+            store.write_ensemble_hour(data_dir, area, _hour(run, row, out))
+        prev = row
+    save_cache(cache_dir, area, at)
+    if fetch_forecast is not None:
+        _outlook(run, at, prev, fetch_forecast)

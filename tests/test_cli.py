@@ -252,3 +252,41 @@ def test_an_area_with_a_bad_table_leaves_the_others_running(tmp_path, capsys, mo
     assert len(statuses(tmp_path)) == 6 and "jacinto" not in statuses(tmp_path)
     with open(tmp_path / "overview.json", encoding="utf-8") as f:
         assert len(json.load(f)["areas"]) == 7
+
+
+def three_hours(monkeypatch):
+    start = config.season_start(config.load_config())
+
+    def fake_fetch_rows(valid, cells_by_area, north_by_area, http, cfg, newest_cycle=None):
+        if valid <= start + timedelta(hours=2):
+            return {area: row(valid, n=len(cells)) for area, cells in cells_by_area.items()}
+
+    monkeypatch.setattr(points, "fetch_rows", fake_fetch_rows)
+
+
+def test_the_ensemble_runs_only_with_somewhere_to_keep_it(tmp_path, monkeypatch):
+    three_hours(monkeypatch)
+    data, cache = tmp_path / "data", tmp_path / "cache"
+    assert cli.main(["run", "--data", str(tmp_path / "plain"), "--area", "crest", "--max-hours", "2"]) == 0
+    assert not (tmp_path / "plain" / "ensemble").exists()
+    assert cli.main(["run", "--data", str(data), "--area", "crest", "--max-hours", "2", "--cache", str(cache)]) == 0
+    with open(data / "ensemble" / "crest" / "latest.json", encoding="utf-8") as f:
+        assert json.load(f)["valid"] == "2026-11-01T02:00Z"
+    assert (cache / "crest.npz").exists()
+
+
+def test_a_failing_ensemble_is_named_and_leaves_the_run_published(tmp_path, capsys, monkeypatch):
+    three_hours(monkeypatch)
+
+    def broken(area, *args, **kwargs):
+        raise OSError("no space left on device")
+
+    monkeypatch.setattr(cli.ensemble, "run_area", broken)
+    args = ["run", "--data", str(tmp_path), "--area", "crest", "--area", "bigbear", "--max-hours", "2", "--cache", str(tmp_path / "c")]
+    assert cli.main(args) == 1
+    err = capsys.readouterr().err
+    assert "crest: ensemble: no space left on device" in err and "bigbear: ensemble:" in err
+    found = statuses(tmp_path)
+    assert all(s["error"] is None and s["last_valid"] == "2026-11-01T02:00Z" for s in found.values())
+    assert (tmp_path / "out" / "crest" / "latest.json").exists()
+    assert (tmp_path / "overview.json").exists()

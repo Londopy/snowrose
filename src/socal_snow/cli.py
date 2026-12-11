@@ -10,7 +10,7 @@ from functools import partial
 
 from socal_snowpack.params import load_params
 
-from . import config, hrrr, overview, points, run, store, zones
+from . import config, ensemble, hrrr, overview, points, run, store, zones
 from .feed import Feed
 from .hindcast import archive, coverreport, events, report, snowcover, zonecells
 from .files import write_atomic
@@ -98,8 +98,21 @@ def cmd_run(args, cfg):
                 failed = True
                 continue
             failed |= _stuck(area, status)
+            if args.cache:
+                failed |= not _ensemble(area, args, cfg, t, fetch_row)
     _write_overview(args.data, now, cfg)
     return int(failed)
+
+
+def _ensemble(area, args, cfg, tables, fetch_row):
+    """The area's ensemble, after its run. A failure here is said and leaves what the run published."""
+    try:
+        ensemble.run_area(area, args.data, args.cache, cfg, tables.zones, tables.ground_m, config.model_stamp(),
+                          fetch_forecast=fetch_row)  # fmt: skip
+    except (ValueError, OSError, hrrr.GridChanged) as e:
+        print(f"socal-snow: {area}: ensemble: {e}", file=sys.stderr)
+        return False
+    return True
 
 
 def _write_overview(data_dir, now, cfg):
@@ -204,6 +217,7 @@ def main(argv=None):
     p.add_argument("--area", action="append", help="an area to run; repeat for more (default: all)")
     p.add_argument("--data", required=True, help="folder holding points/, state/, out/ and status.json")
     p.add_argument("--max-hours", type=int, help="most hours to catch up in this run")
+    p.add_argument("--cache", help="folder to keep the ensemble's members in between runs; without it no ensemble is run")
     p.set_defaults(run=cmd_run)
     p = sub.add_parser("archive", help="archive HRRR values for a stretch of past hours, for every area at once")
     p.add_argument("--data", required=True, help="folder holding points/")
