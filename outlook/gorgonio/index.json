@@ -2,6 +2,7 @@
  "notice": "Experimental model run. Not validated against field observations. Not an avalanche forecast.",
  "area": "gorgonio",
  "issued": [
-  "2026-12-11T17:00Z"
+  "2026-12-11T17:00Z",
+  "2026-12-12T00:00Z"
  ]
 }
