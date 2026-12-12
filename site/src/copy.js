@@ -144,6 +144,7 @@ export const home = {
 export const page = {
   brand: "Snowrose",
   allAreas: "All areas",
+  gotIt: "Got it",
   skip: "Skip to the model output",
   sections: "Sections",
   nav: { short: "Short version", surface: "Surface", today: "Today", concerns: "Concerns", next: "Next days", past: "Last 14 days", map: "Map", record: "Record", archive: "Archive" },

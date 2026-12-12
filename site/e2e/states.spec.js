@@ -269,3 +269,22 @@ test("a hash the browser cannot decode does not stop the clock", async ({ page }
   await expect(page.locator(".sub")).toContainText("21 minutes ago");
   expect(problems).toEqual([]);
 });
+
+test("Got it moves the notice from the top to the foot of the page, where it stays on later visits", async ({ page }) => {
+  await open(page);
+  const notice = page.locator(".notice");
+  await expect(notice).toBeVisible();
+  expect(await notice.evaluate((node) => node.nextElementSibling !== null)).toBe(true);
+  await notice.getByRole("button", { name: "Got it" }).click();
+  await expect(notice.getByRole("button")).toHaveCount(0);
+  await expect(notice).toHaveClass(/read/);
+  expect(await notice.evaluate((node) => node.nextElementSibling)).toBe(null);
+  await expect(page.getByText(NOTICE)).toBeVisible();
+  await expect(notice.getByRole("link", { name: "So Cal Snow Avalanche Center" })).toBeVisible();
+  await expect(page.getByText(CANNOT_SEE)).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".notice.read")).toBeVisible();
+  expect(await page.locator(".notice").evaluate((node) => node.nextElementSibling)).toBe(null);
+  await page.goto("/");
+  await expect(page.locator(".notice.read")).toContainText(NOTICE);
+});

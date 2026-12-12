@@ -267,6 +267,24 @@ h3 {
   font-weight: 700;
 }
 
+.notice button {
+  display: block;
+  margin: 0.625rem 0 0;
+  border-color: currentcolor;
+  background: transparent;
+  color: inherit;
+}
+
+/* once read it sits at the foot of the page, in the page's own colours */
+.notice.read {
+  --ring: var(--ink);
+  margin-top: 2rem;
+  border-top: 1px solid var(--line-2);
+  background: var(--tint);
+  color: var(--text);
+  font-size: 0.9375rem;
+}
+
 /* peak tabs and the head */
 .peaks {
   position: relative;
