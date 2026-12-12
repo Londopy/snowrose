@@ -367,7 +367,6 @@ export const past = {
 
 export const map = {
   heading: "Map",
-  open: "Show the map",
   take: "The ground around this peak, shaded by slope, surface or a concern.",
   loading: "Loading the map.",
   failed: "The map could not be loaded.",
