@@ -11,6 +11,10 @@ All notable changes to socal-snow are listed here. The format follows
 - Hourly HRRR ingest for the Baldy area: weather at each peak is archived, turned into forcing
   for the socal-snowpack-sim hourly model, and the model's output is written as labelled JSON.
 - All seven areas configured, with their zone and HRRR cell tables.
+- The hourly run covers every area from one download of each HRRR hour. An area that fails is
+  reported and the others carry on.
+- `overview.json` on the `data` branch: new snow, the last storm's snow level, the overnight low,
+  ridge wind, ice and the highest concerns for each area.
 - An archive of HRRR values at every peak for the ten winters from 2016-17, on the `hindcast` branch.
 - A hindcast report that replays those winters and sets the model's flags beside documented
   avalanches and falls on ice, with a storm-total rule as the baseline to beat.
@@ -22,5 +26,16 @@ All notable changes to socal-snow are listed here. The format follows
 - Snowrose, a peak page in `site/` that reads those files: surface by aspect and band, today's freeze and
   thaw, concern levels with the numbers behind them, the next two days, the last 14, and an
   archive of past hours, published to https://londo.me/snowrose/ once its tests pass.
+- Snowrose opens on an overview of the seven areas and has a page for each of the 34 peaks.
+  Links to a Baldy-area peak or to a past hour open as before.
+- An ensemble beside each hourly run: 19 more runs with slightly different weather, and files on
+  the `data` branch saying how far they agree with the published one.
+- Snowrose says how far the runs agree, in words, beside each concern level and each day ahead.
+- A model index from the ensemble, logged each hour on the `data` branch for the record and shown
+  on no page, and a report that sets it beside ten winters of documented avalanches.
+- A map on the overview and on each peak's page: USGS shaded relief, a link at every peak, and
+  the ground near each summit shaded by slope, surface or concern. Tapping the ground reads it.
+- Each peak's page says how much of the ground near its summit is 30 to 45 degrees and how much
+  is steeper.
 
 [Unreleased]: https://github.com/Londopy/snowrose/commits/main

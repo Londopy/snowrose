@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { crc32, deflateSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 
 const FIXTURES = fileURLToPath(new URL("../fixtures/", import.meta.url));
@@ -13,7 +14,7 @@ export const fixture = (file) => JSON.parse(readFileSync(FIXTURES + file, "utf8"
  * and no file is answered until `hold` resolves.
  * Returns the list of console errors and failed requests seen.
  */
-export async function open(page, { query = "", now = "2026-12-09T05:20:00Z", replace = {}, ticking = false, hold = null } = {}) {
+export async function open(page, { query = "?peak=baldy", now = "2026-12-09T05:20:00Z", replace = {}, ticking = false, hold = null, relief = 200, terrain = null } = {}) {
   const problems = [];
   page.on("console", (message) => {
     if (message.type() === "error") problems.push(message.text());
@@ -31,8 +32,44 @@ export async function open(page, { query = "", now = "2026-12-09T05:20:00Z", rep
     if (!existsSync(FIXTURES + file)) return route.fulfill({ status: 404, headers: CORS, body: "" });
     return route.fulfill({ path: FIXTURES + file, contentType: "application/json", headers: CORS });
   });
+  // the shaded relief is another site's; no test may reach it
+  await page.route("https://basemap.nationalmap.gov/**", (route) => {
+    // a tile that never arrives: the request is left open
+    if (relief === "never") return undefined;
+    return relief === 200
+      ? route.fulfill({ body: png(1, [200, 200, 200]), contentType: "image/png", headers: CORS })
+      : route.fulfill({ status: relief, headers: CORS, body: "" });
+  });
+  if (terrain) {
+    await page.route("**/terrain/*.png", (route) => {
+      const slug = route.request().url().match(/terrain\/(.+)\.png/)[1];
+      return route.fulfill({ body: typeof terrain === "function" ? terrain(slug) : terrain, contentType: "image/png" });
+    });
+  }
   if (ticking) await page.clock.install({ time: new Date(now) });
   else await page.clock.setFixedTime(new Date(now));
   await page.goto(`/${query}`);
   return problems;
+}
+
+function chunk(type, data) {
+  const body = Buffer.concat([Buffer.from(type), data]);
+  const out = Buffer.alloc(body.length + 8);
+  out.writeUInt32BE(data.length, 0);
+  body.copy(out, 4);
+  out.writeUInt32BE(crc32(body), body.length + 4);
+  return out;
+}
+
+/** A square PNG of one colour, for a terrain picture whose every pixel is known. */
+export function png(size, [r, g, b]) {
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(size, 0);
+  head.writeUInt32BE(size, 4);
+  head.set([8, 2, 0, 0, 0], 8);
+  const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array(size).fill([r, g, b]).flat())]);
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", head), chunk("IDAT", deflateSync(Buffer.concat(Array(size).fill(row)))), chunk("IEND", Buffer.alloc(0)),
+  ]);
 }

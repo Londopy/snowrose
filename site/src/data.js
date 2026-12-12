@@ -52,32 +52,41 @@ function pastDays(base, area, before, seasonStart) {
 
 const stampPath = (time) => `${time.slice(0, 10)}/${time.slice(11, 13)}.json`;
 
-/** The newest hour, the newest outlook, the run status and the 14 days before the outlook's first. */
+/** A few numbers for every area at its newest hour. */
+export const loadOverview = (base = defaultBase()) => get(base, "overview.json");
+
+/** The newest hour, the newest outlook, the run status, the ensemble's agreement where it is published,
+ *  and the 14 days before the outlook's first. */
 export async function load(area, base = defaultBase()) {
-  const [status, hour, outlook] = await Promise.all([
+  const [status, hour, outlook, agree, agreeDays] = await Promise.all([
     optional(get(base, "status.json")),
     get(base, `out/${area}/latest.json`),
     get(base, `outlook/${area}/latest.json`),
+    optional(get(base, `ensemble/${area}/latest.json`)),
+    optional(get(base, `ensemble/${area}/outlook.json`)),
   ]);
   const days = await pastDays(base, area, outlook.days[0].day, outlook.season_start);
-  return { status, hour, outlook, days };
+  return { status, hour, outlook, agree, agreeDays, days };
 }
 
 /** What was published for the hour ending at `at` ("YYYY-MM-DDTHH:00Z"): its hour file, the newest
  *  outlook kept at or before it (null if none was), that local day's file and the 14 before it.
  *  latest is today's outlook, for the peak names and lines an old hour file does not carry. */
 export async function loadAt(area, at, base = defaultBase()) {
-  const [hour, latest, index] = await Promise.all([
+  const [hour, latest, index, newest] = await Promise.all([
     get(base, `out/${area}/${stampPath(at)}`),
     get(base, `outlook/${area}/latest.json`),
     optional(get(base, `outlook/${area}/index.json`)),
+    optional(get(base, `ensemble/${area}/latest.json`)),
   ]);
   const kept = index?.issued.filter((issued) => issued <= at).at(-1);
   const day = dayOf(Date.parse(at) - HOUR);
-  const [outlook, today, days] = await Promise.all([
+  const [outlook, agree, today, days] = await Promise.all([
     kept ? optional(get(base, `outlook/${area}/${stampPath(kept)}`)) : null,
+    // there is no ensemble file from before the first one
+    newest?.since <= at ? optional(get(base, `ensemble/${area}/${stampPath(at)}`)) : null,
     optional(get(base, `days/${area}/${day}.json`)),
     pastDays(base, area, day, latest.season_start),
   ]);
-  return { hour, outlook, latest, today, days };
+  return { hour, outlook, latest, agree, today, days };
 }

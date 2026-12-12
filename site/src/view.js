@@ -6,8 +6,18 @@ const NEXT = 2;
 const SLOTS = 24;
 const HOUR = 3600e3;
 
+const sameModel = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((key) => a[key] === b[key]);
+
+// the ensemble's files are written after the run's and can be an hour behind, or missing; then they say nothing here
+const forHour = (agree, hour) => (agree && agree.valid === hour.valid && sameModel(agree.model, hour.model) ? agree : null);
+
+function forOutlook(agree, outlook) {
+  const same = agree && agree.issued === outlook.issued && agree.hours === outlook.hours && sameModel(agree.model, outlook.model);
+  return same ? agree : null;
+}
+
 /** What the page shows for the newest run, at the viewer's time. */
-export function liveView({ status, hour, outlook, days }, now) {
+export function liveView({ status, hour, outlook, agree, agreeDays, days }, now) {
   const files = daysBefore(outlook.days[0].day, PAST).map((day, i) => [day, days[i]]);
   const known = new Map([...files, ...outlook.days.map((d) => [d.day, d])]);
   const day = dayOf(now);
@@ -18,6 +28,8 @@ export function liveView({ status, hour, outlook, days }, now) {
     status,
     hour,
     outlook,
+    agree: forHour(agree, hour),
+    agreeDays: forOutlook(agreeDays, outlook),
     head: outlook,
     issued: outlook.issued,
     day,
@@ -49,7 +61,7 @@ function dayAsOf(file, kept, at) {
 }
 
 /** What the page shows for a past hour, from loadAt's files: only what had been published by then. */
-export function archiveView({ hour, outlook, latest, today, days }, at) {
+export function archiveView({ hour, outlook, latest, agree, today, days }, at) {
   const day = dayOf(Date.parse(at) - HOUR);
   const kept = outlook?.days.find((d) => d.day === day) ?? null;
   return {
@@ -59,6 +71,9 @@ export function archiveView({ hour, outlook, latest, today, days }, at) {
     status: null,
     hour,
     outlook,
+    agree: forHour(agree, hour),
+    // only the newest outlook's agreement is published
+    agreeDays: null,
     head: latest,
     issued: at,
     day,

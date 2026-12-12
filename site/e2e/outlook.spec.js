@@ -170,3 +170,59 @@ test("the longer page still fits every width", async ({ page }) => {
   }
   expect(problems).toEqual([]);
 });
+
+function agreeing(percent) {
+  const doc = fixture("ensemble/baldy/outlook.json");
+  for (const day of doc.days) {
+    for (const peak of Object.values(day.peaks)) for (const key of Object.keys(peak)) peak[key] = Array(40).fill(percent);
+  }
+  return doc;
+}
+
+test("a day's levels say how far the runs agree, and never high past a day ahead", async ({ page }) => {
+  await open(page, { replace: { "ensemble/baldy/outlook.json": agreeing(100) } });
+  const today = page.locator("#today .daylevels li");
+  await expect(today).toHaveCount(4);
+  for (const item of await today.all()) await expect(item).toContainText("Confidence: high");
+  const later = page.locator("#next .daylevels li");
+  await expect(later).toHaveCount(8);
+  for (const item of await later.all()) await expect(item).toContainText("Confidence: medium");
+});
+
+test("a day the runs split on is low", async ({ page }) => {
+  await open(page, { replace: { "ensemble/baldy/outlook.json": agreeing(59) } });
+  await expect(page.locator("#today .daylevels li").first()).toContainText("Confidence: low");
+  await expect(page.locator("#next .daylevels li").first()).toContainText("Confidence: low");
+});
+
+test("day agreement for another outlook is not shown", async ({ page }) => {
+  await open(page, { replace: { "ensemble/baldy/outlook.json": { ...agreeing(100), issued: "2026-12-09T04:00Z" } } });
+  await expect(page.locator("#today .daylevels li")).toHaveCount(4);
+  await expect(page.locator("#today")).not.toContainText("Confidence:");
+  await expect(page.locator("#next")).not.toContainText("Confidence:");
+});
+
+test("an outlook that has not been renewed for hours is low, however the runs agree", async ({ page }) => {
+  const issued = "2026-12-08T21:00Z";
+  await open(page, {
+    replace: {
+      "outlook/baldy/latest.json": { ...fixture("outlook/baldy/latest.json"), issued },
+      "ensemble/baldy/outlook.json": { ...agreeing(100), issued },
+    },
+  });
+  const today = page.locator("#today .daylevels li");
+  await expect(today).toHaveCount(4);
+  for (const item of await today.all()) await expect(item).toContainText("Confidence: low");
+});
+
+test("a day's confidence is that of the least sure aspect at its level", async ({ page }) => {
+  const doc = agreeing(100);
+  const wet = outlook.days[0].peaks.baldy.wet;
+  const top = Math.max(...wet.slice(24, 32));
+  expect(top).toBeGreaterThanOrEqual(20);
+  const at = 24 + wet.slice(24, 32).indexOf(top);
+  doc.days[0].peaks.baldy.wet[at] = 61;
+  await open(page, { query: "?peak=baldy&band=3", replace: { "ensemble/baldy/outlook.json": doc } });
+  await expect(page.locator("#today .daylevels li", { hasText: "Wet snow" })).toContainText("Confidence: medium");
+  await expect(page.locator("#today .daylevels li", { hasText: "New snow" })).toContainText("Confidence: high");
+});

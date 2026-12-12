@@ -7,6 +7,7 @@ the status file has the same form with minutes.
 
 ```
 status.json                         last run per area
+overview.json                       a few numbers for each area at its newest hour
 points/<area>/<YYYY-MM-DD>.json     what HRRR said at each peak, one line per hour
 out/<area>/<YYYY-MM-DD>/<HH>.json   the published record for one hour
 out/<area>/latest.json              a copy of the newest hour record
@@ -14,6 +15,11 @@ days/<area>/<YYYY-MM-DD>.json       one local day of hour records, summed up
 outlook/<area>/latest.json          the newest outlook: forecast hours and the days they fall in
 outlook/<area>/<YYYY-MM-DD>/<HH>.json   outlooks kept for the record, by issue time
 outlook/<area>/index.json           the issue times of the kept outlooks
+ensemble/<area>/<YYYY-MM-DD>/<HH>.json   how far 20 runs with different weather agree at one hour
+ensemble/<area>/latest.json         a copy of the newest of those
+ensemble/<area>/outlook.json        the same for each day of the newest outlook
+index/<area>/<YYYY-MM-DD>/<HH>.json     a model index from those 20 runs, kept for the record
+index/<area>/latest.json            a copy of the newest of those
 state/<area>/<YYYY-MM-DD>.npz       model state at that day's 00:00Z
 state/<area>/latest.json            which snapshot is newest, and which model made it
 ```
@@ -136,6 +142,65 @@ made it.
 | `forecast` | `valid`, `cycle` and `lead_h`, one entry per forecast hour, and under `peaks` the weather the model was given: `t_c` and `snow_mm` (five values an hour, by band), `precip_mm`, `snow_level_m`, `wind_ms`, `wind_from_deg`, `cloud_pct`, `sw_wm2` |
 | `days` | a summary like a day file's, without the heading keys, for each local day from that of `issued` to that of the last forecast hour. Modelled and forecast hours are mixed: `analysed` and `forecast` say how many of each, and the modelled ones come first |
 
+## ensemble
+
+Beside the published run the job steps 19 more, each given slightly different weather, and
+writes how far they agree with it. The published run is member 0 of 20. A member's weather
+differs in three ways, each the same at every peak, since a forecast that has the snow level
+wrong has it wrong across the range:
+
+- the snow level is moved by a draw with a spread of 150 m, and the air temperature with it
+  at 6.5 C per km;
+- the precipitation is multiplied by a factor whose log has a spread of 0.3, with a mean of 1;
+- the wind speed is multiplied by a factor whose log has a spread of 0.2.
+
+The draws depend on the hour alone and change slowly through a UTC day, so a run made again
+gives the same members. In the forecast every spread is wider by `1 + lead / 48`, with the
+lead in hours past `issued`. These numbers are judgement calls and are in `config.toml`
+under `[ensemble]`. The agreement says how much the outputs move when the weather is wrong by
+about that much. It does not say the model is right.
+
+An hour file has `schema`, `notice`, `area`, `valid` and `model` as an hour record does, then
+`since` (the first hour there is a file for), `members` (20), `confidence` (the percentages a page calls high and medium: 80 and 60) and,
+per peak slug, five lists of 40 whole percentages, band-major like an hour record's zone lists:
+`storm`, `wind`, `wet` and `persistent` give the share of members on the same concern level as
+the published run, read from the index as it is published, and `surface` the share with the
+same surface class. An hour file is never rewritten. The first run to publish these wrote
+only its newest hour; there is none for the hours before it.
+
+`outlook.json` goes with `outlook/<area>/latest.json` when its `issued`, `model` and `hours`
+are the same. It has `members` and `confidence` as an hour file does. Under `days` it has, for each local day of that outlook, `day`, `lead_h` (how
+far ahead the day's last hour is) and per peak the share of members whose highest level that
+day, for each of the four problems, is the published run's.
+
+The members themselves are not on this branch. The job keeps them in an Actions cache from
+one run to the next; when that is lost, the next run steps the whole season again from
+`points/` and publishes the same files.
+
+## index
+
+Each hour that gets an ensemble file also gets one of these. It is a record for checking the
+model against, and no page reads it. Its `label` is "MODEL INDEX - simulated, not a forecast":
+it is one number from a model nobody has checked in the field, and the 1 to 5 it uses is not
+an avalanche centre's danger scale.
+
+A file has `schema`, `notice`, `label`, `area`, `valid`, `model` and `members`, then per peak
+slug one list of 40 whole numbers, band-major like an hour record's zone lists:
+
+- In each of the 20 runs a zone's level is 1 plus the number of the lines 0.20, 0.45, 0.75 and
+  1.00 its highest problem index has reached.
+- The index is the level of the 16th run when the 20 are put in order, so disagreement between
+  the runs moves it up.
+- It does not read 1 where the published run has 15 mm or more of new snow water in the last
+  48 hours, three or more hours of ridge wind at 15 m/s on dry snow in that time, rain on snow
+  this hour, or a first hour above freezing within the last 24 after such a snowfall. It reads
+  2 there.
+- It is 0, meaning no index, where the runs a fifth of the way in from each end are two or
+  more levels apart.
+
+The settings are in `config.toml` under `[index]`. [index.md](index.md) sets this index beside
+ten past winters' documented avalanches.
+
 ## status.json
 
 Per area: `ran_at`, `last_valid`, `lag_h` (hours between the two), `stale` (true when the
@@ -144,8 +209,41 @@ newest modelled hour is more than 6 hours old, or the season has started and the
 published or kept, null if it did neither), `model`, and `error` (null, or what stopped the
 last run).
 
-A run that fails still writes its status first. A run that is stale and added nothing exits
-non-zero, so the scheduled job shows red instead of falling behind unnoticed.
+One run covers every area, from one download of each HRRR hour. An area that fails writes its
+status first and the others carry on; one whose packaged tables cannot be read is skipped, and
+its status is left as the last run that reached it wrote it. The run exits non-zero when any area failed, or is stale
+and added nothing, so the scheduled job shows red instead of falling behind unnoticed.
+
+## overview.json
+
+Written at the end of every run from the hour records already published, for a page that lists
+the areas. It has `ran_at`, `levels` as in the outlook, and under `areas` one entry per
+configured area, in the order of `config.toml`. An area with no hours yet has `"valid": null`
+and nothing else. An area whose run failed keeps the entry of its newest published hour, so
+`valid` says how old it is.
+
+```json
+{"valid": "2026-12-11T02:00Z",
+ "new_snow_mm": 12.4,
+ "storm": {"ended": "2026-12-09T11:00Z", "snow_level_m": 1830},
+ "low": {"night_of": "2026-12-09", "t_c": -4.1},
+ "wind": {"speed_ms": 11.2, "from_deg": 250},
+ "ice": [12, 160],
+ "concerns": [{"problem": "wind", "level": 2, "peak": "throop"}],
+ "peaks": {"throop": {"level": 2, "ice": [3, 24]}}}
+```
+
+Only zones with steep terrain are counted.
+
+| Key | What it holds |
+| --- | --- |
+| `new_snow_mm` | snow water over the 72 hours to `valid` at each peak's highest steep band; the largest of the peaks |
+| `storm` | the newest storm in the last 14 days, or null: hours with at least 0.1 mm at one peak, joined across fewer than 12 dry hours, adding up to 5 mm or more. Of the peaks' storms it is the one that ended last. `ended` is its last wet hour and `snow_level_m` the mean snow level at that peak, weighted by precipitation, to 10 m |
+| `low` | the lowest temperature at the 2,600 to 2,900 m band over the peaks, from 18:00 to 09:00 local standard time, and the local day that night began. Tonight is used once `valid` is past 04:00; before that, the last finished night. Null when none of that night's hours are published |
+| `wind` | the newest hour at the peak where it is strongest |
+| `ice` | zones whose surface reads ice at `valid`, and the zones counted |
+| `concerns` | up to two problems at "watch" or above at `valid`, highest index first, each with the peak it is highest on. `level` is 0 to 3: none noted, watch, elevated, strong signal |
+| `peaks` | per peak, its highest `level` over the four problems and its own `ice` pair |
 
 ## The hindcast branch's snow cover
 

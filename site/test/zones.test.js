@@ -28,8 +28,8 @@ test("a surface state is counted on steep ground only", () => {
 test("a band's highest level comes with the aspects at it", () => {
   const wet = Array(40).fill(0);
   wet.splice(24, 8, 0, 1, 24, 28, 28, 27, 26, 3);
-  assert.deepEqual(topOfBand(wet, ALL, 3, LINES), { word: "watch", aspects: [2, 3, 4, 5, 6] });
-  assert.deepEqual(topOfBand(wet, ALL, 2, LINES), { word: "none noted", aspects: [] });
+  assert.deepEqual(topOfBand(wet, ALL, 3, LINES), { word: "watch", zones: [26, 27, 28, 29, 30], aspects: [2, 3, 4, 5, 6] });
+  assert.deepEqual(topOfBand(wet, ALL, 2, LINES), { word: "none noted", zones: [16, 17, 18, 19, 20, 21, 22, 23], aspects: [] });
 });
 
 test("ground that is not steep cannot raise a band's level", () => {
@@ -37,6 +37,6 @@ test("ground that is not steep cannot raise a band's level", () => {
   wind[9] = 99;
   wind[10] = 50;
   const steep = ALL.map((_, z) => z !== 9);
-  assert.deepEqual(topOfBand(wind, steep, 1, LINES), { word: "elevated", aspects: [2] });
+  assert.deepEqual(topOfBand(wind, steep, 1, LINES), { word: "elevated", zones: [10], aspects: [2] });
   assert.equal(topOfBand(wind, Array(40).fill(false), 1, LINES), null);
 });

@@ -1,6 +1,6 @@
 name: Hourly run
 
-# Pulls the newest HRRR hours for each area, steps the snowpack model and
+# Pulls the newest HRRR hours once for every area, steps the snowpack model and
 # publishes the result to the data branch. HRRR's one-hour forecast for a cycle
 # is on AWS about 50 minutes after the cycle time, so the hour that has just
 # ended is there at any minute. A self-hosted timer starts the run through
@@ -41,12 +41,19 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install .
+      # the ensemble's members between runs; without them the next run steps the whole season again
+      - uses: actions/cache/restore@v6
+        with:
+          path: ensemble-cache
+          key: ensemble-${{ github.run_id }}
+          restore-keys: ensemble-
       - name: Run the model
         env:
           MAX_HOURS: ${{ inputs.max_hours || '72' }}
-        run: socal-snow run --area baldy --data data --max-hours "$MAX_HOURS"
+        run: socal-snow run --data data --cache ensemble-cache --max-hours "$MAX_HOURS"
       # also after a failed run: hours it finished before failing are complete and worth keeping
       - name: Publish to the data branch
+        id: publish
         if: always()
         working-directory: data
         run: |
@@ -54,9 +61,15 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -q -m "baldy to $(jq -r '.areas.baldy.last_valid' status.json)"
+            git commit -q -m "model hours to $(jq -r '[.areas[].last_valid | strings] | max' status.json)"
             git push
           fi
+      # only once the hours are out, so kept members are never ahead of the data branch
+      - uses: actions/cache/save@v6
+        if: always() && steps.publish.outcome == 'success' && hashFiles('ensemble-cache/*.npz') != ''
+        with:
+          path: ensemble-cache
+          key: ensemble-${{ github.run_id }}
       # GitHub switches off scheduled workflows in public repos after 60 days
       # without repository activity; enabling it again is harmless when it is on
       - name: Keep the schedule alive

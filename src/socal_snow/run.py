@@ -198,8 +198,9 @@ def _forecast(run, state, prev, fetch_forecast):
     return records
 
 
-def _levels(run):
-    lines = {"watch": run.cfg.site.watch, "elevated": run.params.levels.considerable, "strong": run.params.levels.high}
+def levels(params, cfg):
+    """Where each concern level starts, on the scale the zone lists are written in."""
+    lines = {"watch": cfg.site.watch, "elevated": params.levels.considerable, "strong": params.levels.high}
     return {name: round(v * INDEX_SCALE) for name, v in lines.items()}
 
 
@@ -223,7 +224,7 @@ def _outlook(run, now, state, prev, fetch_forecast):
     if not today and not forecast:
         return None
     doc = outlook.document(run.area, prev.valid, now, run.stamp, run.zones, config.area_peaks(run.cfg, run.area),
-                           _levels(run), today, forecast, run.cfg, run.params)  # fmt: skip
+                           levels(run.params, run.cfg), today, forecast, run.cfg, run.params)  # fmt: skip
     store.write_outlook(run.data_dir, run.area, doc, run.cfg.outlook.archive_block_h, _whole_h(run.cfg))
     return len(forecast)
 

@@ -42,12 +42,30 @@ export const fmt = {
 
 export const PROBLEMS = { storm: "New snow", wind: "Wind-drifted snow", wet: "Wet snow", persistent: "Buried weak layer" };
 
+// the overview's sentences for one area
+export const home = {
+  newSnow: (amount) => `${amount[0].toUpperCase()}${amount.slice(1)} of new snow in the last 3 days.`,
+  noNewSnow: "No new snow in the last 3 days.",
+  storm: (ft) => `The last storm's snow level was about ${ft} ft.`,
+  noStorm: "No storm in the last 14 days.",
+  low: (temp) => `Last night's low at 9,000 ft was ${temp}.`,
+  wind: (speed, from) => `Ridge wind ${speed} from ${from}.`,
+  ice: (count, of) => `Ice on ${count} of ${of} steep zones.`,
+  concern: (name, word, peak) => `${name}: ${word} on ${peak}.`,
+  noConcerns: "Concerns: none noted.",
+  heading: "Model runs by area",
+  intro: (peaks) => `Hourly model output for ${peaks} Southern California peaks. Pick a peak for its snow surface by aspect and elevation.`,
+  old: "Read these as old.",
+  unreadable: "This area's numbers could not be read.",
+  peaksOf: (area) => `Peaks in ${area}`,
+};
+
 export const page = {
   brand: "Snowrose",
-  areas: { baldy: "Baldy area" },
+  allAreas: "All areas",
   skip: "Skip to the model output",
   sections: "Sections",
-  nav: { surface: "Surface", today: "Today", concerns: "Concerns", next: "Next days", past: "Last 14 days", record: "Record", archive: "Archive" },
+  nav: { surface: "Surface", today: "Today", concerns: "Concerns", next: "Next days", past: "Last 14 days", map: "Map", record: "Record", archive: "Archive" },
   hourEnded: (time, date) => `Model hour ended ${time} on ${date}.`,
   centerBefore: "For avalanche forecasts see the ",
   centerAfter: ".",
@@ -119,6 +137,13 @@ export const concerns = {
   on: (aspects) => `on ${aspects}`,
 };
 
+export const confidence = {
+  label: (word) => `Confidence: ${word}`,
+  words: { high: "high", medium: "medium", low: "low" },
+  explain: "Confidence is how many of 20 runs with slightly different weather give the same level. It does not say the model is right.",
+  unavailable: "Confidence is not available for this hour.",
+};
+
 export const why = {
   newSnow: "New snow at this band, last 3 days",
   began: "Snowfall began",
@@ -179,9 +204,36 @@ export const past = {
   hint: "New snow is its water times ten. Froze and thawed counts the band's steep aspects that were frozen at one hour and soft or wet at another.",
 };
 
+export const map = {
+  heading: "Map",
+  open: "Show the map",
+  loading: "Loading the map.",
+  failed: "The map could not be loaded.",
+  again: "Try again",
+  label: (name) => `Map of the ground around ${name}`,
+  labelAll: "Map of the seven areas",
+  shade: "Shade by",
+  modes: { slope: "Slope", surface: "Surface", ...PROBLEMS },
+  slopeBins: ["25 to 30 degrees", "30 to 35 degrees", "35 to 45 degrees", "Over 45 degrees"],
+  gentle: "Only ground within 2 km of a summit is shaded. There, no shading means under 25 degrees.",
+  of: (peak, said) => `${peak}: ${said}`,
+  outside: "Ground with no shading is outside the model, not clear of hazard.",
+  far: "Zoom in on an area to see how steep its ground is.",
+  tap: "Tap the ground near a peak to read it.",
+  away: "No slope picture here. Tap nearer a peak.",
+  degrees: (n) => `${n} degrees`,
+  read: (where, degrees, what) => (what ? `${where}, ${degrees}: ${what}.` : `${where}, ${degrees}.`),
+  notJudged: (degrees) => `${degrees}. The model does not judge this ground.`,
+  noWebgl: "This browser cannot draw the map.",
+  noRelief: "The shaded relief under the map could not be loaded.",
+  noPicture: "A peak's slope picture could not be loaded.",
+  credit: "Shaded relief: USGS The National Map",
+};
+
 export const steep = {
   heading: "Steep ground on this peak",
   rose: "Share of this peak's steep ground by aspect and elevation band",
+  facts: (steep, steeper) => `${steep}% of the ground near this summit is 30 to 45 degrees; ${steeper}% is steeper.`,
   share: (percent) => `${percent < 1 ? "under 1" : Math.round(percent)}% of this peak's steep ground`,
   bins: ["None", "Under 2%", "2 to 5%", "5 to 10%", "Over 10%"],
   most: (zone) => `The largest share faces ${zone}.`,

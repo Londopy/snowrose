@@ -18,6 +18,7 @@ base_url = "https://noaa-hrrr-bdp-pds.s3.amazonaws.com"
 timeout_s = 30
 retries = 3
 parallel = 6                 # range requests in flight at once for one file
+hours_ahead = 4              # hours a run downloads at once, ahead of the one being stepped
 max_lead_h = 18              # every cycle forecasts this far; the fallback when a cycle is missing
 max_long_lead_h = 48         # the 00, 06, 12 and 18Z cycles run on to here
 grid = [1059, 1799]          # Ny, Nx of the CONUS grid the stored cell indices belong to
@@ -52,6 +53,40 @@ min_events = 10              # with fewer incidents than this, a verdict is mark
 [outlook]
 hours = 48                   # as far as HRRR's long cycles reach
 archive_block_h = 12         # one outlook is kept for the archive per block of this many UTC hours
+
+[ensemble]
+members = 20                 # the published run and 19 with different weather
+seed = 7
+temp_c_per_km = 6.5          # a member whose snow level is higher is this much warmer per km of the difference
+precip_sd = 0.3              # spread of the log of the precipitation factor
+wind_sd = 0.2                # and of the wind speed factor
+lead_doubles_h = 48          # every spread is twice as wide this many hours ahead
+confidence_high = 80         # percent of members on the published level for "high" ...
+confidence_medium = 60       # ... and for "medium"; the page reads these from the file
+
+[index]
+lines = [0.20, 0.45, 0.75, 1.00]   # a problem index at or above each line is one level higher, from 1
+percentile = 80              # the member this far up the ensemble sets the level
+snow_floor_mm = 15.0         # no 1 with this much new snow water at the band (6 inches at 10 to 1) ...
+snow_floor_h = 48            # ... in this many hours, which is also how far back the wind is counted
+wind_floor_ms = 15.0         # nor with ridge wind this strong ...
+wind_floor_hours = 3         # ... for this many of those hours ...
+wind_floor_dry_mm = 1.0      # ... on a zone with at least this much dry snow to move
+rain_floor_mm = 0.1          # nor in an hour with this much rain on snow
+warm_floor_h = 24            # nor for this long from the first hour above freezing after such a snowfall
+no_index_spread = 2          # the 20th and 80th percentile members this many levels apart: no index
+flag_at = 3                  # the ten-winter test counts a day flagged at this level
+
+[overview]
+days = 14                    # how far back an area's entry looks for its last storm
+new_snow_h = 72
+wet_mm = 0.1                 # an hour with less precipitation than this is dry
+dry_gap_h = 12               # wet hours with fewer dry ones between them are one storm
+storm_mm = 5.0               # less than this in all is not a storm
+low_band = 2                 # its middle is 2,750 m, 9,022 ft
+night_from_h = 18            # a night runs from this local hour ...
+night_to_h = 9               # ... to this one the next morning
+night_counts_from_h = 4      # tonight's low is shown once the newest hour is past this
 
 [site]
 utc_offset_h = -8            # local days are cut at standard time all winter, as in [hindcast]

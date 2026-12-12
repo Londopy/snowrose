@@ -22,11 +22,12 @@ export function countState(surface, hasTerrain, state) {
   return [steep.filter((s) => s === state).length, steep.length];
 }
 
-/** The highest level a problem reaches on a band's steep ground and the aspects at it, or null with no steep ground. */
+/** The highest level a problem reaches on a band's steep ground, the aspects at it when it is raised and the
+ *  zones the level stands for, or null with no steep ground. */
 export function topOfBand(values, hasTerrain, band, lines) {
   const steep = inBand(band).filter((z) => hasTerrain[z]);
   if (!steep.length) return null;
   const word = level(Math.max(...steep.map((z) => values[z])), lines);
-  const raised = level(0, lines) !== word;
-  return { word, aspects: raised ? steep.filter((z) => level(values[z], lines) === word).map((z) => z % ASPECTS) : [] };
+  const zones = steep.filter((z) => level(values[z], lines) === word);
+  return { word, zones, aspects: level(0, lines) !== word ? zones.map((z) => z % ASPECTS) : [] };
 }

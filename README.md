@@ -16,16 +16,18 @@ likely ice, soft or wet, how much new and wind-moved snow has landed recently, a
 
 ## Status
 
-Early work. The model runs every hour and the peak page that reads it, Snowrose, is at
+Early work. The model runs every hour and the page that reads it, Snowrose, is at
 [londo.me/snowrose](https://londo.me/snowrose/).
 
 - [x] The snowpack model as a library with an hourly step ([socal-snowpack-sim#4](https://github.com/Londopy/socal-snowpack-sim/pull/4))
-- [x] Hourly HRRR ingest and model runs for the Baldy area
+- [x] Hourly HRRR ingest and model runs for all seven areas
 - [x] Ten past winters replayed and set beside documented avalanches and ice accidents ([report](docs/hindcast.md))
 - [x] Modelled melt-out set beside ten winters of Sentinel-2 snow cover ([report](docs/snowcover.md))
 - [ ] Modelled snow level checked against observations
 - [x] A peak page with refreeze and softening times by aspect ([londo.me/snowrose](https://londo.me/snowrose/))
-- [ ] All seven areas, an ensemble and confidence labels
+- [x] An overview of the seven areas and a page for each of the 34 peaks
+- [x] An ensemble and confidence labels
+- [x] A map of each area with the ground shaded by slope and by what the model says of it
 - [ ] Field observations to check the model against, read from the conditions reports on
       [Kickstep](https://kickstep.londo.me/) once those are open, in place of a form of its own
 
@@ -46,17 +48,30 @@ backup, because GitHub drops most scheduled runs of a quiet repository):
 4. steps the snowpack model one hour for every peak, aspect and band, with each zone shaded by
    the terrain around it;
 5. publishes the hour to the [`data` branch](https://github.com/Londopy/snowrose/tree/data).
-   [docs/data.md](docs/data.md) describes the files.
+   [docs/data.md](docs/data.md) describes the files;
+6. steps 19 more runs with slightly different weather (snow level, precipitation, wind) and
+   publishes how far they agree with the first.
 
 The numbers that are judgement calls (how far below the freezing level snow survives, how
 uncertain the snow level is) are named in [`src/socal_snow/config.toml`](src/socal_snow/config.toml).
 
-## The peak page
+## The page
 
-Snowrose, in [`site/`](site), is a single page that reads the published files from the `data` branch and shows
-one peak at a time: the surface on every aspect and band at the newest hour, today's freeze and
+Snowrose, in [`site/`](site), reads the published files from the `data` branch. It opens on an overview of
+the seven areas: new snow, the last storm's snow level, the overnight low, ridge wind, ice and the
+highest concerns for each, in fixed sentences, with a link to every peak. A peak's page
+(`?peak=throop`) shows the surface on every aspect and band at the newest hour, today's freeze and
 thaw by aspect, the concern levels and the numbers behind them, the next two days, the last 14,
-and any past hour from the archive. It is published to https://londo.me/snowrose/ from `main`
+and any past hour from the archive. Beside each concern level it says whether confidence is
+high, medium or low: how many of the 20 runs land on that level, which is not a claim that the
+model is right.
+
+Both pages have a map over USGS shaded relief, with a link at every peak. Within 2 km of a summit
+the ground is shaded by slope (25 to 30, 30 to 35, 35 to 45 and over 45 degrees), and on a peak's
+page also by the surface or by any of the four concerns, with the fills the roses use. Tapping the
+ground reads it in a sentence. Ground with no shading there is outside the model, not clear of
+hazard. The map's code is only loaded when the map is wanted. The pictures it shades are built by
+`socal-snow terrain-map` from the same terrain tiles as the zone tables. It is published to https://londo.me/snowrose/ from `main`
 once its tests pass. It needs Node 24.
 
 ```sh
@@ -102,20 +117,28 @@ The check cannot tell whether HRRR put too little snow up high or the model melt
 No setting was changed after seeing these results. The report says which of its counting rules
 lean the model's way, and how far the numbers move without them.
 
+[docs/index.md](docs/index.md) does the same for an index made from the 20 runs, which is
+logged for the record and shown on no page. It reached 3 or more around all 7 avalanche
+incidents, but it is at 3 or more on so many days (about 40% of peak-days) that random snowy
+dates would score about 5.6. The storm-total rule is ahead of it: 6 of 7 against 1.8 by chance.
+
 To rebuild the reports, check out the `hindcast` branch into a folder and run
-`socal-snow report --data <that folder> --out docs` and
-`socal-snow cover-report --data <that folder> --out docs`. Each takes about ten minutes.
+`socal-snow report --data <that folder> --out docs`,
+`socal-snow cover-report --data <that folder> --out docs` and
+`socal-snow index-report --data <that folder> --out docs`. The first two take about ten minutes
+each and the third about 35.
 
 ## Run it
 
 ```
 pip install -e .[dev]
 pytest -q                                           # offline
-socal-snow run --area baldy --data data-local/run --max-hours 3
+socal-snow run --data data-local/run --max-hours 3
 ```
 
-The last line downloads about 50 MB from AWS and writes three modelled hours, starting at the
-season start in `config.toml`. Run it again and it carries on from where it stopped.
+The last line downloads about 80 MB from AWS and writes three modelled hours for every area,
+starting at the season start in `config.toml`. Run it again and it carries on from where it
+stopped. `--area baldy` keeps it to one area and can be repeated.
 
 ## Data
 
