@@ -1,0 +1,96 @@
+"""Archived HRRR rows as weather by elevation band: hour by hour at each point, then per local day for a zone."""
+
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+
+import numpy as np
+from socal_snowpack.forcing import snow_fraction
+
+from ..forcing import air
+
+HOUR = timedelta(hours=1)
+
+
+@dataclass(frozen=True)
+class BandHour:
+    """The hour ending at valid. Temperature and precipitation are (points, bands); the rest is per point."""
+
+    valid: datetime
+    t_c: np.ndarray
+    snow_mm: np.ndarray  # water equivalent
+    rain_mm: np.ndarray
+    wind_ms: np.ndarray
+    wind_from_deg: np.ndarray
+    cloud: np.ndarray
+    sw_wm2: np.ndarray
+
+
+@dataclass(frozen=True)
+class BandDay:
+    """A zone's weather on one local day at one band, averaged over its points."""
+
+    day: date
+    band: int
+    hours: int  # fewer than 24 when the archive has a hole or the day is cut short
+    snow_mm: float
+    rain_mm: float
+    t_min_c: float
+    t_max_c: float
+    t_mean_c: float
+    thaw_h: int  # hours above freezing
+    wind_mean_ms: float
+    wind_max_ms: float  # the strongest hour at any point
+    wind_from_deg: float
+    cloud: float
+    sw_wm2: float
+
+
+def band_hour(prev, cur, ground_m, band_m, cfg, params):
+    """Weather for the hour between two consecutive rows, with the model's own rain and snow split."""
+    t2m, gamma, snow_level, u, v = air(prev, cur, ground_m, cfg)
+    precip = cur.precip_mm[:, None]
+    frac = snow_fraction(band_m[None, :], snow_level[:, None], cfg.forcing.snow_level_sd_m, precip, params)
+    return BandHour(
+        valid=cur.valid,
+        t_c=t2m[:, None] + gamma[:, None] * (ground_m[:, None] - band_m[None, :]),
+        snow_mm=precip * frac,
+        rain_mm=precip * (1 - frac),
+        wind_ms=np.hypot(u, v),
+        wind_from_deg=np.degrees(np.arctan2(-u, -v)) % 360.0,
+        cloud=np.clip((prev.cloud_pct + cur.cloud_pct) / 200.0, 0, 1),
+        sw_wm2=np.maximum((prev.sw_wm2 + cur.sw_wm2) / 2, 0),
+    )
+
+
+def _day(hours, day, band):
+    t = np.array([h.t_c[:, band].mean() for h in hours])
+    wind = np.array([h.wind_ms for h in hours])
+    toward = np.radians(np.array([h.wind_from_deg for h in hours]))
+    return BandDay(
+        day=day,
+        band=band,
+        hours=len(hours),
+        snow_mm=float(sum(h.snow_mm[:, band].mean() for h in hours)),
+        rain_mm=float(sum(h.rain_mm[:, band].mean() for h in hours)),
+        t_min_c=float(t.min()),
+        t_max_c=float(t.max()),
+        t_mean_c=float(t.mean()),
+        thaw_h=int((t > 0).sum()),
+        wind_mean_ms=float(wind.mean()),
+        wind_max_ms=float(wind.max()),
+        wind_from_deg=float(np.degrees(np.arctan2((wind * np.sin(toward)).sum(), (wind * np.cos(toward)).sum())) % 360),
+        cloud=float(np.mean([h.cloud for h in hours])),
+        sw_wm2=float(np.mean([h.sw_wm2 for h in hours])),
+    )
+
+
+def zone_days(rows, ground_m, band_m, cfg, params):
+    """Daily weather per band from a zone's archived rows, oldest first. An hour counts toward
+    the local day it starts in; two rows more than an hour apart make no hour between them."""
+    offset = timedelta(hours=cfg.hindcast.utc_offset_h)
+    by_day = {}
+    for prev, cur in zip(rows, rows[1:]):
+        if cur.valid - prev.valid != HOUR:
+            continue
+        by_day.setdefault((prev.valid + offset).date(), []).append(band_hour(prev, cur, ground_m, band_m, cfg, params))
+    return [_day(hours, day, band) for day, hours in sorted(by_day.items()) for band in range(len(band_m))]
