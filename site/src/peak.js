@@ -6,9 +6,10 @@ import { h } from "./dom.js";
 import { chevron, windArrow } from "./icons.js";
 import { levelList } from "./levels.js";
 import { chart, hours } from "./outlook.js";
-import { pastChart, pastTable, pastTake } from "./past.js";
+import { column, pastChart, pastTable, pastTake } from "./past.js";
 import { legend, patternsOn, setPatterns } from "./patterns.js";
 import { rose } from "./rose.js";
+import { meanings, stretches } from "./plan.js";
 import { concernCard, nowCard, SHADE, slopeCard, SUN } from "./short.js";
 import { keep, kept } from "./store.js";
 import terrain from "./terrain.json" with { type: "json" };
@@ -25,7 +26,7 @@ const STAMP = ["socal_snowpack", "socal_snow", "params", "ingest"];
 const PROBLEMS = Object.keys(copy.PROBLEMS);
 const HOUR = 3600e3;
 // the panels of the full output, and whether each starts open
-const PANELS = { surface: true, today: true, concerns: false, next: false, past: false, map: false, steep: false, archive: false };
+const PANELS = { plan: true, surface: true, today: true, concerns: false, next: false, past: false, map: false, steep: false, archive: false };
 
 const app = document.getElementById("app");
 const part = (id) => document.getElementById(id);
@@ -259,7 +260,7 @@ function dayEntries(name, day) {
     const aspects = top.aspects.map((a) => view.head.aspects[a]);
     const names = aspects.join(", ");
     return {
-      name: copy.PROBLEMS[key], word: top.word, where: names && copy.concerns.on(names), aspects,
+      key, name: copy.PROBLEMS[key], word: top.word, where: names && copy.concerns.on(names), aspects,
       sure: agree && sure(weakest(agree.peaks[state.peak][key], top.zones), view.agreeDays.confidence, agree.lead_h, older()),
     };
   });
@@ -308,6 +309,39 @@ function nowLabel() {
   const time = clock(view.hour.valid);
   if (view.at) return copy.short.at(time);
   return isStale(view.hour.valid, view.now) ? copy.short.old(time, dayAt(view.hour.valid)) : copy.short.now(time);
+}
+
+// what the day means for someone planning on it; an archive day is over, so it gets nothing to check or watch for
+function drawPlan() {
+  const day = view.today?.peaks[state.peak];
+  const block = (title, ...kids) => h("section", { class: "planblock" }, h("h3", {}, title), kids);
+  const list = (items) => h("ul", { class: "steps" }, items.map((item) => h("li", {}, item)));
+  const lines = day
+    ? stretches(day, state.band, view.head.aspects, view.today.first_valid)
+    : [view.at ? copy.today.noFile : copy.today.unreached];
+  const blocks = [];
+  if (day) {
+    const w = column(view.today, state.peak, state.band);
+    const means = meanings(day, state.band, view.head.aspects, view.dayWhole ? dayEntries(view.day, day) : null);
+    blocks.push(
+      block(copy.plan.expect, list(lines.map((line) => h("span", {}, line))),
+        h("p", { class: "what" }, copy.plan.weather(w.coldest, w.warmest, w.top, w.snow, w.rain))),
+      block(copy.plan.means, list(means.map(({ state: surface, text, level }) => [
+        dot(surface), h("span", {}, h("strong", {}, level ?? `${copy.SURFACE[surface]}.`), " ", text)]))));
+  }
+  if (!view.at) {
+    const ago = copy.ago(ageHours(view.hour.valid, view.now));
+    const [before, after] = copy.plan.forecast;
+    blocks.push(
+      block(copy.plan.check, list([
+        h("span", {}, before, h("a", { href: copy.CENTER_URL }, copy.CENTER_LINK), after),
+        h("span", {}, copy.plan.summit),
+        h("span", {}, isStale(view.hour.valid, view.now) ? copy.plan.old(ago) : copy.plan.age(clock(view.hour.valid), ago)),
+        h("span", {}, copy.CANNOT_SEE),
+      ])),
+      block(copy.plan.trail, list(copy.plan.signs.map((sign) => h("span", {}, sign))), h("p", { class: "what" }, copy.plan.estimate)));
+  }
+  fill("plan", copy.plan.heading, lines[0], h("p", { class: "call" }, copy.plan.lead), blocks);
 }
 
 function glossary() {
@@ -600,6 +634,7 @@ function draw() {
   drawPeaks();
   drawHead();
   drawShort();
+  drawPlan();
   drawSurface();
   drawToday();
   drawConcerns();
@@ -627,6 +662,7 @@ export function drawClock(next) {
   drawBanner();
   drawHead();
   drawShort();
+  drawPlan();
   drawToday();
   // weather that has just turned old takes every confidence down with it
   if (app.hasAttribute("data-stale") !== old) {
@@ -661,6 +697,7 @@ export function parts() {
       h("div", { id: "banners" }),
       h("main", { id: "main", class: "wrap" },
         h("section", { id: "short", "aria-labelledby": "short-h" }, h("div", { id: "short-body" }), glossary()),
+        panel("plan"),
         h("div", { id: "weather-low", class: "low" }),
         h("div", { class: "lead full" },
           h("h2", {}, copy.short.full), h("p", { class: "aside" }, copy.short.fullSub),

@@ -619,6 +619,37 @@ h3 {
   line-height: 1.45;
 }
 
+/* the planning section: one firm line, then four short blocks */
+.call {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.planblock {
+  margin-top: 1.5rem;
+  max-width: 44rem;
+}
+
+.planblock h3 {
+  margin: 0 0 0.625rem;
+}
+
+.planblock .what {
+  margin: 0.75rem 0 0;
+  color: var(--quiet);
+}
+
+.planblock li:not(:has(.dot))::before {
+  content: "";
+  flex: none;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: var(--line-2);
+  translate: 0 -0.2em;
+}
+
 .dot {
   flex: none;
   width: 0.75rem;

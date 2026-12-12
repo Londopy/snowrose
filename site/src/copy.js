@@ -147,7 +147,7 @@ export const page = {
   gotIt: "Got it",
   skip: "Skip to the model output",
   sections: "Sections",
-  nav: { short: "Short version", surface: "Surface", today: "Today", concerns: "Concerns", next: "Next days", past: "Last 14 days", map: "Map", record: "Record", archive: "Archive" },
+  nav: { short: "Short version", plan: "Plan", surface: "Surface", today: "Today", concerns: "Concerns", next: "Next days", past: "Last 14 days", map: "Map", record: "Record", archive: "Archive" },
   hourEnded: (time, date) => `Model hour ended ${time} on ${date}.`,
   centerBefore: "For avalanche forecasts see the ",
   centerAfter: ".",
