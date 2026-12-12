@@ -671,6 +671,17 @@ h3 {
   margin: 0;
 }
 
+.tools [aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--card);
+}
+
+/* faces are flat colour until the reader asks for patterns; forecast hours keep their hatch */
+[data-patterns="off"] .defs pattern:not(#p-fc) > :not(rect) {
+  display: none;
+}
+
 .fold {
   background: var(--card);
   border: 1px solid var(--line);

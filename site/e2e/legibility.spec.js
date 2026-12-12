@@ -12,7 +12,7 @@ function readings(page, ids) {
       });
       return (0.2126 * r + 0.7152 * g + 0.0722 * b).toFixed(1);
     };
-    return [...document.getElementById(id).children].map((el) => {
+    return [...document.getElementById(id).children].filter((el) => getComputedStyle(el).display !== "none").map((el) => {
       const style = getComputedStyle(el);
       const paint = el.tagName === "line" ? style.stroke : style.fill;
       return `${el.tagName}:${lightness(paint)}:${el.parentNode.getAttribute("patternTransform") ?? ""}`;
@@ -31,12 +31,40 @@ for (const scheme of ["light", "dark"]) {
     await page.emulateMedia({ colorScheme: scheme });
     await open(page);
     await expect(page.locator("h1")).toBeVisible();
+    await page.getByRole("button", { name: "Patterns" }).click();
     for (const [name, ids] of Object.entries(SETS)) {
       const seen = await readings(page, ids);
       expect(new Set(seen).size, `${name}: ${seen.join(" / ")}`).toBe(ids.length);
     }
   });
 }
+
+test("faces are flat colour on a first visit, and the forecast hours keep their hatch", async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole("button", { name: "Patterns" })).toHaveAttribute("aria-pressed", "false");
+  const shown = (id) => page.evaluate((key) => [...document.getElementById(key).children]
+    .filter((el) => getComputedStyle(el).display !== "none").map((el) => el.tagName).join(), id);
+  expect(await shown("p-l2")).toBe("rect");
+  expect(await shown("p-fc")).toBe("rect,line");
+});
+
+test("the Patterns button brings the marks back and the browser remembers it", async ({ page }) => {
+  await open(page);
+  const button = page.getByRole("button", { name: "Patterns" });
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#p-l2 line")).toHaveCSS("display", "inline");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Patterns" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#p-l2 line")).toHaveCSS("display", "inline");
+});
+
+test("a reader who asked for more contrast starts with patterns on", async ({ page }) => {
+  await page.emulateMedia({ contrast: "more" });
+  await open(page);
+  await expect(page.getByRole("button", { name: "Patterns" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#p-s2 line")).toHaveCSS("display", "inline");
+});
 
 test("the concerns key names ground that is not steep", async ({ page }) => {
   await open(page);

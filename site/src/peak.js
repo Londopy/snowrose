@@ -7,7 +7,7 @@ import { chevron, windArrow } from "./icons.js";
 import { levelList } from "./levels.js";
 import { chart, hours } from "./outlook.js";
 import { pastTable, pastTake } from "./past.js";
-import { legend } from "./patterns.js";
+import { legend, patternsOn, setPatterns } from "./patterns.js";
 import { rose } from "./rose.js";
 import { concernCard, nowCard, SHADE, slopeCard, SUN } from "./short.js";
 import { keep, kept } from "./store.js";
@@ -588,6 +588,14 @@ const panel = (id, ...body) => h("details", { id, class: "sec fold", "data-panel
 /** The peak page's empty parts, for show to fill: top goes in the header, body under the notice. */
 export function parts() {
   const tool = (key, label, open) => h("button", { type: "button", class: "plain", "data-key": `panels:${key}`, onclick: () => setPanels(open) }, label);
+  const plain = h("button", {
+    type: "button", class: "plain", "aria-pressed": String(patternsOn()), "data-key": "patterns",
+    onclick() {
+      setPatterns(!patternsOn());
+      plain.setAttribute("aria-pressed", String(patternsOn()));
+      onMap?.restyle();
+    },
+  }, copy.short.patterns);
   return {
     top: [
       h("nav", { id: "peaks", class: "peaks", "aria-label": copy.page.peaks }),
@@ -600,7 +608,7 @@ export function parts() {
         h("div", { id: "weather-low", class: "low" }),
         h("div", { class: "lead full" },
           h("h2", {}, copy.short.full), h("p", { class: "aside" }, copy.short.fullSub),
-          h("div", { class: "tools" }, tool("open", copy.short.openAll, true), tool("close", copy.short.closeAll, false))),
+          h("div", { class: "tools" }, plain, tool("open", copy.short.openAll, true), tool("close", copy.short.closeAll, false))),
         panel("surface"),
         panel("today"),
         panel("concerns", h("div", { id: "concerns-roses" }), h("div", { id: "zone", class: "zone-read", "aria-live": "polite" })),

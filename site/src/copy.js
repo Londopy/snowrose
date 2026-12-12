@@ -74,6 +74,7 @@ export const short = {
   fullSub: "Open a section for the detail behind the short version.",
   openAll: "Open all",
   closeAll: "Close all",
+  patterns: "Patterns",
   // indexed by the surface class
   words: [
     "Bare ground in the model.", "Dry new snow.", "Dry snow the wind has packed or stripped.", "Frozen and holds your weight.",

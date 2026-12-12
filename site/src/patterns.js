@@ -1,4 +1,5 @@
 import { h, s } from "./dom.js";
+import { keep, kept } from "./store.js";
 
 const flat = (back) => ({ kind: "flat", back });
 const lines = (size, angle, width, back, ink) => ({ kind: "lines", size, angle, width, back, ink });
@@ -37,6 +38,21 @@ export const FILLS = {
   "p-g3": flat("--slope-3"),
   "p-g4": flat("--slope-4"),
 };
+
+/** The face as drawn: with patterns off only its ground colour, except the forecast hatch, which has no colour of its own. */
+export const faced = (id, fill, on) => (on || id === "p-fc" ? fill : flat(fill.back));
+
+export const patternsOn = () => document.documentElement.dataset.patterns === "on";
+
+/** Patterns as this browser kept them; a reader who asked for more contrast starts with them on. */
+export function applyPatterns(on = kept("patterns", matchMedia("(prefers-contrast: more)").matches)) {
+  document.documentElement.dataset.patterns = on ? "on" : "off";
+}
+
+export function setPatterns(on) {
+  keep("patterns", on);
+  applyPatterns(on);
+}
 
 function mark({ kind, size, angle, width, r, ink }) {
   if (kind === "lines") return s("line", { x1: size / 2, y1: 0, x2: size / 2, y2: size, "stroke-width": width, style: `stroke:var(${ink})` });

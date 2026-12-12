@@ -11,7 +11,7 @@ import { DataError, load, loadAt, loadOverview } from "./data.js";
 import { h } from "./dom.js";
 import * as home from "./home.js";
 import { roseMark } from "./icons.js";
-import { patterns } from "./patterns.js";
+import { applyPatterns, patterns } from "./patterns.js";
 import * as peakPage from "./peak.js";
 import { parse } from "./route.js";
 import { clock, dateLabel } from "./time.js";
@@ -32,6 +32,8 @@ let loaded;
 let loadedTime;
 let loads = 0;
 let timer;
+
+applyPatterns();
 
 function show() {
   shown = location.search;
