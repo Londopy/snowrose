@@ -20,6 +20,8 @@ ensemble/<area>/latest.json         a copy of the newest of those
 ensemble/<area>/outlook.json        the same for each day of the newest outlook
 index/<area>/<YYYY-MM-DD>/<HH>.json     a model index from those 20 runs, kept for the record
 index/<area>/latest.json            a copy of the newest of those
+observations/summary.json           counts of field reports set beside the model
+observations/report.md              the same counts as a page
 state/<area>/<YYYY-MM-DD>.npz       model state at that day's 00:00Z
 state/<area>/latest.json            which snapshot is newest, and which model made it
 ```
@@ -200,6 +202,28 @@ slug one list of 40 whole numbers, band-major like an hour record's zone lists:
 
 The settings are in `config.toml` under `[index]`. [index.md](index.md) sets this index beside
 ten past winters' documented avalanches.
+
+## observations
+
+Counts only. The reports are the tapped answers of conditions reports on
+[Kickstep Community](https://community.kickstep.londo.me/): the day, time of day, route, snow
+line, surface, aspect, elevation and signs of instability. No name, note or photo is read. The
+row for each report is kept outside this branch, so a report taken down there leaves nothing
+behind here.
+
+A report belongs to the nearest peak within 2 km of its route's point, and is set beside the
+hours published for the time of day it gives.
+
+| Field | Meaning |
+| --- | --- |
+| `reports`, `paired` | reports in the export, and those that could be placed on a peak with model hours |
+| `unpaired` | reports not placed, by reason |
+| `by_peak` | paired reports per peak |
+| `surface` | reports naming a surface with an aspect and an elevation: how many, how many named a class the model showed in that zone, and the same per reported word |
+| `snow_line` | `model_minus_said_ft`: the lower edge of the model's lowest band with snow less the reported line, one number per report; `no_snow`: reports of no snow, and how many times the model had none |
+| `signs` | reports where a sign of instability was seen, and where none was, by the model's highest concern level in the zones named |
+| `unknown_words` | surface words the comparison has no class for |
+| `made` | when the counts last changed |
 
 ## status.json
 

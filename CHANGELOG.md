@@ -37,5 +37,8 @@ All notable changes to socal-snow are listed here. The format follows
   the ground near each summit shaded by slope, surface or concern. Tapping the ground reads it.
 - Each peak's page says how much of the ground near its summit is 30 to 45 degrees and how much
   is steeper.
+- The hourly job sets field reports from Kickstep Community beside the model at the same peak,
+  zone and time of day, and publishes counts of how often they agree as `observations/` on the
+  `data` branch. Only the tapped answers are read, and a report taken down there is dropped here.
 
 [Unreleased]: https://github.com/Londopy/snowrose/commits/main
