@@ -2239,6 +2239,176 @@ h3 {
   box-shadow: 0 0 0 2px var(--ks-ink);
 }
 
+/* the header's rose and snow sit behind its words */
+.watermark {
+  position: absolute;
+  top: 50%;
+  right: -6rem;
+  width: 30rem;
+  height: 30rem;
+  margin-top: -15rem;
+  stroke: var(--ks-line-dark-2);
+  stroke-width: 0.12;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+@media (max-width: 37.5rem) {
+  .watermark {
+    right: -10rem;
+    width: 18rem;
+    height: 18rem;
+    margin-top: -9rem;
+    opacity: 0.4;
+  }
+}
+
+.snow {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+
+  .watermark {
+    animation: turn 240s linear infinite;
+  }
+
+  .snow {
+    position: absolute;
+    inset: -12rem 0 0;
+    display: block;
+    background-image:
+      radial-gradient(circle, rgb(255 255 255 / 0.32) 0 1.5px, transparent 2px),
+      radial-gradient(circle, rgb(255 255 255 / 0.2) 0 1px, transparent 1.5px);
+    background-size: 9rem 12rem, 6rem 8rem;
+    background-position: 1rem 0, 4rem 3rem;
+    /* the snow keeps to the rose's side, clear of the words */
+    mask-image: linear-gradient(to right, transparent 50%, #000 80%);
+    pointer-events: none;
+    animation: fall 26s linear infinite;
+  }
+
+  [data-fresh] .top :is(.newest, h1, .sub) {
+    animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+
+  [data-fresh] .top h1 {
+    animation-delay: 0.06s;
+  }
+
+  [data-fresh] .top .sub {
+    animation-delay: 0.12s;
+  }
+
+  [data-fresh] .rose .zone {
+    animation: ring-in 0.45s ease-out backwards;
+    animation-delay: calc(var(--r) * 70ms);
+  }
+
+  .sel:not(.halo) {
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+
+  [data-fresh] .bar > svg {
+    animation: wipe 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+
+  .nowline {
+    animation: now 2.4s ease-in-out infinite;
+  }
+
+  .wind-arrow {
+    animation: sway 3.4s ease-in-out infinite alternate;
+  }
+
+  .sec::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 0.28s ease, content-visibility 0.28s allow-discrete;
+  }
+
+  .sec[open]::details-content {
+    block-size: auto;
+  }
+
+  /* cards and panels settle as they scroll in; they start readable, only a little low and pale */
+  @supports (animation-timeline: view()) {
+    .fold,
+    .areas > li {
+      animation: settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+@keyframes turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes fall {
+  to {
+    background-position: 1rem 12rem, 4rem 11rem;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
+@keyframes ring-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    stroke-width: 7;
+  }
+}
+
+@keyframes wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes now {
+  50% {
+    box-shadow: 0 0 0 1px var(--cell), 0 0 0 5px rgb(255 178 36 / 0.45);
+  }
+}
+
+@keyframes sway {
+  from {
+    rotate: calc(var(--to) - 7deg);
+  }
+
+  to {
+    rotate: calc(var(--to) + 7deg);
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0.6;
+    translate: 0 1rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
