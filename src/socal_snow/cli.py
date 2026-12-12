@@ -87,7 +87,6 @@ def cmd_cells(args, cfg):
 
 
 def cmd_avy_cells(args, cfg):
-    os.makedirs(os.path.dirname(AVY_CELLS), exist_ok=True)
     _locate({z.slug: trainzones.peak_tuples(z) for z in trainzones.load_zones().values()}, AVY_CELLS, cfg)
 
 
@@ -214,13 +213,13 @@ def cmd_archive(args, cfg):
 
 
 def cmd_avy_archive(args, cfg):
-    zones = trainzones.load_zones()
-    unknown = [z for z in args.zone or [] if z not in zones]
+    known = trainzones.load_zones()
+    unknown = [z for z in args.zone or [] if z not in known]
     if unknown:
-        raise ValueError(f"no training zone named {unknown[0]!r}; known zones: {sorted(zones)}")
+        raise ValueError(f"no training zone named {unknown[0]!r}; known zones: {sorted(known)}")
     if not os.path.exists(AVY_CELLS):
         raise ValueError(f"{AVY_CELLS} is missing; run: socal-snow avy-cells")
-    slugs = {z: [p.slug for p in zones[z].points] for z in args.zone or zones}
+    slugs = {z: [p.slug for p in known[z].points] for z in args.zone or known}
     cells, north = {}, {}
     for zone, names in slugs.items():
         cells[zone], _, north[zone] = points.load_cells(AVY_CELLS, zone, names)

@@ -1,7 +1,8 @@
 name: Hindcast archive
 
 # Fills the hindcast branch with what HRRR said at every peak, hour by hour,
-# for past winters. Started by hand; one job per winter, about 90 minutes each.
+# for past winters; with target training, the hindcast-avy branch and the
+# forecast zones in src/socal_snow/avy/zones.toml. Started by hand; one job per winter, about 90 minutes each.
 # Safe to run again: hours already archived are skipped.
 on:
   workflow_dispatch:
@@ -24,7 +25,7 @@ env:
 
 jobs:
   archive:
-    name: winter ${{ matrix.winter }}
+    name: ${{ inputs.target }} winter ${{ matrix.winter }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     # two runs of one winter would write the same files and collide on the push

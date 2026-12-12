@@ -85,3 +85,67 @@ def test_avy_cells_writes_a_cell_for_every_point_of_every_zone(tmp_path, capsys,
     for zone in trainzones.load_zones().values():
         assert list(doc[zone.slug]) == sorted(p.slug for p in zone.points)
     assert "castle-peak: cell" in capsys.readouterr().out
+
+
+def _found(peaks):
+    return {p[0]: {"cell": i, "lat": p[3], "lon": p[4], "ground_m": 2500.0, "grid_north_deg": -9.0}
+            for i, p in enumerate(peaks)}
+
+
+def test_avy_cells_steps_back_a_cycle_at_a_time_until_one_is_published(tmp_path, monkeypatch):
+    monkeypatch.setattr(cli, "AVY_CELLS", str(tmp_path / "cells.json"))
+    asked = []
+
+    def fake_locate(peaks, cycle, http, cfg):
+        asked.append(cycle)
+        if len(set(asked)) < 3:
+            raise cli.hrrr.NotPublished("not yet")
+        return _found(peaks)
+
+    monkeypatch.setattr(points, "locate_cells", fake_locate)
+    assert cli.main(["avy-cells"]) == 0
+    cycles = sorted(set(asked), reverse=True)
+    assert len(cycles) == 3
+    assert cycles[0] - cycles[1] == cycles[1] - cycles[2] == cli.timedelta(hours=1)
+
+
+def test_avy_cells_gives_up_after_six_cycles_and_saves_nothing(tmp_path, capsys, monkeypatch):
+    cells_file = tmp_path / "cells.json"
+    monkeypatch.setattr(cli, "AVY_CELLS", str(cells_file))
+    asked = []
+
+    def never(peaks, cycle, http, cfg):
+        asked.append(cycle)
+        raise cli.hrrr.NotPublished("not yet")
+
+    monkeypatch.setattr(points, "locate_cells", never)
+    assert cli.main(["avy-cells"]) == 1
+    assert len(asked) == 6
+    assert not cells_file.exists()
+    assert "published" in capsys.readouterr().err
+
+
+def test_avy_cells_leaves_the_file_alone_when_one_zone_cannot_be_located(tmp_path, monkeypatch):
+    cells_file = tmp_path / "cells.json"
+    cells_file.write_text('{"old": {}}', encoding="utf-8")
+    monkeypatch.setattr(cli, "AVY_CELLS", str(cells_file))
+
+    def fails_on_shasta(peaks, cycle, http, cfg):
+        if peaks[0][2] == "shasta":
+            raise ValueError("no such cell")
+        return _found(peaks)
+
+    monkeypatch.setattr(points, "locate_cells", fails_on_shasta)
+    assert cli.main(["avy-cells"]) == 1
+    assert cells_file.read_text(encoding="utf-8") == '{"old": {}}'
+
+
+def test_cells_saves_only_the_area_asked_for(tmp_path, monkeypatch):
+    cells_file = tmp_path / "cells.json"
+    cells_file.write_text('{"baldy": {"kept": 1}}', encoding="utf-8")
+    monkeypatch.setattr(cli, "CELLS", str(cells_file))
+    monkeypatch.setattr(points, "locate_cells", lambda peaks, cycle, http, cfg: _found(peaks))
+    assert cli.main(["cells", "--area", "jacinto"]) == 0
+    doc = json.loads(cells_file.read_text(encoding="utf-8"))
+    assert doc["baldy"] == {"kept": 1}
+    assert len(doc["jacinto"]) == 3
