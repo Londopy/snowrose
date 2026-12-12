@@ -93,7 +93,7 @@ def test_a_summit_that_does_not_match_the_terrain_is_refused():
 
 def test_a_map_pixel_turns_into_the_position_of_its_centre():
     rows, cols = np.array([104500, 104501, 104777]), np.array([45000, 45001, 45333])
-    lat, lon = zonecells._lat_lon(rows, cols, ZOOM)
+    lat, lon = zonecells.lat_lon(rows, cols, ZOOM)
     for la, lo, r, c in zip(lat, lon, rows, cols):
         x, y = terrain.tile_xy(la, lo, ZOOM)
         assert y * 256 == pytest.approx(r + 0.5, abs=1e-6) and x * 256 == pytest.approx(c + 0.5, abs=1e-6)
