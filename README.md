@@ -28,7 +28,8 @@ Early work. The model runs every hour and the page that reads it, Snowrose, is a
 - [x] An overview of the seven areas and a page for each of the 34 peaks
 - [x] An ensemble and confidence labels
 - [x] A map of each area with the ground shaded by slope and by what the model says of it
-- [ ] An observation form
+- [ ] Field observations to check the model against, read from the conditions reports on
+      [Kickstep](https://kickstep.londo.me/) once those are open, in place of a form of its own
 
 Nothing will be presented as more than a model run until it has been checked against past winters,
 a full season of field observations and a review by an avalanche professional.
