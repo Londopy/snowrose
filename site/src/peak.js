@@ -6,10 +6,11 @@ import { h } from "./dom.js";
 import { chevron, windArrow } from "./icons.js";
 import { levelList } from "./levels.js";
 import { chart, hours } from "./outlook.js";
-import { pastTable } from "./past.js";
+import { pastTable, pastTake } from "./past.js";
 import { legend } from "./patterns.js";
 import { rose } from "./rose.js";
 import { concernCard, nowCard, SHADE, slopeCard, SUN } from "./short.js";
+import { keep, kept } from "./store.js";
 import terrain from "./terrain.json" with { type: "json" };
 import { axis, dayRows } from "./strip.js";
 import { ageHours, clock, dateLabel, dayLabel, hourOf, isStale } from "./time.js";
@@ -23,6 +24,8 @@ const SHARE_BINS_PCT = [2, 5, 10];
 const STAMP = ["socal_snowpack", "socal_snow", "params", "ingest"];
 const PROBLEMS = Object.keys(copy.PROBLEMS);
 const HOUR = 3600e3;
+// the panels of the full output, and whether each starts open
+const PANELS = { surface: true, today: true, concerns: false, next: false, past: false, map: false, steep: false, archive: false };
 
 const app = document.getElementById("app");
 const part = (id) => document.getElementById(id);
@@ -64,6 +67,7 @@ export function show(next, ofArea) {
   area = ofArea;
   state = readState();
   draw();
+  reveal(location.hash);
 }
 
 // main.js routes on popstate, so a pushed address is announced the same way
@@ -78,6 +82,44 @@ const bandText = (band) => copy.page.band(...bandFeet(view.head.band_edges_m, ba
 const zoneText = (z) => copy.page.zone(view.head.aspects[z % 8], bandText(Math.floor(z / 8)));
 const picked = () => (state.aspect == null ? null : zone(state.band, state.aspect));
 const pickZone = (z) => go({ band: Math.floor(z / 8), aspect: z % 8 });
+
+// a panel's heading and one-line takeaway stay on its summary; the rest is its body
+function fill(id, title, take, ...body) {
+  const summary = part(id).querySelector("summary");
+  summary.querySelector("h2").replaceChildren(...[title].flat());
+  summary.querySelector(".take").replaceChildren(...[take].flat().filter(Boolean));
+  if (body.length) part(`${id}-body`).replaceChildren(...body.flat().filter(Boolean));
+}
+
+const panels = () => [...app.querySelectorAll("details[data-panel]")];
+const openPanels = () => ({ ...PANELS, ...kept("panels", {}) });
+const keepPanels = () => keep("panels", Object.fromEntries(panels().map((panel) => [panel.id, panel.open])));
+
+function setPanels(open) {
+  for (const panel of panels()) panel.open = open;
+  keepPanels();
+}
+
+// a link to a panel, or to something inside one, opens it
+function reveal(hash) {
+  const target = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+  const panel = target?.closest("details[data-panel]");
+  if (!panel || panel.open) return;
+  panel.open = true;
+  keepPanels();
+  target.scrollIntoView();
+}
+
+// a toggle is heard a moment after it happens; a page left in that moment still keeps it
+window.addEventListener("pagehide", () => {
+  if (panels().length) keepPanels();
+});
+window.addEventListener("hashchange", () => reveal(location.hash));
+// the same link pressed twice changes no hash
+document.addEventListener("click", (event) => {
+  const link = event.target.closest?.('a[href^="#"]');
+  if (link) reveal(link.getAttribute("href"));
+});
 
 function drawPeaks() {
   const all = Object.entries(view.head.peaks);
@@ -149,16 +191,25 @@ function zonesOf(hasTerrain, read) {
   });
 }
 
+function zoneBrief() {
+  const z = picked();
+  if (z == null) return h("p", { class: "hint" }, copy.concerns.pick);
+  const now = view.hour.peaks[state.peak];
+  return h("p", {}, copy.surface.zone(zoneText(z), copy.SURFACE[now.surface[z]], copy.concerns.waterValue(inches(now.swe_mm[z]))),
+    " ", h("a", { href: "#zone" }, copy.surface.levels));
+}
+
 function drawSurface() {
   const now = view.hour.peaks[state.peak];
   const zones = zonesOf(now.has_terrain, (z) => [`p-s${now.surface[z]}`, copy.SURFACE[now.surface[z]]]);
-  part("surface").replaceChildren(
-    h("h2", {}, copy.surface.heading(clock(view.hour.valid))),
-    rose({ id: "surface", label: copy.surface.rose, zones, aspects: view.head.aspects, band: state.band, picked: picked(), onPick: pickZone }),
-    h("p", { class: "count" }, copy.surface.count(...countState(now.surface, now.has_terrain, ICE))),
-    h("p", { class: "hint" }, copy.surface.hint),
-    legend([...[1, 2, 3, 4, 5, 6, 0].map((c) => [`p-s${c}`, copy.SURFACE[c]]), ["p-flat", copy.surface.flat]]),
-  );
+  fill("surface", copy.surface.heading(clock(view.hour.valid)), copy.surface.count(...countState(now.surface, now.has_terrain, ICE)),
+    h("div", { class: "beside" },
+      rose({ id: "surface", label: copy.surface.rose, zones, aspects: view.head.aspects, band: state.band, picked: picked(), onPick: pickZone }),
+      h("div", {},
+        // with Concerns open its own reader speaks; one of the two is enough
+        h("div", { id: "zone-brief", class: "zone-read", "aria-live": part("concerns").open ? null : "polite" }, zoneBrief()),
+        h("p", { class: "hint" }, copy.surface.hint),
+        legend([...[1, 2, 3, 4, 5, 6, 0].map((c) => [`p-s${c}`, copy.SURFACE[c]]), ["p-flat", copy.surface.flat]]))));
 }
 
 // the confidence line for a share of agreeing runs; an archive hour is read as it stood, with weather of its own hour
@@ -229,15 +280,15 @@ function glossary() {
 }
 
 function drawToday() {
-  const title = h("h2", {}, copy.today.heading, " ", h("small", {}, copy.today.sub(dayLabel(view.day), bandText(state.band))));
+  const title = [copy.today.heading, " ", h("small", {}, copy.today.sub(dayLabel(view.day), bandText(state.band)))];
   if (!view.today) {
-    part("today").replaceChildren(title, h("p", {}, view.at ? copy.today.noFile : copy.today.unreached));
+    const none = view.at ? copy.today.noFile : copy.today.unreached;
+    fill("today", title, none, h("p", {}, none));
     return;
   }
   const day = view.today.peaks[state.peak];
   const made = view.outlook?.issued;
-  part("today").replaceChildren(
-    title,
+  fill("today", title, copy.today.take,
     dayRows({
       id: "today", day, band: state.band, aspects: view.head.aspects, firstValid: view.today.first_valid,
       issued: view.issued, now: view.now, picked: state.aspect, onAspect: (aspect) => go({ aspect }),
@@ -245,7 +296,7 @@ function drawToday() {
     axis(view.today.first_valid),
     h("p", { class: "hint" }, view.at ? copy.today.keyArchive : copy.today.key,
       made ? [" ", copy.today.made(clock(made), dateLabel(made))] : null),
-    ...(view.dayWhole ? [dayLevels(view.day, day)] : []),
+    view.dayWhole ? dayLevels(view.day, day) : null,
   );
 }
 
@@ -262,8 +313,13 @@ function drawConcerns() {
   })));
   const water = figure("water", copy.concerns.water, zonesOf(now.has_terrain,
     (z) => [`p-w${bin(inches(now.swe_mm[z]), WATER_BINS_IN)}`, copy.concerns.waterValue(inches(now.swe_mm[z]))]));
-  part("concerns-body").replaceChildren(
-    h("h2", {}, copy.concerns.heading(clock(view.hour.valid))),
+  const tops = PROBLEMS.map((key) => [copy.PROBLEMS[key], topOfBand(now[key], now.has_terrain, state.band, view.head.levels).word]);
+  const quiet = tops.filter(([, word]) => word === copy.LEVELS[0]).map(([name]) => name);
+  fill("concerns", copy.concerns.heading(clock(view.hour.valid)), [
+    ...tops.filter(([, word]) => word !== copy.LEVELS[0]).map(([name, word]) => copy.concerns.take(name, word)),
+    quiet.length ? copy.short.quiet(quiet) : null,
+  ].filter(Boolean).join(" "));
+  part("concerns-roses").replaceChildren(
     // the day lists above and below carry confidence too, so the line that explains it stays while either has any
     h("p", { class: "hint" }, [view.agree ? null : copy.confidence.unavailable, view.agree || view.agreeDays ? copy.confidence.explain : null]
       .filter(Boolean).join(" ")),
@@ -310,12 +366,14 @@ function whyNote(day) {
 }
 
 function drawNext() {
-  const title = h("h2", {}, copy.next.heading, " ", h("small", {}, bandText(state.band)));
+  const title = [copy.next.heading, " ", h("small", {}, bandText(state.band))];
   if (!view.outlook) {
-    part("next").replaceChildren(title, h("p", {}, copy.next.notKept));
+    fill("next", title, copy.next.notKept, h("p", {}, copy.next.notKept));
     return;
   }
   const made = view.outlook.issued;
+  const takes = view.next.filter(({ summary }) => summary)
+    .map(({ day, summary }) => copy.next.take(dayLabel(day), concernCard(dayEntries(day, summary.peaks[state.peak])).head));
   const days = view.next.map(({ day, summary }) => h("div", { class: "day" },
     h("h3", {}, dayLabel(day)),
     summary ? [
@@ -327,20 +385,18 @@ function drawNext() {
       dayLevels(day, summary.peaks[state.peak]),
     ] : h("p", {}, copy.next.none)));
   const list = hours(view.outlook, state.peak, state.band);
-  part("next").replaceChildren(
-    title,
+  fill("next", title, takes.length ? takes.join(" ") : copy.next.none,
     h("p", { class: "hint" }, copy.next.made(clock(made), dateLabel(made))),
     ...days,
-    ...(list.length ? [chart(list, chartAt, (i) => {
+    list.length ? chart(list, chartAt, (i) => {
       chartAt = i;
-    })] : []),
+    }) : null,
   );
 }
 
 function drawPast() {
   const was = part("past").querySelector(".scroll")?.scrollLeft;
-  part("past").replaceChildren(
-    h("h2", {}, copy.past.heading, " ", h("small", {}, bandText(state.band))),
+  fill("past", [copy.past.heading, " ", h("small", {}, bandText(state.band))], pastTake(view.past, state.peak, state.band),
     pastTable(view.past, state.peak, state.band),
     h("p", { class: "hint", "data-earlier": "", hidden: "" }, copy.past.earlier),
     h("p", { class: "hint" }, copy.past.hint),
@@ -356,14 +412,13 @@ function drawSteep() {
   const total = cells.reduce((a, b) => a + b, 0);
   const share = (z) => (cells[z] / total) * 100;
   const zones = zonesOf(cells.map((n) => n > 0), (z) => [`p-t${bin(share(z), SHARE_BINS_PCT)}`, copy.steep.share(share(z))]);
-  part("steep").replaceChildren(
-    h("h2", {}, copy.steep.heading),
-    rose({ id: "steep", label: copy.steep.rose, zones, aspects: view.head.aspects, band: state.band, picked: picked(), onPick: pickZone }),
-    h("p", { class: "count" }, copy.steep.most(zoneText(cells.indexOf(Math.max(...cells))))),
-    h("p", { class: "count" }, copy.steep.facts(terrain[state.peak].pct_30_45, terrain[state.peak].pct_over_45)),
-    h("p", { class: "hint" }, copy.steep.hint),
-    legend([["p-flat", copy.steep.bins[0]], ...copy.steep.bins.slice(1).map((label, i) => [`p-t${i + 1}`, label])]),
-  );
+  fill("steep", copy.steep.heading, copy.steep.most(zoneText(cells.indexOf(Math.max(...cells)))),
+    h("div", { class: "beside" },
+      rose({ id: "steep", label: copy.steep.rose, zones, aspects: view.head.aspects, band: state.band, picked: picked(), onPick: pickZone }),
+      h("div", {},
+        h("p", { class: "count" }, copy.steep.facts(terrain[state.peak].pct_30_45, terrain[state.peak].pct_over_45)),
+        h("p", { class: "hint" }, copy.steep.hint),
+        legend([["p-flat", copy.steep.bins[0]], ...copy.steep.bins.slice(1).map((label, i) => [`p-t${i + 1}`, label])]))));
 }
 
 const levelAt = (slug, key, z) => level(view.hour.peaks[slug][key][z], view.head.levels);
@@ -415,6 +470,7 @@ async function openMap() {
 }
 
 function drawMap() {
+  fill("map", copy.map.heading, copy.map.take);
   if (onMap) onMap.update(mapOptions());
   else if (!part("map-box").hasChildNodes()) {
     part("map-box").replaceChildren(h("p", { class: "actions" },
@@ -440,10 +496,11 @@ function runStatus() {
 function drawRecord() {
   const report = (words, name, link) => h("p", {}, words, " ", h("a", { href: copy.REPORTS[name] }, link));
   part("record").replaceChildren(
-    h("h2", {}, copy.record.heading),
-    report(copy.record.hindcast, "hindcast", copy.record.hindcastLink),
-    report(copy.record.snowcover, "snowcover", copy.record.snowcoverLink),
-    ...(view.at ? [] : [h("h3", {}, copy.record.status), ...runStatus()]),
+    h("div", {},
+      h("h2", {}, copy.record.heading),
+      report(copy.record.hindcast, "hindcast", copy.record.hindcastLink),
+      report(copy.record.snowcover, "snowcover", copy.record.snowcoverLink)),
+    view.at ? null : h("div", {}, h("h3", {}, copy.record.status), ...runStatus()),
   );
 }
 
@@ -478,11 +535,7 @@ export function hourPicker(at) {
 }
 
 function drawArchive() {
-  part("archive").replaceChildren(
-    h("h2", {}, copy.archive.heading),
-    h("p", {}, copy.archive.intro),
-    hourPicker(view.at ?? view.hour.valid),
-  );
+  fill("archive", copy.archive.heading, copy.archive.intro, hourPicker(view.at ?? view.hour.valid));
 }
 
 function draw() {
@@ -527,8 +580,14 @@ export function drawClock(next) {
   refocus(was);
 }
 
+const panel = (id, ...body) => h("details", { id, class: "sec fold", "data-panel": "", open: openPanels()[id], ontoggle: keepPanels },
+  h("summary", { "data-key": `panel:${id}` }, h("h2"), h("span", { class: id === "surface" ? "take count" : "take" }),
+    h("span", { class: "chev", "aria-hidden": "true" }, chevron())),
+  h("div", { id: `${id}-body`, class: "body" }, body));
+
 /** The peak page's empty parts, for show to fill: top goes in the header, body under the notice. */
 export function parts() {
+  const tool = (key, label, open) => h("button", { type: "button", class: "plain", "data-key": `panels:${key}`, onclick: () => setPanels(open) }, label);
   return {
     top: [
       h("nav", { id: "peaks", class: "peaks", "aria-label": copy.page.peaks }),
@@ -539,19 +598,18 @@ export function parts() {
       h("main", { id: "main", class: "wrap" },
         h("section", { id: "short", "aria-labelledby": "short-h" }, h("div", { id: "short-body" }), glossary()),
         h("div", { id: "weather-low", class: "low" }),
-        h("div", { class: "cols" },
-          h("section", { id: "surface", class: "plate" }),
-          h("section", { id: "today", class: "plate" })),
-        h("section", { id: "concerns", class: "plate" },
-          h("div", { id: "concerns-body" }),
-          h("div", { id: "zone", class: "zone-read", "aria-live": "polite" })),
-        h("section", { id: "next", class: "plate" }),
-        h("section", { id: "past", class: "plate" }),
-        h("section", { id: "map", class: "plate" }, h("h2", {}, copy.map.heading), h("div", { id: "map-box" })),
-        h("div", { class: "cols" },
-          h("section", { id: "steep", class: "plate" }),
-          h("section", { id: "record", class: "plate" })),
-        h("section", { id: "archive", class: "plate" })),
+        h("div", { class: "lead full" },
+          h("h2", {}, copy.short.full), h("p", { class: "aside" }, copy.short.fullSub),
+          h("div", { class: "tools" }, tool("open", copy.short.openAll, true), tool("close", copy.short.closeAll, false))),
+        panel("surface"),
+        panel("today"),
+        panel("concerns", h("div", { id: "concerns-roses" }), h("div", { id: "zone", class: "zone-read", "aria-live": "polite" })),
+        panel("next"),
+        panel("past"),
+        panel("map", h("div", { id: "map-box" })),
+        panel("steep"),
+        panel("archive"),
+        h("section", { id: "record" })),
     ],
   };
 }

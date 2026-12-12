@@ -70,6 +70,10 @@ export const short = {
   allQuiet: (names) => `${upper(and(names.map(lower)))}.`,
   noDay: "Levels for the whole day were not kept for this hour.",
   glossary: "What the surface words mean",
+  full: "Full model output",
+  fullSub: "Open a section for the detail behind the short version.",
+  openAll: "Open all",
+  closeAll: "Close all",
   // indexed by the surface class
   words: [
     "Bare ground in the model.", "Dry new snow.", "Dry snow the wind has packed or stripped.", "Frozen and holds your weight.",
@@ -158,6 +162,8 @@ export const surface = {
   count: (n, m) => `${SURFACE[4]} on ${n} of ${m} zones with steep ground.`,
   hint: "The middle is the highest band. Each ring out is about 1,000 ft lower. The outlined ring is the band picked above.",
   flat: "No steep ground",
+  zone: (zone, surfaceState, onGround) => `${zone}. Surface: ${surfaceState}. Snow on the ground: ${onGround}.`,
+  levels: "Its levels are under Concerns.",
 };
 
 export const today = {
@@ -172,6 +178,7 @@ export const today = {
   keyArchive: "Hatched hours are forecast. The upright line is the archive hour.",
   made: (time, date) => `Forecast hours are from the outlook made at ${time} on ${date}.`,
   levels: "Highest concern of the day at this band",
+  take: "Hour by hour for each aspect.",
 };
 
 export const concerns = {
@@ -186,6 +193,7 @@ export const concerns = {
   clear: "Clear the zone",
   whyFor: (day, time) => `Numbers behind a raised level are for ${day}${time ? `, including its forecast hours after ${time}` : ""}.`,
   on: (aspects) => `on ${aspects}`,
+  take: (name, word) => `${name}: ${word}.`,
 };
 
 export const confidence = {
@@ -215,6 +223,7 @@ export const next = {
   heading: "Next days by aspect",
   none: "No outlook this far ahead.",
   notKept: "No outlook was kept for this hour.",
+  take: (day, said) => `${day}: ${said}.`,
   made: (time, date) => `From the outlook made at ${time} on ${date}.`,
   stops: (time, day) => `The outlook stops at ${time} on ${day}.`,
   chart: "Hour by hour at this band",
@@ -246,6 +255,9 @@ export const past = {
     wind: "Ridge wind, mean", top: "Ridge wind, strongest", turned: "Froze and thawed",
   },
   missing: "no file for this day",
+  mostSnow: (amount, day) => `${upper(amount)} of new snow on ${day}.`,
+  noSnow: "No new snow in these days.",
+  coldestOn: (temp, day) => `Coldest ${temp} on ${day}.`,
   dry: "dry",
   range: (lo, hi) => (lo === hi ? page.feet(lo) : `${lo}${page.to}${page.feet(hi)}`),
   windFrom: (speed, point) => `${speed} from ${point}`,
@@ -258,6 +270,7 @@ export const past = {
 export const map = {
   heading: "Map",
   open: "Show the map",
+  take: "The ground around this peak, shaded by slope, surface or a concern.",
   loading: "Loading the map.",
   failed: "The map could not be loaded.",
   again: "Try again",

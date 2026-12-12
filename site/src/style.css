@@ -459,13 +459,6 @@ main.wrap {
   padding-bottom: 4.5rem;
 }
 
-.cols {
-  display: grid;
-  grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: start;
-}
-
 .plate {
   container: plate / inline-size;
   background: var(--card);
@@ -662,6 +655,69 @@ h3 {
 .sec > summary:hover .chev {
   background: var(--ks-warn);
   color: var(--ks-on-accent);
+}
+
+.full {
+  margin-top: 1.75rem;
+}
+
+.tools {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.tools .plain {
+  margin: 0;
+}
+
+.fold {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--ks-radius-lg);
+}
+
+.fold > summary {
+  flex-wrap: wrap;
+  gap: 0.375rem 1.125rem;
+  padding: 1.375rem 1.75rem;
+}
+
+.fold > summary h2 {
+  margin: 0;
+}
+
+.take {
+  flex: 1 1 17.5rem;
+  min-width: 0;
+  margin: 0;
+  font-weight: 400;
+  color: var(--quiet);
+}
+
+.body {
+  container: plate / inline-size;
+  padding: 0 1.75rem 1.75rem;
+}
+
+.body > :first-child {
+  margin-top: 0;
+}
+
+.beside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem 2.5rem;
+}
+
+.beside > * {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.beside .zone-read {
+  margin-top: 0;
 }
 
 .gloss {
@@ -1443,9 +1499,23 @@ h3 {
 /* how it has done: a dark card in both schemes */
 #record {
   --ring: var(--ks-ink);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 3rem;
+  padding: 2rem;
   background: var(--ks-ink);
-  border-color: var(--ks-line-dark);
+  border: 1px solid var(--ks-line-dark);
+  border-radius: var(--ks-radius-lg);
   color: var(--ks-on-dark-1);
+}
+
+#record > div {
+  flex: 2 1 30rem;
+  min-width: 0;
+}
+
+#record > div + div {
+  flex: 1 1 16.25rem;
 }
 
 #record h2,
@@ -1468,8 +1538,8 @@ h3 {
   overflow-wrap: anywhere;
 }
 
-#record h3 {
-  margin-top: 1.25rem;
+#record > div > p:first-of-type {
+  font-size: 1.0625rem;
 }
 
 #record .error {
@@ -1493,12 +1563,6 @@ h3 {
 
   .ticks .minor {
     display: none;
-  }
-}
-
-@media (max-width: 56rem) {
-  .cols {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1588,6 +1652,36 @@ h3 {
 
   .plate {
     padding: 1.25rem 1rem;
+  }
+
+  .fold > summary {
+    padding: 1rem;
+  }
+
+  .fold > summary h2 {
+    flex: 1 1 0;
+    font-size: 1.375rem;
+  }
+
+  .take {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .body {
+    padding: 0 1rem 1.25rem;
+  }
+
+  #record {
+    padding: 1.25rem 1rem;
+  }
+
+  .lead h2 {
+    font-size: 1.75rem;
+  }
+
+  .tools {
+    margin-left: 0;
   }
 
   .notice {
@@ -1889,4 +1983,13 @@ h3 {
 
 .pin:focus-visible span {
   box-shadow: 0 0 0 2px var(--ks-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

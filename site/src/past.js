@@ -44,3 +44,16 @@ export function pastTable(days, slug, band) {
     h("tbody", {}, rows.map((row, i) => h("tr", {}, h("th", { scope: "row" }, text.rows[row]), columns.map((col) => cell(row, i, col))))));
   return h("div", { class: "scroll", tabindex: 0, role: "region", "aria-label": text.region }, table);
 }
+
+/** The 14 days in a line: the day with the most new snow, and the coldest. */
+export function pastTake(days, slug, band) {
+  const known = days.filter(({ summary }) => summary).map(({ day, summary }) => ({ day, w: summary.peaks[slug].weather }));
+  if (!known.length) return "";
+  const most = known.reduce((a, b) => (b.w.snow_mm[band] > a.w.snow_mm[band] ? b : a));
+  const coldest = known.reduce((a, b) => (b.w.t_min_c[band] < a.w.t_min_c[band] ? b : a));
+  const snow = most.w.snow_mm[band];
+  return [
+    snow > 0 ? text.mostSnow(fmt.snow(inchesOfSnow(snow), snow), dayLabel(most.day)) : text.noSnow,
+    text.coldestOn(fmt.temp(fahrenheit(coldest.w.t_min_c[band])), dayLabel(coldest.day)),
+  ].join(" ");
+}

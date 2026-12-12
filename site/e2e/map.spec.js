@@ -27,6 +27,8 @@ const frame = (page) => page.locator("#map .map-frame");
 const drawn = (page) => expect(frame(page)).toHaveAttribute("data-pictures", /[1-9]/);
 
 async function tapMiddle(page) {
+  // a pointer position is within the window, so the map has to be in it
+  await frame(page).scrollIntoViewIfNeeded();
   const box = await frame(page).boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2 + 30);
 }
