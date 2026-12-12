@@ -1,0 +1,140 @@
+import { expect, test } from "@playwright/test";
+
+import { fixture, open, png } from "./serve.js";
+
+const hour = fixture("out/baldy/latest.json");
+const SURFACE = ["No snow", "Powder", "Wind-affected", "Firm", "Ice", "Soft", "Wet"];
+// south-east, 8,500 to 9,500 ft: band 2, aspect 3
+const ZONE = 2 * 8 + 3;
+const judged = png(64, [38, ZONE + 1, 0]);
+const unjudged = png(64, [22, 0, 0]);
+
+function watchCode(page) {
+  const asked = [];
+  page.on("request", (request) => {
+    if (/maplibre|\/map\.js/.test(request.url())) asked.push(request.url());
+  });
+  return asked;
+}
+
+async function showPeakMap(page, options = {}) {
+  const problems = await open(page, { terrain: judged, ...options });
+  await page.getByRole("button", { name: "Show the map" }).click();
+  return problems;
+}
+
+const frame = (page) => page.locator("#map .map-frame");
+const drawn = (page) => expect(frame(page)).toHaveAttribute("data-pictures", /[1-9]/);
+
+async function tapMiddle(page) {
+  const box = await frame(page).boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2 + 30);
+}
+
+test("the overview's areas are on the page before the map's code is asked for", async ({ page }) => {
+  let listed = null;
+  await page.route(/\/src\/map\.js/, async (route) => {
+    listed ??= await page.locator("#areas > li").count();
+    await route.continue();
+  });
+  const asked = watchCode(page);
+  const problems = await open(page, { query: "", terrain: judged });
+  await expect(page.locator("#areas .said").first()).toBeVisible();
+  await page.locator("#map").scrollIntoViewIfNeeded();
+  await expect(page.locator("#map canvas")).toBeVisible();
+  expect(listed).toBe(7);
+  expect(asked.length).toBeGreaterThan(0);
+  await expect(page.locator("#map .pin")).toHaveCount(34);
+  await expect(page.locator('#map .pin[href="?peak=san_jacinto"]')).toHaveText("San Jacinto Peak");
+  await expect(page.locator("#map")).toContainText("Shaded relief: USGS The National Map");
+  expect(problems).toEqual([]);
+});
+
+test("a peak page asks for no map code until the button is pressed", async ({ page }) => {
+  const asked = watchCode(page);
+  const problems = await open(page, { terrain: judged });
+  await expect(page.locator("#steep .rose")).toBeVisible();
+  expect(asked).toEqual([]);
+  await page.getByRole("button", { name: "Show the map" }).click();
+  await drawn(page);
+  expect(asked.length).toBeGreaterThan(0);
+  await expect(page.locator('#map .pin[aria-current="page"]')).toHaveText("Mt. Baldy (San Antonio)");
+  expect(problems).toEqual([]);
+});
+
+test("tapping the ground reads its zone, slope and state in one sentence", async ({ page }) => {
+  await showPeakMap(page);
+  await drawn(page);
+  await tapMiddle(page);
+  await expect(page.locator("#map .map-read")).toHaveText("SE, 8,500 to 9,500 ft, 38 degrees.");
+  await expect(page.locator("#map")).toContainText("Ground with no shading is under 25 degrees.");
+  await page.getByRole("button", { name: "Surface", exact: true }).click();
+  await tapMiddle(page);
+  await expect(page.locator("#map .map-read")).toHaveText(`SE, 8,500 to 9,500 ft, 38 degrees: ${SURFACE[hour.peaks.baldy.surface[ZONE]]}.`);
+  await expect(page.locator("#map")).toContainText("Ground with no shading is outside the model, not clear of hazard.");
+  await page.getByRole("button", { name: "Wet snow", exact: true }).click();
+  await tapMiddle(page);
+  await expect(page.locator("#map .map-read")).toHaveText(/^SE, 8,500 to 9,500 ft, 38 degrees: (none noted|watch|elevated|strong signal)\.$/);
+});
+
+test("ground outside the zones says the model does not judge it", async ({ page }) => {
+  await showPeakMap(page, { terrain: unjudged });
+  await drawn(page);
+  await page.getByRole("button", { name: "Surface", exact: true }).click();
+  await tapMiddle(page);
+  await expect(page.locator("#map .map-read")).toHaveText("22 degrees. The model does not judge this ground.");
+});
+
+test("a peak on the map is a link to its page", async ({ page }) => {
+  await showPeakMap(page);
+  await drawn(page);
+  await page.locator('#map .pin[href="?peak=harwood"]').click();
+  await expect(page.locator("h1")).toHaveText("Mt. Harwood");
+  await expect(page.locator('#map .pin[aria-current="page"]')).toHaveText("Mt. Harwood");
+  await expect(page.locator("#map canvas")).toBeVisible();
+});
+
+test("a browser without WebGL is told so and keeps every link", async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function getContext(kind, ...rest) {
+      return /webgl/.test(kind) ? null : real.call(this, kind, ...rest);
+    };
+  });
+  await showPeakMap(page);
+  await expect(page.locator("#map")).toContainText("This browser cannot draw the map.");
+  await page.getByRole("link", { name: "Mt. Harwood" }).click();
+  await expect(page.locator("h1")).toHaveText("Mt. Harwood");
+});
+
+test("relief that cannot be loaded is said, and the slopes are still drawn", async ({ page }) => {
+  await showPeakMap(page, { relief: 500 });
+  await drawn(page);
+  await expect(page.locator("#map")).toContainText("The shaded relief under the map could not be loaded.");
+});
+
+test("one finger on the map scrolls the page and leaves the map where it was", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "touch only");
+  await showPeakMap(page);
+  await drawn(page);
+  await frame(page).scrollIntoViewIfNeeded();
+  // both boxes in one look: the page is still coasting when the finger lifts
+  const pinAt = () => page.evaluate(() => {
+    const pin = document.querySelector('#map .pin[aria-current="page"]').getBoundingClientRect();
+    const box = document.querySelector("#map .map-frame").getBoundingClientRect();
+    return [Math.round(pin.x - box.x), Math.round(pin.y - box.y)];
+  });
+  const before = await pinAt();
+  const from = await page.evaluate(() => window.scrollY);
+  const box = await frame(page).boundingBox();
+  const cdp = await page.context().newCDPSession(page);
+  const [x, y] = [box.x + box.width / 2, box.y + 150];
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  for (let i = 1; i <= 10; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + i * 20 }] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  // the finger moves down, so the page goes back up; a map that took the drag would pan instead
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(from - 100);
+  // a map that took the drag would have carried its peak 200 px down the frame
+  const after = await pinAt();
+  expect(Math.abs(after[0] - before[0]) + Math.abs(after[1] - before[1])).toBeLessThan(4);
+});

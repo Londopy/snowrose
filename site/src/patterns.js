@@ -1,42 +1,64 @@
-import { s } from "./dom.js";
+import { h, s } from "./dom.js";
 
-const tile = (id, size, rotate, ...kids) => s("pattern", {
-  id, width: size, height: size, patternUnits: "userSpaceOnUse", patternTransform: rotate ? `rotate(${rotate})` : null,
-}, ...kids);
-const ground = (size, color) => s("rect", { width: size, height: size, style: `fill:var(${color})` });
-const flat = (id, color) => tile(id, 8, 0, ground(8, color));
-const lines = (id, size, angle, width, back, ink) => tile(id, size, angle, ground(size, back),
-  s("line", { x1: size / 2, y1: 0, x2: size / 2, y2: size, "stroke-width": width, style: `stroke:var(${ink})` }));
-const dots = (id, size, r, back, ink) => tile(id, size, 0, ground(size, back),
-  s("circle", { cx: size / 2, cy: size / 2, r, style: `fill:var(${ink})` }));
+const flat = (back) => ({ kind: "flat", back });
+const lines = (size, angle, width, back, ink) => ({ kind: "lines", size, angle, width, back, ink });
+const dots = (size, r, back, ink) => ({ kind: "dots", size, r, back, ink });
 
 /**
- * Fills for the roses and strips: p-s0 to p-s6 for the surface classes, p-l0 to p-l3 for the
- * concern levels, p-w0 to p-w4 for snow water, p-t1 to p-t4 for shares of steep ground, p-flat for ground that is not steep, p-fc over forecast hours.
+ * Fills for the roses, the strips and the map: p-s0 to p-s6 for the surface classes, p-l0 to p-l3 for the
+ * concern levels, p-w0 to p-w4 for snow water, p-t1 to p-t4 for shares of steep ground, p-g1 to p-g4 for
+ * slope classes, p-flat for ground that is not steep, p-fc over forecast hours.
  */
+export const FILLS = {
+  "p-s0": lines(7, 45, 1, "--bare", "--thawed"),
+  "p-s1": flat("--snow"),
+  "p-s2": lines(6, 60, 1.2, "--snow", "--frozen"),
+  "p-s3": lines(8, 0, 1, "--firm", "--frozen"),
+  "p-s4": flat("--frozen"),
+  "p-s5": dots(6, 1.3, "--softened", "--thawed"),
+  "p-s6": lines(5, 90, 1.2, "--thawed", "--snow"),
+  "p-flat": dots(5, 0.7, "--no-face", "--share-3"),
+  "p-fc": lines(5, -45, 1, "--forecast-wash", "--forecast-ink"),
+  "p-l0": flat("--snow"),
+  "p-l1": dots(6, 1.3, "--snow", "--level"),
+  "p-l2": lines(4, 45, 1.7, "--snow", "--level"),
+  "p-l3": flat("--level"),
+  "p-w0": lines(7, 45, 1, "--bare", "--thawed"),
+  "p-w1": flat("--water-1"),
+  "p-w2": flat("--water-2"),
+  "p-w3": flat("--water-3"),
+  "p-w4": flat("--frozen"),
+  "p-t1": flat("--share-1"),
+  "p-t2": flat("--share-2"),
+  "p-t3": flat("--share-3"),
+  "p-t4": flat("--level"),
+  "p-g1": flat("--slope-1"),
+  "p-g2": flat("--slope-2"),
+  "p-g3": flat("--slope-3"),
+  "p-g4": flat("--slope-4"),
+};
+
+function mark({ kind, size, angle, width, r, ink }) {
+  if (kind === "lines") return s("line", { x1: size / 2, y1: 0, x2: size / 2, y2: size, "stroke-width": width, style: `stroke:var(${ink})` });
+  return kind === "dots" ? s("circle", { cx: size / 2, cy: size / 2, r, style: `fill:var(${ink})` }) : null;
+}
+
+function tile(id, fill) {
+  const size = fill.size ?? 8;
+  return s("pattern", {
+    id, width: size, height: size, patternUnits: "userSpaceOnUse", patternTransform: fill.angle ? `rotate(${fill.angle})` : null,
+  }, s("rect", { width: size, height: size, style: `fill:var(${fill.back})` }), mark(fill));
+}
+
 export function patterns() {
   return s("svg", { class: "defs", width: 0, height: 0, "aria-hidden": "true" }, s("defs", {},
-    lines("p-s0", 7, 45, 1, "--bare", "--thawed"),
-    flat("p-s1", "--snow"),
-    lines("p-s2", 6, 60, 1.2, "--snow", "--frozen"),
-    lines("p-s3", 8, 0, 1, "--firm", "--frozen"),
-    flat("p-s4", "--frozen"),
-    dots("p-s5", 6, 1.3, "--softened", "--thawed"),
-    lines("p-s6", 5, 90, 1.2, "--thawed", "--snow"),
-    dots("p-flat", 5, 0.7, "--no-face", "--share-3"),
-    lines("p-fc", 5, -45, 1, "--forecast-wash", "--forecast-ink"),
-    flat("p-l0", "--snow"),
-    dots("p-l1", 6, 1.3, "--snow", "--level"),
-    lines("p-l2", 4, 45, 1.7, "--snow", "--level"),
-    flat("p-l3", "--level"),
-    lines("p-w0", 7, 45, 1, "--bare", "--thawed"),
-    flat("p-w1", "--water-1"),
-    flat("p-w2", "--water-2"),
-    flat("p-w3", "--water-3"),
-    flat("p-w4", "--frozen"),
-    flat("p-t1", "--share-1"),
-    flat("p-t2", "--share-2"),
-    flat("p-t3", "--share-3"),
-    flat("p-t4", "--level"),
-  ));
+    Object.entries(FILLS).map(([id, fill]) => tile(id, fill))));
 }
+
+function swatch(fill, label) {
+  return h("li", {}, s("svg", { width: 26, height: 16, "aria-hidden": "true" },
+    s("rect", { width: 26, height: 16, fill: `url(#${fill})` }), s("rect", { class: "edge", width: 26, height: 16 })), label);
+}
+
+/** A key to fills: entries are [fill id, label]. */
+export const legend = (entries) => h("ul", { class: "legend" }, entries.map(([fill, label]) => swatch(fill, label)));

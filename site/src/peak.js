@@ -2,11 +2,13 @@ import { level, zone } from "./concern.js";
 import { confidence, weakest } from "./confidence.js";
 import { picker } from "./archive.js";
 import * as copy from "./copy.js";
-import { h, s } from "./dom.js";
+import { h } from "./dom.js";
 import { levelList } from "./levels.js";
 import { chart, hours } from "./outlook.js";
 import { pastTable } from "./past.js";
+import { legend } from "./patterns.js";
 import { rose } from "./rose.js";
+import terrain from "./terrain.json" with { type: "json" };
 import { axis, dayRows } from "./strip.js";
 import { ageHours, clock, dateLabel, dayLabel, hourOf, isStale } from "./time.js";
 import { compass, fahrenheit, feet, inches, mph } from "./units.js";
@@ -26,6 +28,8 @@ let view;
 let area;
 let state;
 let chartAt = 0;
+let onMap = null;
+let mapMode = "slope";
 
 /** Forget the drawn peak, so links made while nothing is drawn do not point into it. */
 export function clear() {
@@ -70,13 +74,6 @@ const bandText = (band) => copy.page.band(...bandFeet(view.head.band_edges_m, ba
 const zoneText = (z) => copy.page.zone(view.head.aspects[z % 8], bandText(Math.floor(z / 8)));
 const picked = () => (state.aspect == null ? null : zone(state.band, state.aspect));
 const pickZone = (z) => go({ band: Math.floor(z / 8), aspect: z % 8 });
-
-function swatch(fill, label) {
-  return h("li", {}, s("svg", { width: 26, height: 16, "aria-hidden": "true" },
-    s("rect", { width: 26, height: 16, fill: `url(#${fill})` }), s("rect", { class: "edge", width: 26, height: 16 })), label);
-}
-
-const legend = (entries) => h("ul", { class: "legend" }, entries.map(([fill, label]) => swatch(fill, label)));
 
 function drawPeaks() {
   const all = Object.entries(view.head.peaks);
@@ -309,9 +306,65 @@ function drawSteep() {
     h("h2", {}, copy.steep.heading),
     rose({ id: "steep", label: copy.steep.rose, zones, aspects: view.head.aspects, band: state.band, picked: picked(), onPick: pickZone }),
     h("p", { class: "count" }, copy.steep.most(zoneText(cells.indexOf(Math.max(...cells))))),
+    h("p", { class: "count" }, copy.steep.facts(terrain[state.peak].pct_30_45, terrain[state.peak].pct_over_45)),
     h("p", { class: "hint" }, copy.steep.hint),
     legend([["p-flat", copy.steep.bins[0]], ...copy.steep.bins.slice(1).map((label, i) => [`p-t${i + 1}`, label])]),
   );
+}
+
+const levelAt = (slug, key, z) => level(view.hour.peaks[slug][key][z], view.head.levels);
+
+// what the map needs of the hour on the page: each zone's fill, the legend, and a tapped pixel in words
+function mapOptions() {
+  const peaks = view.hour.peaks;
+  return {
+    current: state.peak,
+    onMode: (mode) => {
+      mapMode = mode;
+    },
+    fills: (slug, mode) => peaks[slug].has_terrain.map((_, z) => (mode === "surface"
+      ? `p-s${peaks[slug].surface[z]}` : `p-l${copy.LEVELS.indexOf(levelAt(slug, mode, z))}`)),
+    key: (mode) => (mode === "surface"
+      ? [1, 2, 3, 4, 5, 6, 0].map((c) => [`p-s${c}`, copy.SURFACE[c]]) : copy.LEVELS.map((word, i) => [`p-l${i}`, word])),
+    read(slug, { slope, zone: z }, mode) {
+      const degrees = copy.map.degrees(slope);
+      if (z == null) return copy.map.notJudged(degrees);
+      if (mode === "slope") return copy.map.read(zoneText(z), degrees);
+      return copy.map.read(zoneText(z), degrees, mode === "surface" ? copy.SURFACE[peaks[slug].surface[z]] : levelAt(slug, mode, z));
+    },
+  };
+}
+
+async function openMap() {
+  const box = part("map-box");
+  box.replaceChildren(h("p", { role: "status" }, copy.map.loading));
+  let showMap;
+  try {
+    ({ showMap } = await import("./map.js"));
+  } catch {
+    box.replaceChildren(h("p", { role: "alert" }, copy.map.failed, " ",
+      h("button", { type: "button", class: "plain", onclick: openMap }, copy.map.again)));
+    return;
+  }
+  // the reader may have left for another area while the code came
+  if (!box.isConnected || !view) return;
+  onMap = showMap(box, {
+    ...mapOptions(),
+    label: copy.map.label(view.head.peaks[state.peak].name),
+    peaks: Object.entries(view.head.peaks).map(([slug, peak]) => ({
+      slug, name: peak.name, href: `?peak=${slug}`, visit: () => go({ peak: slug, aspect: null }),
+    })),
+    modes: Object.keys(copy.map.modes),
+    mode: mapMode,
+  });
+}
+
+function drawMap() {
+  if (onMap) onMap.update(mapOptions());
+  else if (!part("map-box").hasChildNodes()) {
+    part("map-box").replaceChildren(h("p", { class: "actions" },
+      h("button", { type: "button", class: "plain", "data-key": "map:open", onclick: openMap }, copy.map.open)));
+  }
 }
 
 function runStatus() {
@@ -389,6 +442,7 @@ function draw() {
   drawNext();
   drawPast();
   drawSteep();
+  drawMap();
   drawRecord();
   drawArchive();
   refocus(was);
@@ -418,6 +472,8 @@ export function drawClock(next) {
 
 /** The peak page's empty parts, for show to fill. */
 export function parts() {
+  onMap?.remove();
+  onMap = null;
   return [
     h("div", { id: "banners" }),
     h("main", { id: "main", class: "wrap" },
@@ -431,6 +487,7 @@ export function parts() {
         h("div", { id: "zone", class: "zone-read", "aria-live": "polite" })),
       h("section", { id: "next", class: "plate" }),
       h("section", { id: "past", class: "plate" }),
+      h("section", { id: "map", class: "plate" }, h("h2", {}, copy.map.heading), h("div", { id: "map-box" })),
       h("div", { class: "cols" },
         h("section", { id: "steep", class: "plate" }),
         h("section", { id: "record", class: "plate" })),
