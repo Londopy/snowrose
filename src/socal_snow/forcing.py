@@ -54,19 +54,26 @@ def _snow_level(z0c, rh0c, t2m, ground_m, gamma, cfg):
     return z0 + tw0 / (cfg.forcing.wet_bulb_lapse_c_per_km / 1000.0) - cfg.forcing.melt_depth_m
 
 
-def build_forcing(prev, cur, ground_m, lon_deg, cfg):
-    """Forcing for the hour from prev.valid to cur.valid at each peak (first axis) and band."""
+def air(prev, cur, ground_m, cfg):
+    """The hour between two rows at each point: 2 m temperature, lapse rate in C per m, snow
+    level and the 700 mb wind's u and v."""
     f = cfg.forcing
     t2m = _mean(prev.t2m_c, cur.t2m_c)
     gamma = (_mean(prev.t700_c, cur.t700_c) - _mean(prev.t500_c, cur.t500_c)) / (
         _mean(prev.z500_m, cur.z500_m) - _mean(prev.z700_m, cur.z700_m)
     )
     gamma = np.clip(gamma, f.lapse_min_c_per_km / 1000.0, f.lapse_max_c_per_km / 1000.0)
-    t_band = t2m[:, None] + gamma[:, None] * (ground_m[:, None] - BANDS_M[None, :])
     snow_level = _snow_level(
         _mean(prev.z0c_m, cur.z0c_m), _mean(prev.rh0c_pct, cur.rh0c_pct), t2m, ground_m, gamma, cfg
     )
-    u, v = _mean(prev.u700_ms, cur.u700_ms), _mean(prev.v700_ms, cur.v700_ms)
+    return t2m, gamma, snow_level, _mean(prev.u700_ms, cur.u700_ms), _mean(prev.v700_ms, cur.v700_ms)
+
+
+def build_forcing(prev, cur, ground_m, lon_deg, cfg):
+    """Forcing for the hour from prev.valid to cur.valid at each peak (first axis) and band."""
+    f = cfg.forcing
+    t2m, gamma, snow_level, u, v = air(prev, cur, ground_m, cfg)
+    t_band = t2m[:, None] + gamma[:, None] * (ground_m[:, None] - BANDS_M[None, :])
     mean_solar = prev.valid + timedelta(hours=lon_deg / 15.0)
     solar = mean_solar + timedelta(minutes=equation_of_time_min(mean_solar.timetuple().tm_yday))
 
