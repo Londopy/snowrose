@@ -7,10 +7,14 @@ import { ageHours, clock, dateLabel, isStale } from "./time.js";
 const part = (id) => document.getElementById(id);
 let onMap = null;
 
-/** The overview's empty parts, for draw to fill. */
-export function parts() {
+/** Let the overview's map go when the page is left. */
+export function clear() {
   onMap?.remove();
   onMap = null;
+}
+
+/** The overview's empty parts, for draw to fill. */
+export function parts() {
   return [
     h("main", { id: "main", class: "wrap" },
       h("div", { class: "head" }, h("div", { class: "title" },

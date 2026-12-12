@@ -46,8 +46,9 @@ async function picture(slug) {
 const centre = ([[west, north], , [east, south]]) => [(west + east) / 2, (north + south) / 2];
 
 function pin(peak, current) {
+  // the name is hidden while the map is far out; the link keeps it
   return h("a", {
-    class: "pin", href: peak.href, "aria-current": peak.slug === current ? "page" : null,
+    class: "pin", href: peak.href, "aria-label": peak.name, "aria-current": peak.slug === current ? "page" : null,
     onclick: peak.visit && ((event) => {
       event.preventDefault();
       peak.visit();
@@ -159,7 +160,8 @@ export function showMap(box, options) {
     if (map.getZoom() < PICTURE_ZOOM) return;
     const seen = map.getBounds();
     for (const { slug } of options.peaks) {
-      if (!(slug in pictures) && seen.contains(centre(terrain[slug].corners))) add(slug);
+      const [[west, north], , [east, south]] = terrain[slug].corners;
+      if (!(slug in pictures) && seen.intersects([[west, south], [east, north]])) add(slug);
     }
   }
 
@@ -177,22 +179,29 @@ export function showMap(box, options) {
     said.textContent = copy.map.tap;
   }
 
-  // pictures overlap; a place is read from the page's own peak if it judges it, then from any that does
+  // pictures overlap; a place is read from the topmost one that shades it, which is the one seen
   function tap({ lngLat }) {
-    const first = (slug) => (slug === current ? 0 : 1);
-    const hits = Object.entries(pictures)
-      .filter(([, made]) => made)
-      .sort(([a], [b]) => first(a) - first(b))
-      .map(([slug, made]) => {
-        const { x, y } = pixelAt(terrain[slug].corners, made.size, lngLat.lng, lngLat.lat);
-        return { slug, at: readPixel(made.pixels, made.size, x, y) };
+    const hits = map.getStyle().layers
+      .filter(({ id }) => id.startsWith("t-"))
+      .reverse()
+      .map(({ id }) => {
+        const slug = id.slice(2);
+        const { size, pixels } = pictures[slug];
+        const { x, y } = pixelAt(terrain[slug].corners, size, lngLat.lng, lngLat.lat);
+        return { slug, at: readPixel(pixels, size, x, y) };
       })
       .filter(({ at }) => at);
     const hit = hits.find(({ at }) => at.zone != null) ?? hits[0];
-    said.textContent = hit ? options.read(hit.slug, hit.at, mode) : copy.map.away;
+    if (!hit) said.textContent = copy.map.away;
+    else {
+      const text = options.read(hit.slug, hit.at, mode);
+      const other = current && hit.slug !== current && hit.at.zone != null;
+      said.textContent = other ? copy.map.of(options.peaks.find((peak) => peak.slug === hit.slug).name, text) : text;
+    }
   }
 
-  map.on("load", look);
+  // not "load", which waits for every relief tile to arrive or fail
+  map.once("style.load", look);
   map.on("moveend", look);
   map.on("click", tap);
   map.on("error", (event) => {

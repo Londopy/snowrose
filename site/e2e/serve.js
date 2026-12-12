@@ -33,10 +33,19 @@ export async function open(page, { query = "?peak=baldy", now = "2026-12-09T05:2
     return route.fulfill({ path: FIXTURES + file, contentType: "application/json", headers: CORS });
   });
   // the shaded relief is another site's; no test may reach it
-  await page.route("https://basemap.nationalmap.gov/**", (route) => (relief === 200
-    ? route.fulfill({ body: png(1, [200, 200, 200]), contentType: "image/png", headers: CORS })
-    : route.fulfill({ status: relief, headers: CORS, body: "" })));
-  if (terrain) await page.route("**/terrain/*.png", (route) => route.fulfill({ body: terrain, contentType: "image/png" }));
+  await page.route("https://basemap.nationalmap.gov/**", (route) => {
+    // a tile that never arrives: the request is left open
+    if (relief === "never") return undefined;
+    return relief === 200
+      ? route.fulfill({ body: png(1, [200, 200, 200]), contentType: "image/png", headers: CORS })
+      : route.fulfill({ status: relief, headers: CORS, body: "" });
+  });
+  if (terrain) {
+    await page.route("**/terrain/*.png", (route) => {
+      const slug = route.request().url().match(/terrain\/(.+)\.png/)[1];
+      return route.fulfill({ body: typeof terrain === "function" ? terrain(slug) : terrain, contentType: "image/png" });
+    });
+  }
   if (ticking) await page.clock.install({ time: new Date(now) });
   else await page.clock.setFixedTime(new Date(now));
   await page.goto(`/${query}`);

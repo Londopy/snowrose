@@ -31,9 +31,11 @@ let chartAt = 0;
 let onMap = null;
 let mapMode = "slope";
 
-/** Forget the drawn peak, so links made while nothing is drawn do not point into it. */
+/** Forget the drawn peak, so links made while nothing is drawn do not point into it, and let its map go. */
 export function clear() {
   view = null;
+  onMap?.remove();
+  onMap = null;
 }
 
 function readState() {
@@ -472,8 +474,6 @@ export function drawClock(next) {
 
 /** The peak page's empty parts, for show to fill. */
 export function parts() {
-  onMap?.remove();
-  onMap = null;
   return [
     h("div", { id: "banners" }),
     h("main", { id: "main", class: "wrap" },

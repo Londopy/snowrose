@@ -45,7 +45,8 @@ test("the overview's areas are on the page before the map's code is asked for", 
   expect(listed).toBe(7);
   expect(asked.length).toBeGreaterThan(0);
   await expect(page.locator("#map .pin")).toHaveCount(34);
-  await expect(page.locator('#map .pin[href="?peak=san_jacinto"]')).toHaveText("San Jacinto Peak");
+  // far out a peak is a dot with its name hidden, and still a link with a name
+  await expect(page.locator("#map").getByRole("link", { name: "San Jacinto Peak" })).toHaveAttribute("href", "?peak=san_jacinto");
   await expect(page.locator("#map")).toContainText("Shaded relief: USGS The National Map");
   expect(problems).toEqual([]);
 });
@@ -67,7 +68,7 @@ test("tapping the ground reads its zone, slope and state in one sentence", async
   await drawn(page);
   await tapMiddle(page);
   await expect(page.locator("#map .map-read")).toHaveText("SE, 8,500 to 9,500 ft, 38 degrees.");
-  await expect(page.locator("#map")).toContainText("Ground with no shading is under 25 degrees.");
+  await expect(page.locator("#map")).toContainText("Only ground within 2 km of a summit is shaded. There, no shading means under 25 degrees.");
   await page.getByRole("button", { name: "Surface", exact: true }).click();
   await tapMiddle(page);
   await expect(page.locator("#map .map-read")).toHaveText(`SE, 8,500 to 9,500 ft, 38 degrees: ${SURFACE[hour.peaks.baldy.surface[ZONE]]}.`);
@@ -137,4 +138,32 @@ test("one finger on the map scrolls the page and leaves the map where it was", a
   // a map that took the drag would have carried its peak 200 px down the frame
   const after = await pinAt();
   expect(Math.abs(after[0] - before[0]) + Math.abs(after[1] - before[1])).toBeLessThan(4);
+});
+
+test("where pictures overlap, a tap reads the one drawn on top and names its peak", async ({ page }) => {
+  // Baldy's own picture judges nothing here; its neighbours' do
+  await showPeakMap(page, { terrain: (slug) => (slug === "baldy" ? unjudged : judged) });
+  await expect(frame(page)).toHaveAttribute("data-pictures", /[3-9]/);
+  await page.getByRole("button", { name: "Surface", exact: true }).click();
+  await tapMiddle(page);
+  await expect(page.locator("#map .map-read")).toHaveText(/^(Mt\. Harwood|Dawson Peak|Pine Mountain): SE, 8,500 to 9,500 ft, 38 degrees: \w[\w -]*\.$/);
+});
+
+test("the slopes are drawn while the relief is still on its way", async ({ page }) => {
+  await showPeakMap(page, { relief: "never" });
+  await drawn(page);
+  await expect(page.locator('#map .pin[aria-current="page"] span')).toBeVisible();
+});
+
+test("an hour that cannot be loaded with the map open breaks nothing", async ({ page }) => {
+  const problems = await showPeakMap(page);
+  await drawn(page);
+  await page.getByRole("button", { name: "Wet snow", exact: true }).click();
+  await page.evaluate(() => {
+    history.pushState(null, "", "?peak=baldy&at=2026-11-01T00:00Z");
+    window.dispatchEvent(new Event("popstate"));
+  });
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(problems.filter((line) => !/404|failed: /.test(line))).toEqual([]);
 });
