@@ -311,3 +311,14 @@ test("the minute tick leaves the keyboard on the plan's forecast link", async ({
   await page.clock.runFor("01:01");
   await expect(link).toBeFocused();
 });
+
+test("a week after Got it the notice is back at the top with its button", async ({ page }) => {
+  await open(page);
+  await page.locator(".notice").getByRole("button", { name: "Got it" }).click();
+  await open(page, { now: "2026-12-16T05:00:00Z" });
+  await expect(page.locator(".notice.read")).toBeVisible();
+  await open(page, { now: "2026-12-16T05:30:00Z" });
+  await expect(page.locator(".notice")).not.toHaveClass(/read/);
+  await expect(page.locator(".notice").getByRole("button", { name: "Got it" })).toBeVisible();
+  expect(await page.locator(".notice").evaluate((node) => node.nextElementSibling !== null)).toBe(true);
+});
