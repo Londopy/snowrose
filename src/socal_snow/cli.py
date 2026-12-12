@@ -8,9 +8,10 @@ from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 from functools import partial
 
+import numpy as np
 from socal_snowpack.params import load_params
 
-from . import config, ensemble, hrrr, overview, points, run, store, zones
+from . import config, ensemble, hrrr, overview, points, run, store, terrainmap, zones
 from .feed import Feed
 from .hindcast import archive, coverreport, events, indexreport, report, snowcover, zonecells
 from .files import write_atomic
@@ -40,6 +41,23 @@ def cmd_zones(args, cfg):
     zones.save_zones(z, zones_path(args.area))
     for slug, cells in zip(z.slugs, z.cells):
         print(f"{slug}: {int((cells > 0).sum())} of {cells.size} zones have steep terrain")
+
+
+def cmd_terrain_map(args, cfg):
+    facts, pictures = {}, {}
+    for area in config.area_names(cfg):
+        table = load_tables(area, cfg).zones
+        for peak, cells in zip(config.area_peaks(cfg, area), table.cells):
+            pixels, corners = terrainmap.raster(peak, args.cache, cfg)
+            if not np.array_equal(np.bincount(pixels[..., 1].ravel(), minlength=cells.size + 1)[1:], cells.ravel()):
+                raise ValueError(f"{peak[0]}: the terrain no longer gives the cells the zone tables were built from")
+            pictures[peak[0]] = pixels
+            facts[peak[0]] = {"corners": corners, **terrainmap.slope_facts(peak, args.cache, cfg)}
+    os.makedirs(args.out, exist_ok=True)
+    for slug, pixels in pictures.items():
+        terrainmap.save(pixels, os.path.join(args.out, f"{slug}.png"))
+    write_atomic(args.facts, json.dumps(facts, separators=(",", ":")) + "\n")
+    print(f"wrote {len(pictures)} pictures to {args.out}")
 
 
 def cmd_cells(args, cfg):
@@ -243,6 +261,11 @@ def main(argv=None):
     p.add_argument("--data", required=True, help="a checkout of the hindcast branch")
     p.add_argument("--out", required=True, help="folder to write hindcast.md and hindcast.json into")
     p.set_defaults(run=cmd_report)
+    p = sub.add_parser("terrain-map", help="build each peak's slope and zone picture for the map")
+    p.add_argument("--cache", default=os.path.join("data-local", "tiles"), help="where to keep downloaded tiles")
+    p.add_argument("--out", default=os.path.join("site", "public", "terrain"), help="folder for the pictures")
+    p.add_argument("--facts", default=os.path.join("site", "src", "terrain.json"), help="file for corners and slope facts")
+    p.set_defaults(run=cmd_terrain_map)
     p = sub.add_parser("index-report", help="replay the archived winters with the ensemble and test the danger index")
     p.add_argument("--data", required=True, help="a checkout of the hindcast branch")
     p.add_argument("--out", required=True, help="folder to write index.md and index.json into")

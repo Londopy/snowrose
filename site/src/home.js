@@ -5,6 +5,13 @@ import { summary } from "./summary.js";
 import { ageHours, clock, dateLabel, isStale } from "./time.js";
 
 const part = (id) => document.getElementById(id);
+let onMap = null;
+
+/** Let the overview's map go when the page is left. */
+export function clear() {
+  onMap?.remove();
+  onMap = null;
+}
 
 /** The overview's empty parts, for draw to fill. */
 export function parts() {
@@ -14,8 +21,43 @@ export function parts() {
         h("h1", {}, copy.home.heading),
         h("p", { class: "sub" }, copy.home.intro(areas.reduce((n, area) => n + area.peaks.length, 0))))),
       h("div", { id: "home-state" }),
-      h("ol", { id: "areas", class: "plate areas" })),
+      h("ol", { id: "areas", class: "plate areas" }),
+      h("section", { id: "map", class: "plate" }, h("h2", {}, copy.map.heading), h("div", { id: "map-box" }))),
   ];
+}
+
+// the map's code is asked for only when the reader nears it, after the list is drawn
+function watchMap() {
+  const box = part("map-box");
+  if (box.dataset.asked) return;
+  box.dataset.asked = "yes";
+  const seen = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    seen.disconnect();
+    openMap();
+  }, { rootMargin: "400px" });
+  seen.observe(box);
+}
+
+const read = (slug, { slope, zone }) => (zone == null ? copy.map.notJudged(copy.map.degrees(slope)) : `${copy.map.degrees(slope)}.`);
+
+async function openMap() {
+  const box = part("map-box");
+  box.replaceChildren(h("p", { role: "status" }, copy.map.loading));
+  let showMap;
+  try {
+    ({ showMap } = await import("./map.js"));
+  } catch {
+    box.replaceChildren(h("p", { role: "alert" }, copy.map.failed, " ",
+      h("button", { type: "button", class: "plain", onclick: openMap }, copy.map.again)));
+    return;
+  }
+  if (!box.isConnected) return;
+  onMap = showMap(box, {
+    current: null, label: copy.map.labelAll, modes: ["slope"], mode: "slope", read,
+    peaks: areas.flatMap((area) => area.peaks.map(({ slug, name }) => ({ slug, name, href: `?peak=${slug}` }))),
+  });
+  box.append(h("p", { class: "hint" }, copy.map.far));
 }
 
 function age(entry, now) {
@@ -64,4 +106,5 @@ export function draw({ overview, error, loading }, now, retry) {
   const held = links().indexOf(document.activeElement);
   list.replaceChildren(...areas.map((area) => row(area, overview?.areas?.[area.area], Boolean(overview), now)));
   if (held >= 0) links()[held].focus({ preventScroll: true });
+  if (!loading) watchMap();
 }

@@ -27,4 +27,5 @@ function localData() {
   };
 }
 
-export default defineConfig({ base: "./", plugins: [localData()] });
+// pre-bundling the map library breaks the address of its worker
+export default defineConfig({ base: "./", plugins: [localData()], optimizeDeps: { exclude: ["maplibre-gl"] } });

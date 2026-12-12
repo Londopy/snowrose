@@ -131,6 +131,7 @@ async function start() {
   clearInterval(timer);
   view = null;
   peakPage.clear();
+  home.clear();
   loaded = null;
   shown = location.search;
   if (asked.view === "home") {

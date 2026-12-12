@@ -27,6 +27,7 @@ Early work. The model runs every hour and the page that reads it, Snowrose, is a
 - [x] A peak page with refreeze and softening times by aspect ([londo.me/snowrose](https://londo.me/snowrose/))
 - [x] An overview of the seven areas and a page for each of the 34 peaks
 - [x] An ensemble and confidence labels
+- [x] A map of each area with the ground shaded by slope and by what the model says of it
 - [ ] An observation form
 
 Nothing will be presented as more than a model run until it has been checked against past winters,
@@ -62,7 +63,14 @@ highest concerns for each, in fixed sentences, with a link to every peak. A peak
 thaw by aspect, the concern levels and the numbers behind them, the next two days, the last 14,
 and any past hour from the archive. Beside each concern level it says whether confidence is
 high, medium or low: how many of the 20 runs land on that level, which is not a claim that the
-model is right. It is published to https://londo.me/snowrose/ from `main`
+model is right.
+
+Both pages have a map over USGS shaded relief, with a link at every peak. Within 2 km of a summit
+the ground is shaded by slope (25 to 30, 30 to 35, 35 to 45 and over 45 degrees), and on a peak's
+page also by the surface or by any of the four concerns, with the fills the roses use. Tapping the
+ground reads it in a sentence. Ground with no shading there is outside the model, not clear of
+hazard. The map's code is only loaded when the map is wanted. The pictures it shades are built by
+`socal-snow terrain-map` from the same terrain tiles as the zone tables. It is published to https://londo.me/snowrose/ from `main`
 once its tests pass. It needs Node 24.
 
 ```sh

@@ -19,6 +19,7 @@ ensemble/<area>/<YYYY-MM-DD>/<HH>.json   how far 20 runs with different weather 
 ensemble/<area>/latest.json         a copy of the newest of those
 ensemble/<area>/outlook.json        the same for each day of the newest outlook
 index/<area>/<YYYY-MM-DD>/<HH>.json     a model index from those 20 runs, kept for the record
+index/<area>/latest.json            a copy of the newest of those
 state/<area>/<YYYY-MM-DD>.npz       model state at that day's 00:00Z
 state/<area>/latest.json            which snapshot is newest, and which model made it
 ```

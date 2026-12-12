@@ -219,3 +219,10 @@ test("a past hour uses that hour's agreement, and says when there is none", asyn
   await expect(page.locator("#concerns")).toContainText(NO_CONFIDENCE);
   await expect(page.locator("#zone")).not.toContainText("Confidence:");
 });
+
+test("the steep-ground plate says how much of the ground is 30 to 45 degrees", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("#steep")).toContainText("60% of the ground near this summit is 30 to 45 degrees; 2% is steeper.");
+  await open(page, { query: "?peak=harwood" });
+  await expect(page.locator("#steep")).toContainText("67% of the ground near this summit is 30 to 45 degrees; 4% is steeper.");
+});
