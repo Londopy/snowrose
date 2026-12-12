@@ -12,7 +12,7 @@ import numpy as np
 from socal_snowpack.params import load_params
 
 from . import config, ensemble, fieldobs, hrrr, overview, points, run, store, terrainmap, zones
-from .avy import daytable, trainzones, treeline
+from .avy import daytable, join, labels, trainzones, treeline
 from .feed import Feed
 from .hindcast import archive, coverreport, events, indexreport, report, snowcover, zonecells
 from .files import write_atomic
@@ -247,6 +247,31 @@ def cmd_avy_days(args, cfg):
         print(f"{zone}: {len(hours)} days, {sum(h < 24 for h in hours.values())} of them short of 24 hours")
 
 
+def cmd_avy_join(args, cfg):
+    known = trainzones.load_zones()
+    by_center = {}
+    for z in known.values():
+        if by_center.setdefault(z.center, z.slug) != z.slug:
+            raise ValueError(f"zones {by_center[z.center]} and {z.slug} both use center {z.center}")
+    tables = {}
+    for slug in known:
+        path = os.path.join(args.days, f"{slug}.csv")
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                tables[slug] = f.read()
+    if not tables:
+        raise ValueError(f"{args.days} holds no daily tables; run: socal-snow avy-days")
+    rows, c = join.join(labels.read_labels(args.labels), tables, by_center)
+    print(
+        f"{c['joined']} joined, {c['no_weather']} with no weather, {c['short_day']} on a short weather day, "
+        f"{c['no_rating']} with no rating given, {c['other_center']} from other centers, "
+        f"{c['unrated_weather']} full weather lines with no rating"
+    )
+    if not rows:
+        raise ValueError(f"no rating lined up with weather, so {args.out} was not written")
+    write_atomic(args.out, join.to_csv(rows))
+
+
 def cmd_avy_treeline(args, cfg):
     groups = {z.slug: [(p.lat, p.lon) for p in z.points] for z in trainzones.load_zones().values()}
     for area in config.area_names(cfg):
@@ -374,6 +399,11 @@ def main(argv=None):
     p.add_argument("--out", required=True, help="folder to write <zone>.csv into")
     p.add_argument("--zone", action="append", help="a zone to write; repeat for more (default: all)")
     p.set_defaults(run=cmd_avy_days)
+    p = sub.add_parser("avy-join", help="line the forecasters' ratings up with the daily weather tables")
+    p.add_argument("--labels", required=True, help="the ratings file; private, never commit it")
+    p.add_argument("--days", required=True, help="folder of <zone>.csv from avy-days")
+    p.add_argument("--out", required=True, help="file to write; keep it out of the repo, it holds the ratings")
+    p.set_defaults(run=cmd_avy_join)
     p = sub.add_parser("avy-treeline", help="work out where treeline is in each training zone and area")
     p.add_argument("--cache", default=os.path.join("data-local", "tiles"), help="where to keep downloaded tiles")
     p.set_defaults(run=cmd_avy_treeline)
