@@ -51,7 +51,7 @@ function frame(sections, area, top, ...content) {
   app.setAttribute("data-fresh", "");
   clearTimeout(settled);
   settled = setTimeout(() => app.removeAttribute("data-fresh"), FRESH_MS);
-  const read = kept("notice", false);
+  const read = noticeRead();
   app.replaceChildren(
     h("a", { class: "skip", href: "#main" }, copy.page.skip),
     patterns(),
@@ -66,9 +66,13 @@ function frame(sections, area, top, ...content) {
   );
 }
 
+const NOTICE_MS = 7 * 24 * 60 * 60 * 1000;
+// "Got it" holds for a week, so a reader who comes back later meets the notice again
+const noticeRead = () => Date.now() - kept("notice", 0) < NOTICE_MS;
+
 // the notice is on every view; a reader who has said "Got it" finds it at the foot of the page instead of the top
 function notice() {
-  const read = kept("notice", false);
+  const read = noticeRead();
   const box = h("div", { class: read ? "notice read" : "notice", role: "note" }, h("div", { class: "wrap" },
     h("div", { class: "words" },
       h("p", {}, h("strong", {}, copy.NOTICE), " ", copy.page.centerBefore,
@@ -77,7 +81,7 @@ function notice() {
     read ? null : h("button", {
       type: "button", class: "plain",
       onclick() {
-        keep("notice", true);
+        keep("notice", Date.now());
         app.append(notice());
         box.remove();
         const main = app.querySelector("main");
