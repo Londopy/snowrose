@@ -71,6 +71,7 @@ export function showMap(box, options) {
   let { current, mode } = options;
   const said = h("p", { class: "map-read", role: "status" }, copy.map.tap);
   const note = h("p", { class: "hint" });
+  const lost = h("p", { class: "hint" });
   const keys = h("div", { class: "map-key" });
   const frame = h("div", { class: "map-frame" });
   const buttons = options.modes.map((key) => h("button", {
@@ -79,7 +80,7 @@ export function showMap(box, options) {
   const choice = h("div", { class: "modes", role: "group", "aria-label": copy.map.shade },
     h("span", { class: "label", "aria-hidden": "true" }, copy.map.shade), buttons);
   const far = current ? [] : [h("p", { class: "hint" }, copy.map.far)];
-  box.replaceChildren(...(options.modes.length > 1 ? [choice] : []), frame, said, keys, note, ...far);
+  box.replaceChildren(...(options.modes.length > 1 ? [choice] : []), frame, said, keys, note, lost, ...far);
 
   let map;
   try {
@@ -136,17 +137,23 @@ export function showMap(box, options) {
 
   async function add(slug) {
     pictures[slug] = null;
+    const { name } = options.peaks.find((peak) => peak.slug === slug);
     let made;
     try {
       made = await picture(slug);
-    } catch {
-      // left as asked for, so a picture that is not there is not fetched again at every move
-      missing.push(options.peaks.find((peak) => peak.slug === slug).name);
-      note.textContent = copy.map.noPicture(missing);
+    } catch (error) {
+      // a dropped connection is asked again at the next move; a picture that is not there is not
+      if (error instanceof TypeError) delete pictures[slug];
+      if (!missing.includes(name)) missing.push(name);
+      lost.textContent = copy.map.noPicture(missing);
       return;
     }
     if (!map.style) return;
     pictures[slug] = made;
+    if (missing.includes(name)) {
+      missing.splice(missing.indexOf(name), 1);
+      lost.textContent = missing.length ? copy.map.noPicture(missing) : "";
+    }
     map.addSource(`t-${slug}`, { type: "canvas", canvas: made.canvas, coordinates: terrain[slug].corners, animate: false });
     map.addLayer({
       id: `t-${slug}`, type: "raster", source: `t-${slug}`,
@@ -235,7 +242,9 @@ export function showMap(box, options) {
       shade(mode);
     },
     focus() {
-      (buttons.find((button) => button.getAttribute("aria-pressed") === "true") ?? map.getCanvas()).focus({ preventScroll: true });
+      // a reader who moved on while the code came keeps their place
+      if (document.activeElement !== document.body && !box.contains(document.activeElement)) return;
+      (buttons.find((button) => button.isConnected && button.getAttribute("aria-pressed") === "true") ?? map.getCanvas()).focus({ preventScroll: true });
     },
     remove() {
       map.remove();

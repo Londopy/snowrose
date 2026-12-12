@@ -1419,6 +1419,12 @@ h3 {
   z-index: 1;
 }
 
+/* the sign in use is never under the page's own */
+.pin:focus-visible,
+.pin:hover {
+  z-index: 2;
+}
+
 .pin[aria-current] span {
   background: var(--frozen);
   border-color: var(--frozen);

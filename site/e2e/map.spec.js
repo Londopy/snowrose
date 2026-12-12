@@ -239,20 +239,6 @@ test("a slope picture that cannot be had is named and asked for once", async ({ 
   expect(asked).toBe(1);
 });
 
-test("the page's own peak keeps its name on top of its neighbours'", async ({ page }) => {
-  await showPeakMap(page);
-  await drawn(page);
-  // one step out, Mt. Harwood's sign is sure to lie across Mt. Baldy's
-  await page.getByRole("button", { name: "Zoom out" }).click();
-  await page.waitForTimeout(800);
-  const own = await page.evaluate(() => {
-    const name = document.querySelector('#map .pin[aria-current="page"] span');
-    const box = name.getBoundingClientRect();
-    return [0.03, 0.5, 0.97].every((part) => document.elementFromPoint(box.x + box.width * part, box.y + box.height / 2) === name);
-  });
-  expect(own).toBe(true);
-});
-
 test("the map's own hints are plain text", async ({ page }) => {
   // the hint for a Mac is the one that names a key
   await page.addInitScript(() => {
@@ -264,4 +250,98 @@ test("the map's own hints are plain text", async ({ page }) => {
   const hints = await page.locator("#map .maplibregl-cooperative-gesture-screen").innerText();
   expect(hints).toMatch(/\S/);
   expect(/^[\x20-\x7e\s]*$/.test(hints)).toBe(true);
+});
+
+test("a pin on the overview opens its peak's page", async ({ page }) => {
+  await open(page, { query: "", terrain: judged });
+  await page.locator("#map").scrollIntoViewIfNeeded();
+  await page.locator("#map").getByRole("link", { name: "Mt. Harwood" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("h1")).toHaveText("Mt. Harwood");
+});
+
+test("Try again on the overview puts the keyboard in the map", async ({ page }) => {
+  let seen = 0;
+  await page.route(/\/src\/map\.js/, (route) => (seen++ === 0 ? route.abort("failed") : route.continue()));
+  await open(page, { query: "", terrain: judged });
+  await page.locator("#map").scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator("#map canvas")).toBeFocused();
+});
+
+test("the overview's map opening by itself leaves the keyboard where it was", async ({ page }) => {
+  await open(page, { query: "", terrain: judged });
+  await page.locator("#map").scrollIntoViewIfNeeded();
+  await expect(page.locator("#map canvas")).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+});
+
+test("a slope picture lost to a dropped connection is asked for again", async ({ page }) => {
+  let asked = 0;
+  await open(page, { terrain: judged });
+  await page.route("**/terrain/harwood.png", (route) => {
+    asked += 1;
+    return asked === 1 ? route.abort("failed") : route.fulfill({ body: judged, contentType: "image/png" });
+  });
+  await page.getByRole("button", { name: "Show the map" }).click();
+  await expect(page.locator("#map")).toContainText("The slope picture for Mt. Harwood could not be loaded.");
+  await page.getByRole("button", { name: "Zoom out" }).click();
+  await expect.poll(() => asked).toBe(2);
+  await expect(page.locator("#map")).not.toContainText("could not be loaded");
+});
+
+test("a neighbour's sign with the keyboard on it is drawn on top", async ({ page }) => {
+  await showPeakMap(page);
+  await drawn(page);
+  await page.getByRole("button", { name: "Zoom out" }).click();
+  await page.waitForTimeout(800);
+  await page.locator('#map .pin[aria-current="page"]').focus();
+  await page.keyboard.press("Tab");
+  const harwood = page.locator('#map .pin[href="?peak=harwood"]');
+  await expect(harwood).toBeFocused();
+  const covered = await harwood.evaluate((pin) => {
+    const name = pin.querySelector("span");
+    const box = name.getBoundingClientRect();
+    return [0.03, 0.25, 0.5, 0.75, 0.97].filter((part) => document.elementFromPoint(box.x + box.width * part, box.y + box.height / 2) !== name).length;
+  });
+  expect(covered).toBe(0);
+});
+
+test("the page's own peak keeps its name on top where the signs overlap", async ({ page }) => {
+  await showPeakMap(page);
+  await drawn(page);
+  await page.getByRole("button", { name: "Zoom out" }).click();
+  await page.waitForTimeout(800);
+  const where = await page.evaluate(() => {
+    const own = document.querySelector('#map .pin[aria-current="page"] span').getBoundingClientRect();
+    const other = document.querySelector('#map .pin[href="?peak=harwood"] span').getBoundingClientRect();
+    const x = [Math.max(own.left, other.left), Math.min(own.right, other.right)];
+    const y = [Math.max(own.top, other.top), Math.min(own.bottom, other.bottom)];
+    const name = document.querySelector('#map .pin[aria-current="page"] span');
+    const middle = [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2];
+    return { overlap: [x[1] - x[0], y[1] - y[0]], top: document.elementFromPoint(...middle) === name };
+  });
+  // the two signs must really overlap for the check to mean anything
+  expect(where.overlap[0]).toBeGreaterThan(4);
+  expect(where.overlap[1]).toBeGreaterThan(4);
+  expect(where.top).toBe(true);
+});
+
+test("a reader who moved on while the map's code came keeps their place", async ({ page }) => {
+  let release;
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/src\/map\.js/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await open(page, { terrain: judged });
+  await page.getByRole("button", { name: "Show the map" }).click();
+  const elsewhere = page.getByRole("navigation", { name: "Peak" }).getByRole("link").first();
+  await elsewhere.focus();
+  release();
+  await drawn(page);
+  await expect(elsewhere).toBeFocused();
 });
