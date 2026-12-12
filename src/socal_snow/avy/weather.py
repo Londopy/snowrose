@@ -91,11 +91,12 @@ def _day(hours, day, band):
     )
 
 
-def zone_days(rows, ground_m, band_m, cfg, params):
-    """Daily weather per band from a zone's archived rows. An hour counts toward the local day
-    it starts in; two rows more than an hour apart make no hour between them."""
+def zone_days(rows, ground_m, band_m, cfg, params, day_start_h=0):
+    """Daily weather per band from a zone's archived rows. A day runs for 24 hours from
+    day_start_h local time and an hour counts toward the day it starts in; two rows more than
+    an hour apart make no hour between them."""
     rows = sorted(rows, key=lambda r: r.valid)
-    offset = timedelta(hours=cfg.hindcast.utc_offset_h)
+    offset = timedelta(hours=cfg.hindcast.utc_offset_h - day_start_h)
     by_day = {}
     for prev, cur in zip(rows, rows[1:]):
         if cur.valid - prev.valid != HOUR:

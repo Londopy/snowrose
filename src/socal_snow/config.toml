@@ -106,3 +106,7 @@ min_cells = 300              # an elevation bin with fewer land cells than this 
 forest_share = 0.5           # treeline is where tree cover falls to this share of the forest belt's
 near_half_m = 100.0          # "near treeline" reaches this far either side of it
 band_step_m = 400.0          # the below and above bands are taken this far from it
+
+[avy]
+# a rating issued in the morning covers the next 24 hours, so a day of weather starts then too
+day_start_h = 7

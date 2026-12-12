@@ -165,3 +165,11 @@ def test_a_gap_in_the_rows_is_not_bridged():
     series = rows(MIDNIGHT, 5) + rows(MIDNIGHT + 10 * HOUR, 5)
     top = next(d for d in zone_days(series, GROUND, BANDS, CFG, PARAMS) if d.band == 2)
     assert top.hours == 10
+
+
+def test_a_day_can_start_at_the_hour_the_rating_is_issued():
+    # 27 hours from local midnight: 7 belong to the day before, 20 to the 14th
+    days = zone_days(rows(MIDNIGHT, 27, precip_mm=1.0), GROUND, BANDS, CFG, PARAMS, day_start_h=7)
+    top = [d for d in days if d.band == 2]
+    assert [(d.day, d.hours) for d in top] == [(date(2019, 2, 13), 7), (date(2019, 2, 14), 20)]
+    assert top[1].snow_mm == pytest.approx(20.0)

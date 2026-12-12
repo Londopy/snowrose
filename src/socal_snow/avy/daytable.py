@@ -39,7 +39,7 @@ def table(data_dir, zone, ground_m, entry, cfg, params):
     reached = bands(entry)
     rows = points.load_rows(data_dir, zone, *_span(data_dir, zone))
     lines = [",".join(["date", "band", "height_m", *VALUES])]
-    for d in zone_days(rows, ground_m, np.array([h for _, h in reached]), cfg, params):
+    for d in zone_days(rows, ground_m, np.array([h for _, h in reached]), cfg, params, cfg.avy.day_start_h):
         name, height = reached[d.band]
         lines.append(",".join([d.day.isoformat(), name, f"{height:.0f}", *(_cell(getattr(d, v)) for v in VALUES)]))
     return "\n".join(lines) + "\n"

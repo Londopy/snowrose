@@ -14,12 +14,14 @@ PARAMS = load_params()
 HOUR = timedelta(hours=1)
 # 08:00Z is local midnight at UTC-8
 MIDNIGHT = datetime(2019, 2, 14, 8, tzinfo=timezone.utc)
+# weather days start at 07:00 local, when the rating is issued
+ISSUE = MIDNIGHT + 7 * HOUR
 ENTRY = {"bands_m": {"below": 1500, "near": 2350, "above": 3000}}
 
 
-def archive(data, zone, slugs, hours, **kw):
+def archive(data, zone, slugs, hours, start=ISSUE, **kw):
     for h in range(hours):
-        points.append_row(data, zone, slugs, row(MIDNIGHT + h * HOUR, n=len(slugs), **kw))
+        points.append_row(data, zone, slugs, row(start + h * HOUR, n=len(slugs), **kw))
 
 
 def cells(text):
@@ -51,7 +53,7 @@ def test_table_has_a_line_for_each_day_and_band(tmp_path):
 def test_table_reads_the_whole_archive_across_a_summer(tmp_path):
     archive(tmp_path, "shasta", ["a"], 3)
     for h in range(3):
-        points.append_row(tmp_path, "shasta", ["a"], row(MIDNIGHT + timedelta(days=300) + h * HOUR))
+        points.append_row(tmp_path, "shasta", ["a"], row(ISSUE + timedelta(days=300) + h * HOUR))
     got = cells(daytable.table(tmp_path, "shasta", np.array([2000.0]), {"bands_m": {"below": 1500, "near": None, "above": None}}, CFG, PARAMS))
     assert [(r["date"], r["hours"]) for r in got] == [("2019-02-14", "2"), ("2019-12-11", "2")]
 
@@ -121,3 +123,11 @@ def test_a_value_that_rounds_to_zero_has_no_minus_sign(tmp_path):
     archive(tmp_path, "shasta", ["a"], 3, u700_ms=-0.001)
     got = cells(daytable.table(tmp_path, "shasta", np.array([2000.0]), ENTRY, CFG, PARAMS))
     assert got[0]["wind_u_ms"] == "0.00"
+
+
+def test_table_days_run_from_the_issue_hour(tmp_path):
+    assert CFG.avy.day_start_h == 7
+    # 32 rows from local midnight make 31 hours: 7 before 07:00 on the 14th, then 24
+    archive(tmp_path, "shasta", ["a"], 32, start=MIDNIGHT, precip_mm=1.0)
+    got = cells(daytable.table(tmp_path, "shasta", np.array([2000.0]), {"bands_m": {"below": 1500, "near": None, "above": None}}, CFG, PARAMS))
+    assert [(r["date"], r["hours"]) for r in got] == [("2019-02-13", "7"), ("2019-02-14", "24")]
