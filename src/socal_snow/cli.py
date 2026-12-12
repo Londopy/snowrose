@@ -11,7 +11,7 @@ from functools import partial
 import numpy as np
 from socal_snowpack.params import load_params
 
-from . import config, ensemble, hrrr, overview, points, run, store, terrainmap, zones
+from . import config, ensemble, fieldobs, hrrr, overview, points, run, store, terrainmap, zones
 from .feed import Feed
 from .hindcast import archive, coverreport, events, indexreport, report, snowcover, zonecells
 from .files import write_atomic
@@ -205,6 +205,37 @@ def cmd_snowcover(args, cfg):
             )
 
 
+def _now():
+    return datetime.now(timezone.utc)
+
+
+def _read_json(path, default):
+    if not os.path.exists(path):
+        return default
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def cmd_observations(args, cfg):
+    try:
+        body = hrrr.Http(cfg.hrrr.timeout_s, 2).get(args.url)
+    except hrrr.NotPublished:
+        raise OSError(f"{args.url}: not found") from None
+    try:
+        export = json.loads(body)
+    except ValueError:
+        raise ValueError(f"{args.url}: the answer is not JSON") from None
+    # nothing about a single report is written anywhere: every run pairs the export afresh and keeps the counts
+    rows = fieldobs.sync(export, partial(store.read_hours, args.data), run.levels(load_params(), cfg), cfg)
+    path = os.path.join(args.data, "observations", "summary.json")
+    made = fieldobs.summary(rows, _now())
+    was = _read_json(path, {})
+    if {**was, "made": None} != {**made, "made": None}:
+        write_atomic(path, json.dumps(made, indent=1, sort_keys=True) + "\n")
+        write_atomic(os.path.join(args.data, "observations", "report.md"), fieldobs.to_markdown(made))
+    print(f"observations: {made['reports']} in the export, {made['paired']} paired")
+
+
 def cmd_report(args, cfg):
     tables = {area: load_tables(area, cfg) for area in config.area_names(cfg)}
     result = report.build(args.data, cfg, load_params(), tables, events.load_events(cfg=cfg), config.model_stamp())
@@ -257,6 +288,10 @@ def main(argv=None):
     p.add_argument("--winters", type=int, nargs="+", required=True, help="the years the winters start in")
     p.add_argument("--areas", nargs="+", help="areas to archive (default: all)")
     p.set_defaults(run=cmd_snowcover)
+    p = sub.add_parser("observations", help="set Kickstep Community's field reports beside the published hours")
+    p.add_argument("--data", required=True, help="folder holding out/; the counts go to observations/ in it")
+    p.add_argument("--url", default=fieldobs.EXPORT_URL, help="where the export is")
+    p.set_defaults(run=cmd_observations)
     p = sub.add_parser("report", help="replay the archived winters and write the hindcast report")
     p.add_argument("--data", required=True, help="a checkout of the hindcast branch")
     p.add_argument("--out", required=True, help="folder to write hindcast.md and hindcast.json into")

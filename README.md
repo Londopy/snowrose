@@ -29,7 +29,8 @@ Early work. The model runs every hour and the page that reads it, Snowrose, is a
 - [x] An ensemble and confidence labels
 - [x] A map of each area with the ground shaded by slope and by what the model says of it
 - [ ] Field observations to check the model against, read from the conditions reports on
-      [Kickstep](https://kickstep.londo.me/) once those are open, in place of a form of its own
+      [Kickstep Community](https://community.kickstep.londo.me/) in place of a form of its own.
+      The reports are counted each hour ([data](docs/data.md#observations)); a season of them is still to come
 
 Nothing will be presented as more than a model run until it has been checked against past winters,
 a full season of field observations and a review by an avalanche professional.

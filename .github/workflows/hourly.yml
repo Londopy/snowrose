@@ -51,6 +51,12 @@ jobs:
         env:
           MAX_HOURS: ${{ inputs.max_hours || '72' }}
         run: socal-snow run --data data --cache ensemble-cache --max-hours "$MAX_HOURS"
+      # Kickstep Community's reports beside the hours just published. Never a reason for the run to fail.
+      - name: Set field reports beside the model
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 5
+        run: socal-snow observations --data data
       # also after a failed run: hours it finished before failing are complete and worth keeping
       - name: Publish to the data branch
         id: publish
