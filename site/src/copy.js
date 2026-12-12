@@ -226,7 +226,10 @@ export const map = {
   notJudged: (degrees) => `${degrees}. The model does not judge this ground.`,
   noWebgl: "This browser cannot draw the map.",
   noRelief: "The shaded relief under the map could not be loaded.",
-  noPicture: "A peak's slope picture could not be loaded.",
+  noPicture: (names) => `The slope ${names.length > 1 ? "pictures" : "picture"} for ${[names.slice(0, -1).join(", "), names.at(-1)].filter(Boolean).join(" and ")} could not be loaded.`,
+  gestures: {
+    "CooperativeGesturesHandler.MacHelpText": "Use Cmd + scroll to zoom the map",
+  },
   credit: "Shaded relief: USGS The National Map",
 };
 

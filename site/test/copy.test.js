@@ -53,3 +53,9 @@ test("the page goes by Snowrose and never by a name like the avalanche center's"
     assert.doesNotMatch(text.replaceAll(copy.CENTER_LINK, ""), /so ?cal ?snow\b(?!\.org)/i);
   }
 });
+
+test("slope pictures that could not be loaded are named, one or several", () => {
+  assert.equal(copy.map.noPicture(["Mt. Harwood"]), "The slope picture for Mt. Harwood could not be loaded.");
+  assert.equal(copy.map.noPicture(["Mt. Harwood", "Dawson Peak"]), "The slope pictures for Mt. Harwood and Dawson Peak could not be loaded.");
+  assert.equal(copy.map.noPicture(["A", "B", "C"]), "The slope pictures for A, B and C could not be loaded.");
+});

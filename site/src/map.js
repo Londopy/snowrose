@@ -49,10 +49,13 @@ function pin(peak, current) {
   // the name is hidden while the map is far out; the link keeps it
   return h("a", {
     class: "pin", href: peak.href, "aria-label": peak.name, "aria-current": peak.slug === current ? "page" : null,
-    onclick: peak.visit && ((event) => {
+    // a press on a sign is not a tap on the ground under it
+    onclick(event) {
+      event.stopPropagation();
+      if (!peak.visit) return;
       event.preventDefault();
       peak.visit();
-    }),
+    },
   }, h("span", {}, peak.name));
 }
 
@@ -61,12 +64,14 @@ function pin(peak, current) {
  * null for all of them. modes are the shadings offered and mode the first one. fills(slug, mode)
  * gives a peak's 40 zone fills or null when there are none to show; read(slug, at, mode) the
  * sentence for a tapped pixel; key(mode) the legend's entries; onMode(mode) hears each change of shading.
- * Returns { update(next), remove() }; update repaints after the page's numbers or peak changed.
+ * Returns { update(next), focus(), remove() }; update repaints after the page's numbers or peak changed,
+ * focus puts the keyboard in the map for a reader who asked for it by hand.
  */
 export function showMap(box, options) {
   let { current, mode } = options;
   const said = h("p", { class: "map-read", role: "status" }, copy.map.tap);
   const note = h("p", { class: "hint" });
+  const lost = h("p", { class: "hint" });
   const keys = h("div", { class: "map-key" });
   const frame = h("div", { class: "map-frame" });
   const buttons = options.modes.map((key) => h("button", {
@@ -74,7 +79,8 @@ export function showMap(box, options) {
   }, copy.map.modes[key]));
   const choice = h("div", { class: "modes", role: "group", "aria-label": copy.map.shade },
     h("span", { class: "label", "aria-hidden": "true" }, copy.map.shade), buttons);
-  box.replaceChildren(...(options.modes.length > 1 ? [choice] : []), frame, said, keys, note);
+  const far = current ? [] : [h("p", { class: "hint" }, copy.map.far)];
+  box.replaceChildren(...(options.modes.length > 1 ? [choice] : []), frame, said, keys, note, lost, ...far);
 
   let map;
   try {
@@ -91,13 +97,15 @@ export function showMap(box, options) {
       minZoom: 7,
       maxZoom: 15.5,
       cooperativeGestures: true,
+      locale: copy.map.gestures,
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
     });
   } catch {
-    box.replaceChildren(h("p", {}, copy.map.noWebgl));
-    return { update() {}, remove() {} };
+    const sorry = h("p", { tabindex: "-1" }, copy.map.noWebgl);
+    box.replaceChildren(sorry);
+    return { update() {}, focus: () => sorry.focus(), remove() {} };
   }
   map.touchZoomRotate.disableRotation();
   map.addControl(new NavigationControl({ showCompass: false }), "top-right");
@@ -105,6 +113,7 @@ export function showMap(box, options) {
 
   const colors = palette();
   const pictures = {};
+  const missing = [];
   const pins = options.peaks.map((peak) => new Marker({ element: pin(peak, current), anchor: "bottom" })
     .setLngLat(centre(terrain[peak.slug].corners)).addTo(map));
 
@@ -128,16 +137,23 @@ export function showMap(box, options) {
 
   async function add(slug) {
     pictures[slug] = null;
+    const { name } = options.peaks.find((peak) => peak.slug === slug);
     let made;
     try {
       made = await picture(slug);
-    } catch {
-      delete pictures[slug];
-      note.textContent = copy.map.noPicture;
+    } catch (error) {
+      // a dropped connection is asked again at the next move; a picture that is not there is not
+      if (error instanceof TypeError) delete pictures[slug];
+      if (!missing.includes(name)) missing.push(name);
+      lost.textContent = copy.map.noPicture(missing);
       return;
     }
     if (!map.style) return;
     pictures[slug] = made;
+    if (missing.includes(name)) {
+      missing.splice(missing.indexOf(name), 1);
+      lost.textContent = missing.length ? copy.map.noPicture(missing) : "";
+    }
     map.addSource(`t-${slug}`, { type: "canvas", canvas: made.canvas, coordinates: terrain[slug].corners, animate: false });
     map.addLayer({
       id: `t-${slug}`, type: "raster", source: `t-${slug}`,
@@ -212,6 +228,7 @@ export function showMap(box, options) {
   return {
     update(next) {
       Object.assign(options, next);
+      map.getCanvas().setAttribute("aria-label", options.label);
       if (next.current && next.current !== current) {
         current = next.current;
         pins.forEach((marker, i) => {
@@ -223,6 +240,11 @@ export function showMap(box, options) {
         onTop();
       }
       shade(mode);
+    },
+    focus() {
+      // a reader who moved on while the code came keeps their place
+      if (document.activeElement !== document.body && !box.contains(document.activeElement)) return;
+      (buttons.find((button) => button.isConnected && button.getAttribute("aria-pressed") === "true") ?? map.getCanvas()).focus({ preventScroll: true });
     },
     remove() {
       map.remove();
