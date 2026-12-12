@@ -19,7 +19,7 @@ function watchCode(page) {
 
 async function showPeakMap(page, options = {}) {
   const problems = await open(page, { terrain: judged, ...options });
-  await page.getByRole("button", { name: "Show the map" }).click();
+  await page.locator("#map").scrollIntoViewIfNeeded();
   return problems;
 }
 
@@ -53,12 +53,14 @@ test("the overview's areas are on the page before the map's code is asked for", 
   expect(problems).toEqual([]);
 });
 
-test("a peak page asks for no map code until the button is pressed", async ({ page }) => {
+test("a peak page asks for no map code until the map panel is open and in view", async ({ page }) => {
   const asked = watchCode(page);
-  const problems = await open(page, { terrain: judged });
-  await expect(page.locator("#steep .rose")).toBeVisible();
+  const problems = await open(page, { terrain: judged, panels: "default" });
+  await page.locator("#map summary").scrollIntoViewIfNeeded();
+  await expect(page.locator("#map summary")).toBeInViewport();
   expect(asked).toEqual([]);
-  await page.getByRole("button", { name: "Show the map" }).click();
+  await page.locator("#map summary").click();
+  await expect(page.getByRole("button", { name: "Show the map" })).toHaveCount(0);
   await drawn(page);
   expect(asked.length).toBeGreaterThan(0);
   await expect(page.locator('#map .pin[aria-current="page"]')).toHaveText("Mt. Baldy (San Antonio)");
@@ -191,16 +193,17 @@ test("the map's name follows the peak on the page", async ({ page }) => {
   await expect(page.locator("#map canvas")).toHaveAttribute("aria-label", "Map of the ground around Mt. Harwood");
 });
 
-test("the keyboard stays in the map after it is asked for", async ({ page }) => {
+test("a map that loads on its own does not take the keyboard", async ({ page }) => {
   await open(page, { terrain: judged });
-  await page.getByRole("button", { name: "Show the map" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Slope", exact: true })).toBeFocused();
+  await page.locator("#map").scrollIntoViewIfNeeded();
+  await drawn(page);
+  await expect(page.getByRole("button", { name: "Slope", exact: true })).not.toBeFocused();
 });
 
 test("the shading in use is the pressed button, and the ground is redrawn in it", async ({ page }) => {
   await showPeakMap(page);
   await drawn(page);
+  await frame(page).scrollIntoViewIfNeeded();
   const box = await frame(page).boundingBox();
   const clip = { x: box.x + box.width / 2 - 10, y: box.y + box.height / 2 + 20, width: 20, height: 20 };
   await expect(page.getByRole("button", { name: "Slope", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -231,7 +234,7 @@ test("a slope picture that cannot be had is named and asked for once", async ({ 
     asked += 1;
     return route.fulfill({ status: 404, body: "" });
   });
-  await page.getByRole("button", { name: "Show the map" }).click();
+  await page.locator("#map").scrollIntoViewIfNeeded();
   await drawn(page);
   await expect(page.locator("#map")).toContainText("The slope picture for Mt. Harwood could not be loaded.");
   await page.getByRole("button", { name: "Zoom in" }).click();
@@ -286,7 +289,7 @@ test("a slope picture lost to a dropped connection is asked for again", async ({
     asked += 1;
     return asked === 1 ? route.abort("failed") : route.fulfill({ body: judged, contentType: "image/png" });
   });
-  await page.getByRole("button", { name: "Show the map" }).click();
+  await page.locator("#map").scrollIntoViewIfNeeded();
   await expect(page.locator("#map")).toContainText("The slope picture for Mt. Harwood could not be loaded.");
   await page.getByRole("button", { name: "Zoom out" }).click();
   await expect.poll(() => asked).toBe(2);
@@ -340,7 +343,7 @@ test("a reader who moved on while the map's code came keeps their place", async 
     await route.continue();
   });
   await open(page, { terrain: judged });
-  await page.getByRole("button", { name: "Show the map" }).click();
+  await page.locator("#map").scrollIntoViewIfNeeded();
   const elsewhere = page.getByRole("navigation", { name: "Peak" }).getByRole("link").first();
   await elsewhere.focus();
   release();

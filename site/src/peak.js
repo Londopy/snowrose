@@ -355,7 +355,7 @@ function glossary() {
   return h("details", { class: "sec gloss" },
     h("summary", {}, copy.short.glossary, h("span", { class: "chev", "aria-hidden": "true" }, chevron())),
     h("dl", {}, [1, 2, 3, 4, 5, 6, 0].map((c) => h("div", {},
-      h("dt", {}, h("i", { class: `chip f${c}`, "aria-hidden": "true" }), `${copy.SURFACE[c]}.`), h("dd", {}, copy.short.words[c])))));
+      h("dt", {}, h("i", { class: `chip f${c}`, "aria-hidden": "true" }), `${copy.SURFACE[c]}.`), " ", h("dd", {}, copy.short.words[c])))));
 }
 
 function drawToday() {
@@ -542,7 +542,7 @@ function mapOptions() {
   };
 }
 
-async function openMap() {
+async function openMap(byHand) {
   const box = part("map-box");
   box.replaceChildren(h("p", { role: "status" }, copy.map.loading));
   let showMap;
@@ -550,7 +550,7 @@ async function openMap() {
     ({ showMap } = await import("./map.js"));
   } catch {
     box.replaceChildren(h("p", { role: "alert" }, copy.map.failed, " ",
-      h("button", { type: "button", class: "plain", onclick: openMap }, copy.map.again)));
+      h("button", { type: "button", class: "plain", onclick: () => openMap(true) }, copy.map.again)));
     return;
   }
   // the reader may have left for another area while the code came
@@ -563,16 +563,26 @@ async function openMap() {
     modes: Object.keys(copy.map.modes),
     mode: mapMode,
   });
-  onMap.focus();
+  if (byHand) onMap.focus();
+}
+
+// the map's code is asked for only when its panel is open and the reader nears it
+function watchMap() {
+  const box = part("map-box");
+  if (box.dataset.asked) return;
+  box.dataset.asked = "yes";
+  const seen = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    seen.disconnect();
+    openMap(false);
+  }, { rootMargin: "200px" });
+  seen.observe(box);
 }
 
 function drawMap() {
   fill("map", copy.map.heading, copy.map.take);
   if (onMap) onMap.update(mapOptions());
-  else if (!part("map-box").hasChildNodes()) {
-    part("map-box").replaceChildren(h("p", { class: "actions" },
-      h("button", { type: "button", class: "plain", "data-key": "map:open", onclick: openMap }, copy.map.open)));
-  }
+  else watchMap();
 }
 
 function runStatus() {

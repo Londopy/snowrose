@@ -148,3 +148,30 @@ test("the ages count up and a focused peak link keeps focus", async ({ page }) =
   await expect(page.locator("#home-newest")).toHaveText("Newest model hour ended 9 pm on 8 December, 21 minutes ago.");
   await expect(link).toBeFocused();
 });
+
+test("going into an area from the overview arrives through a squall that clears", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await home(page);
+  await page.locator('#areas a[href^="?peak="]').first().click();
+  await expect(page.locator(".squall")).toBeAttached();
+  await expect(page.locator(".head h1")).toBeVisible();
+  await expect(page.locator(".squall")).toHaveCount(0);
+});
+
+test("a peak page opened directly, or with reduced motion, has no squall", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    window.squalls = 0;
+    new MutationObserver((list) => {
+      for (const { addedNodes } of list) for (const node of addedNodes) if (node.classList?.contains("squall")) window.squalls += 1;
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  });
+  await home(page, { query: "?peak=baldy" });
+  await expect(page.locator(".head h1")).toBeVisible();
+  expect(await page.evaluate(() => window.squalls)).toBe(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.locator('#areas a[href^="?peak="]').first().click();
+  await expect(page.locator(".head h1")).toBeVisible();
+  expect(await page.evaluate(() => window.squalls)).toBe(0);
+});

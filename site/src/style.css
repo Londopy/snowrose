@@ -267,22 +267,40 @@ h3 {
   font-weight: 700;
 }
 
+.notice .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.notice .words {
+  flex: 1 1 18rem;
+}
+
 .notice button {
-  display: block;
-  margin: 0.625rem 0 0;
+  flex: none;
+  min-height: 2rem;
+  margin: 0;
+  padding: 0 0.875rem;
   border-color: currentcolor;
   background: transparent;
   color: inherit;
+  font-size: 0.875rem;
 }
 
-/* once read it sits at the foot of the page, in the page's own colours */
+/* once read it is fine print at the foot of the page */
 .notice.read {
   --ring: var(--ink);
   margin-top: 2rem;
   border-top: 1px solid var(--line-2);
-  background: var(--tint);
-  color: var(--text);
-  font-size: 0.9375rem;
+  background: none;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+
+.notice.read strong {
+  font-weight: 600;
 }
 
 /* peak tabs and the head */
@@ -2351,6 +2369,33 @@ h3 {
     animation: fall 26s linear infinite;
   }
 
+  /* the way into an area: snow gathers over the overview, and blows clear of the peak's page */
+  .squall {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overflow: hidden;
+    background: linear-gradient(#0f1c26, #1d3447);
+    pointer-events: none;
+  }
+
+  .squall i {
+    position: absolute;
+    top: -10px;
+    border-radius: 50%;
+    background: var(--ks-on-dark);
+    opacity: 0.65;
+    animation: squall-fall linear infinite;
+  }
+
+  .squall.gather {
+    animation: squall-gather 0.3s ease-in both;
+  }
+
+  .squall.clear {
+    animation: squall-clear 0.9s cubic-bezier(0.5, 0, 0.6, 1) both;
+  }
+
   [data-fresh] .top :is(.newest, h1, .sub) {
     animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
   }
@@ -2469,7 +2514,37 @@ h3 {
   }
 }
 
+@keyframes squall-fall {
+  from {
+    transform: translate3d(0, -20px, 0);
+  }
+
+  to {
+    transform: translate3d(8vw, 105vh, 0);
+  }
+}
+
+@keyframes squall-gather {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes squall-clear {
+  30% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .squall {
+    display: none;
+  }
+
   *,
   *::before,
   *::after {
