@@ -1,0 +1,124 @@
+import { LEVELS, short as text, timeline } from "./copy.js";
+import { clock, slotStart } from "./time.js";
+import { course } from "./timeline.js";
+
+export const SUN = ["E", "SE", "S", "SW"];
+export const SHADE = ["W", "NW", "N", "NE"];
+
+const SLOTS = 24;
+// how states are listed: the frozen ones first, bare ground last
+const ORDER = [4, 3, 2, 1, 5, 6, 0];
+const thawed = (state) => state === 5 || state === 6;
+const frozen = (state) => state === 3 || state === 4;
+const ordered = (list) => [...new Set(list)].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+
+/** The newest hour on one band: the commonest surface and its aspects, then the others. */
+export function nowCard(surface, hasTerrain, band, aspects) {
+  const zone = (a) => band * aspects.length + a;
+  const steep = aspects.filter((_, a) => hasTerrain[zone(a)]);
+  const flat = aspects.filter((_, a) => !hasTerrain[zone(a)]);
+  const groups = ordered(steep.map((name) => surface[zone(aspects.indexOf(name))]))
+    .map((state) => ({ state, names: steep.filter((name) => surface[zone(aspects.indexOf(name))] === state) }))
+    .sort((a, b) => b.names.length - a.names.length);
+  const [top, ...rest] = groups;
+  const all = top.names.length === steep.length;
+  return {
+    head: all ? text.onAll(top.state, steep.length) : text.on(top.state, top.names.length, steep.length),
+    lines: [
+      ...(all ? [] : [{ state: top.state, text: text.names(top.names) }]),
+      ...rest.map(({ state, names }) => ({ state, text: text.also(state, names) })),
+      ...(flat.length ? [{ state: null, text: text.noSteepOn(flat) }] : []),
+    ],
+  };
+}
+
+// one time, or the earliest and latest of several
+function when(slots, at) {
+  const [first, last] = [Math.min(...slots), Math.max(...slots)];
+  return first === last ? text.about(at(first)) : text.span(at(first), at(last));
+}
+
+// what follows each aspect's last thaw: a refreeze, another state, or the end of the day
+function after(goes) {
+  const ends = goes.map(({ name, runs }) => {
+    const last = runs.findLastIndex((run) => thawed(run.state));
+    return { name, state: runs[last].state, to: runs[last].to, next: runs[last + 1] };
+  });
+  return {
+    back: ends.filter(({ next }) => next && frozen(next.state)),
+    other: ends.filter(({ next }) => next && !frozen(next.state)),
+    open: ends.filter(({ next, to }) => !next && to === SLOTS),
+  };
+}
+
+function thawLines(goes, at) {
+  const starts = goes.map(({ runs }) => runs.find((run) => thawed(run.state)).from);
+  const first = Math.min(...starts);
+  const before = ordered(goes.flatMap(({ runs }) => runs.filter((run) => run.from < first).map((run) => run.state)));
+  const kinds = ordered(goes.flatMap(({ runs }) => runs.filter((run) => thawed(run.state)).map((run) => run.state)));
+  const { back, other, open } = after(goes);
+  const names = (list) => list.map(({ name }) => name);
+  const lines = [];
+  if (before.length) lines.push({ state: before[0], text: text.before(at(first), before) });
+  lines.push({ state: kinds.at(-1), text: text.turns(when(starts, at), kinds) });
+  if (back.length) {
+    lines.push({ state: 4, text: text.refreezes(when(back.map(({ next }) => next.from), at), back.length < goes.length ? names(back) : null) });
+  }
+  for (const state of ordered(other.map(({ next }) => next.state))) {
+    const same = other.filter(({ next }) => next.state === state);
+    const [from, to] = [Math.min(...same.map(({ next }) => next.from)), Math.max(...same.map(({ next }) => next.from))];
+    lines.push({ state, text: from === to ? text.becomes(names(same), state, at(from)) : text.becomesBetween(names(same), state, at(from), at(to)) });
+  }
+  if (open.length) lines.push({ state: open[0].state, text: text.still(ordered(open.map(({ state }) => state)), names(open)) });
+  return lines;
+}
+
+/**
+ * One day on one band for a group of aspects, from the same runs the timeline speaks: how many thaw,
+ * the earliest and latest hour they do, and the same for the refreeze. `day` is one peak's entry in a day summary.
+ */
+export function slopeCard(day, band, aspects, group, firstValid) {
+  const zone = (name) => band * aspects.length + aspects.indexOf(name);
+  const steep = group.filter((name) => day.has_terrain[zone(name)]);
+  if (!steep.length) return { head: text.noSteep, names: null, lines: [] };
+  const rows = steep.map((name) => ({ name, hours: day.surface[zone(name)], runs: course(day.surface[zone(name)]) }));
+  if (rows.every(({ runs }) => !runs.length)) return { head: timeline.noHours, names: null, lines: [] };
+  const at = (k) => clock(slotStart(k, firstValid));
+  const goes = rows.filter(({ runs }) => runs.some((run) => thawed(run.state)));
+  const stays = rows.filter((row) => !goes.includes(row));
+  const all = (list) => ordered(list.flatMap(({ runs }) => runs.map((run) => run.state)));
+  const lines = [];
+  if (goes.length) {
+    lines.push(...thawLines(goes, at));
+    if (stays.length) lines.push({ state: all(stays)[0], text: text.stays(stays.map(({ name }) => name), all(stays)) });
+  } else {
+    const list = all(rows);
+    lines.push({ state: list[0], text: list.length === 1 ? timeline.stays(list[0]) : text.allDay(list) });
+  }
+  const unknown = (edge) => Math.max(...rows.map(({ hours }) => edge(hours)));
+  const leading = unknown((hours) => hours.search(/[^-]/));
+  const trailing = unknown((hours) => SLOTS - hours.replace(/-+$/, "").length);
+  if (leading > 0) lines.unshift({ state: null, text: timeline.noHoursBefore(at(leading)) });
+  if (trailing > 0) lines.push({ state: null, text: timeline.noHoursAfter(at(SLOTS - trailing)) });
+  return {
+    head: goes.length ? text.thaws(goes.length, rows.length) : text.noThaw,
+    names: goes.length ? text.names(goes.map(({ name }) => name)) : null,
+    lines,
+  };
+}
+
+/** The day's levels on one band: the highest raised one first, the rest after it. entries are levelList's. */
+export function concernCard(entries) {
+  const raised = entries.filter(({ word }) => word !== LEVELS[0]).sort((a, b) => LEVELS.indexOf(b.word) - LEVELS.indexOf(a.word));
+  const quiet = entries.filter(({ word }) => word === LEVELS[0]).map(({ name }) => name);
+  if (!raised.length) return { head: text.noneRaised, lines: [text.allQuiet(quiet)] };
+  const [top, ...rest] = raised;
+  return {
+    head: text.raised(top.name, top.word),
+    lines: [
+      text.where(top.where, top.sure),
+      ...rest.map(({ name, word, where, sure }) => text.other(name, word, where, sure)),
+      ...(quiet.length ? [text.quiet(quiet)] : []),
+    ],
+  };
+}

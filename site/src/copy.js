@@ -26,6 +26,57 @@ export const timeline = {
   noHoursAfter: (time) => `No model hours after ${time}.`,
 };
 
+const lower = (words) => words[0].toLowerCase() + words.slice(1);
+const upper = (words) => words[0].toUpperCase() + words.slice(1);
+const joined = (items, last) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} ${last} ${items.at(-1)}`);
+const and = (items) => joined(items, "and");
+const states = (list) => joined(list.map((state) => lower(SURFACE[state])), "or");
+
+// the short version: what the timeline and the levels say, a band at a time
+export const short = {
+  heading: "The short version",
+  sub: (band) => `For ${band}. Change the band above.`,
+  now: (time) => `Right now, ${time}`,
+  at: (time) => `At ${time}`,
+  sun: "Sun-facing slopes today",
+  shade: "Shaded slopes today",
+  concerns: "Model concerns today",
+  sunOn: (day) => `Sun-facing slopes on ${day}`,
+  shadeOn: (day) => `Shaded slopes on ${day}`,
+  concernsOn: (day) => `Model concerns on ${day}`,
+  names: (aspects) => `${and(aspects)}.`,
+  on: (state, n, m) => `${SURFACE[state]} on ${n} of ${m} aspects`,
+  onAll: (state, m) => `${SURFACE[state]} on all ${m} aspects`,
+  also: (state, aspects) => `${SURFACE[state]} on ${and(aspects)}.`,
+  noSteepOn: (aspects) => `No steep ground on ${and(aspects)}.`,
+  noSteep: "No steep ground on these aspects",
+  thaws: (n, m) => `Soft or wet on ${n} of ${m} aspects`,
+  noThaw: "No soft or wet hours",
+  noneRaised: "Concerns: none noted",
+  allDay: (list) => `${upper(states(list))} all day.`,
+  about: (time) => `About ${time}`,
+  span: (from, to) => `${upper(from)} to ${to}`,
+  before: (time, list) => `Before ${time}: ${states(list)}.`,
+  turns: (when, list) => `${when}: turns ${states(list)}.`,
+  refreezes: (when, aspects) => `${when}: refreezes${aspects ? ` on ${and(aspects)}` : ""}.`,
+  becomes: (aspects, state, time) => `${and(aspects)}: ${lower(SURFACE[state])} from ${time}.`,
+  becomesBetween: (aspects, state, from, to) => `${and(aspects)}: ${lower(SURFACE[state])} from between ${from} and ${to}.`,
+  still: (list, aspects) => `Still ${states(list)} at midnight on ${and(aspects)}.`,
+  stays: (aspects, list) => `${and(aspects)}: ${states(list)} all day.`,
+  raised: (name, word) => `${name}: ${word}`,
+  where: (where, sure) => [upper(where), sure].filter(Boolean).map((said) => `${said}.`).join(" "),
+  other: (name, word, where, sure) => [`${name}: ${word} ${where}`, sure].filter(Boolean).map((said) => `${said}.`).join(" "),
+  quiet: (names) => `${upper(and(names.map(lower)))}: ${LEVELS[0]}.`,
+  allQuiet: (names) => `${upper(and(names.map(lower)))}.`,
+  noDay: "Levels for the whole day were not kept for this hour.",
+  glossary: "What the surface words mean",
+  // indexed by the surface class
+  words: [
+    "Bare ground in the model.", "Dry new snow.", "Dry snow the wind has packed or stripped.", "Frozen and holds your weight.",
+    "Frozen hard and slick.", "Starting to thaw.", "Melting and soaked.",
+  ],
+};
+
 // amounts as the page writes them; the arguments are already in the page's units
 export const fmt = {
   snow: (inches, mmWater) => {
@@ -65,7 +116,7 @@ export const page = {
   allAreas: "All areas",
   skip: "Skip to the model output",
   sections: "Sections",
-  nav: { surface: "Surface", today: "Today", concerns: "Concerns", next: "Next days", past: "Last 14 days", map: "Map", record: "Record", archive: "Archive" },
+  nav: { short: "Short version", surface: "Surface", today: "Today", concerns: "Concerns", next: "Next days", past: "Last 14 days", map: "Map", record: "Record", archive: "Archive" },
   hourEnded: (time, date) => `Model hour ended ${time} on ${date}.`,
   centerBefore: "For avalanche forecasts see the ",
   centerAfter: ".",

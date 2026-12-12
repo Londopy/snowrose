@@ -140,11 +140,13 @@ test("a band in the address that is not a whole number falls back to the top ban
   }
 });
 
-test("from the band buttons, Tab passes the avalanche center's link and reaches a zone of the surface rose", async ({ page }) => {
+test("from the band buttons, Tab passes the avalanche center's link and the glossary and reaches a zone of the surface rose", async ({ page }) => {
   await open(page);
   await page.locator(".bands button").last().focus();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "So Cal Snow Avalanche Center" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".gloss summary")).toBeFocused();
   await page.keyboard.press("Tab");
   expect(await page.evaluate(() => document.activeElement.dataset.key)).toBe("surface:24");
 });
@@ -227,4 +229,37 @@ test("the steep-ground plate says how much of the ground is 30 to 45 degrees", a
   await expect(page.locator("#steep")).toContainText("60% of the ground near this summit is 30 to 45 degrees; 2% is steeper.");
   await open(page, { query: "?peak=harwood" });
   await expect(page.locator("#steep")).toContainText("67% of the ground near this summit is 30 to 45 degrees; 4% is steeper.");
+});
+
+test("the short version reads the picked band from the same files as the timeline", async ({ page }) => {
+  await open(page);
+  const cards = page.locator("#short .card");
+  await expect(cards).toHaveCount(4);
+  await expect(cards.nth(0)).toContainText("Right now, 9 pm");
+  await expect(cards.nth(0)).toContainText("Ice on 6 of 8 aspects");
+  await expect(cards.nth(0)).toContainText("E, SE, S, SW, W and NW.");
+  await expect(cards.nth(1)).toContainText("Soft or wet on 4 of 4 aspects");
+  await expect(cards.nth(3)).toContainText("Wet snow: watch");
+  await expect(cards.nth(3)).toContainText("On E, SE, S, SW, W.");
+  await expect(cards.nth(3)).toContainText("New snow, wind-drifted snow and buried weak layer: none noted.");
+  const sunny = await cards.nth(1).textContent();
+  await page.locator(".bands button").first().click();
+  await expect(page.locator("#short")).toContainText("For 7,500 to 8,500 ft.");
+  await expect(cards.nth(1)).not.toHaveText(sunny);
+});
+
+test("the short version's thaw hours are the timeline's own", async ({ page }) => {
+  await open(page);
+  // every sun-facing row says wet from 8 am or 9 am, and the card gives that span
+  for (const name of ["E", "SE", "S"]) await expect(page.locator("#today .row", { has: page.locator(`[data-key="today:${name}"]`) })).toContainText("Wet from 8 am.");
+  await expect(page.locator("#today .row", { has: page.locator('[data-key="today:SW"]') })).toContainText("Wet from 9 am.");
+  await expect(page.locator("#short .card").nth(1)).toContainText("8 am to 9 am: turns wet.");
+});
+
+test("the glossary is closed until asked for and defines each surface word", async ({ page }) => {
+  await open(page);
+  const glossary = page.locator(".gloss");
+  await expect(glossary.locator("dl")).toBeHidden();
+  await glossary.locator("summary").click();
+  await expect(glossary.locator("dt")).toHaveText(["Powder.", "Wind-affected.", "Firm.", "Ice.", "Soft.", "Wet.", "No snow."]);
 });

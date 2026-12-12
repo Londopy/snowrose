@@ -242,3 +242,20 @@ test("an archive hour that arrives after Back does not replace the newest run", 
   // the archive hour's other files are still on their way when the test ends
   expect(problems.filter((problem) => !problem.startsWith("failed: "))).toEqual([]);
 });
+
+test("an archive hour's short version speaks of that day and stops at its last hour", async ({ page }) => {
+  await open(page, { query: "?at=2026-12-05T15:00Z" });
+  const cards = page.locator("#short .card");
+  await expect(cards.nth(0)).toContainText("At 7 am");
+  await expect(cards.nth(1)).toContainText("Sun-facing slopes on Sat 5 Dec");
+  await expect(cards.nth(1)).toContainText("No model hours after 7 am.");
+  await expect(page.locator("#short")).not.toContainText("today");
+});
+
+test("with no file for today the short version says so and guesses nothing", async ({ page }) => {
+  await open(page, { now: "2026-12-12T05:20:00Z" });
+  const cards = page.locator("#short .card");
+  await expect(cards.nth(1)).toContainText("The newest run does not reach today.");
+  await expect(cards.nth(3)).toContainText("The newest run does not reach today.");
+  await expect(cards.nth(1).locator(".steps")).toHaveCount(0);
+});

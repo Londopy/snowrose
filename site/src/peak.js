@@ -3,12 +3,13 @@ import { confidence, weakest } from "./confidence.js";
 import { picker } from "./archive.js";
 import * as copy from "./copy.js";
 import { h } from "./dom.js";
-import { windArrow } from "./icons.js";
+import { chevron, windArrow } from "./icons.js";
 import { levelList } from "./levels.js";
 import { chart, hours } from "./outlook.js";
 import { pastTable } from "./past.js";
 import { legend } from "./patterns.js";
 import { rose } from "./rose.js";
+import { concernCard, nowCard, SHADE, slopeCard, SUN } from "./short.js";
 import terrain from "./terrain.json" with { type: "json" };
 import { axis, dayRows } from "./strip.js";
 import { ageHours, clock, dateLabel, dayLabel, hourOf, isStale } from "./time.js";
@@ -171,9 +172,9 @@ function older() {
   return view.agreeDays.issued < view.hour.valid ? view.agreeDays.issued : view.hour.valid;
 }
 
-function dayLevels(name, day) {
+function dayEntries(name, day) {
   const agree = view.agreeDays?.days.find((d) => d.day === name);
-  const entries = PROBLEMS.map((key) => {
+  return PROBLEMS.map((key) => {
     const top = topOfBand(day[key], day.has_terrain, state.band, view.head.levels);
     const names = top.aspects.map((a) => view.head.aspects[a]).join(", ");
     return {
@@ -181,7 +182,50 @@ function dayLevels(name, day) {
       sure: agree && sure(weakest(agree.peaks[state.peak][key], top.zones), view.agreeDays.confidence, agree.lead_h, older()),
     };
   });
-  return h("div", { class: "daylevels" }, h("h3", {}, copy.today.levels), levelList(entries));
+}
+
+const dayLevels = (name, day) => h("div", { class: "daylevels" }, h("h3", {}, copy.today.levels), levelList(dayEntries(name, day)));
+
+const dot = (surfaceState) => h("i", { class: surfaceState == null ? "dot" : `dot f${surfaceState}`, "aria-hidden": "true" });
+
+function card(label, { head, names, lines = [] }, ...more) {
+  return h("article", { class: "card" },
+    h("p", { class: "kicker" }, label),
+    h("strong", { class: "big" }, head),
+    names ? h("p", {}, names) : null,
+    lines.length ? h("ul", { class: "steps" }, lines.map((line) => (typeof line === "string"
+      ? h("li", {}, h("span", {}, line)) : h("li", {}, dot(line.state), h("span", {}, line.text))))) : null,
+    more);
+}
+
+// the four cards read the same files as the rose, the timeline and the day's levels below them
+function drawShort() {
+  const now = view.hour.peaks[state.peak];
+  const day = view.today?.peaks[state.peak];
+  const none = { head: view.at ? copy.today.noFile : copy.today.unreached };
+  const said = view.at ? dayLabel(view.day) : null;
+  const slopes = (group) => (day ? slopeCard(day, state.band, view.head.aspects, group, view.today.first_valid) : none);
+  const levels = () => {
+    if (!day) return none;
+    return view.dayWhole ? concernCard(dayEntries(view.day, day)) : { head: copy.short.noDay };
+  };
+  part("short-body").replaceChildren(
+    h("div", { class: "lead" },
+      h("h2", { id: "short-h" }, copy.short.heading),
+      h("p", { class: "aside" }, copy.short.sub(bandText(state.band)))),
+    h("div", { class: "cards" },
+      card((view.at ? copy.short.at : copy.short.now)(clock(view.hour.valid)), nowCard(now.surface, now.has_terrain, state.band, view.head.aspects)),
+      card(said ? copy.short.sunOn(said) : copy.short.sun, slopes(SUN)),
+      card(said ? copy.short.shadeOn(said) : copy.short.shade, slopes(SHADE)),
+      card(said ? copy.short.concernsOn(said) : copy.short.concerns, levels())),
+  );
+}
+
+function glossary() {
+  return h("details", { class: "sec gloss" },
+    h("summary", {}, copy.short.glossary, h("span", { class: "chev", "aria-hidden": "true" }, chevron())),
+    h("dl", {}, [1, 2, 3, 4, 5, 6, 0].map((c) => h("div", {},
+      h("dt", {}, h("i", { class: `chip f${c}`, "aria-hidden": "true" }), `${copy.SURFACE[c]}.`), h("dd", {}, copy.short.words[c])))));
 }
 
 function drawToday() {
@@ -446,6 +490,7 @@ function draw() {
   drawBanner();
   drawPeaks();
   drawHead();
+  drawShort();
   drawSurface();
   drawToday();
   drawConcerns();
@@ -472,6 +517,7 @@ export function drawClock(next) {
   const old = app.hasAttribute("data-stale");
   drawBanner();
   drawHead();
+  drawShort();
   drawToday();
   // weather that has just turned old takes every confidence down with it
   if (app.hasAttribute("data-stale") !== old) {
@@ -491,6 +537,7 @@ export function parts() {
     body: [
       h("div", { id: "banners" }),
       h("main", { id: "main", class: "wrap" },
+        h("section", { id: "short", "aria-labelledby": "short-h" }, h("div", { id: "short-body" }), glossary()),
         h("div", { id: "weather-low", class: "low" }),
         h("div", { class: "cols" },
           h("section", { id: "surface", class: "plate" }),
