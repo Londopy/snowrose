@@ -95,3 +95,14 @@ watch = 0.2                  # an index at or above this reads "watch"; hand-set
 [run]
 max_hours = 72               # most hours one run will catch up
 stale_after_h = 6
+
+[treeline]
+# ESA WorldCover 2021, 10 m, in 3 degree tiles named by their south-west corner
+cover_url = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{corner}_Map.tif"
+zoom = 12                    # terrain at about 30 m
+half_width_m = 4600.0        # the ground looked at around each point
+bin_m = 100.0
+min_cells = 300              # an elevation bin with fewer land cells than this is left out
+forest_share = 0.5           # treeline is where tree cover falls to this share of the forest belt's
+near_half_m = 100.0          # "near treeline" reaches this far either side of it
+band_step_m = 400.0          # the below and above bands are taken this far from it
