@@ -1,0 +1,30 @@
+{
+ "by_peak": {},
+ "made": "2026-12-12T06:17Z",
+ "notice": "Counts of field reports set beside an unvalidated model. Each report is what one person saw on one day; agreement here says nothing about whether a slope is safe.",
+ "paired": 0,
+ "reports": 0,
+ "schema": 1,
+ "signs": {
+  "none_seen": {},
+  "seen": {}
+ },
+ "snow_line": {
+  "by_1000_ft": {},
+  "model_at_or_below": 0,
+  "model_no_snow": 0,
+  "no_snow": {
+   "model_agrees": 0,
+   "no_elevation": 0,
+   "scored": 0
+  },
+  "scored": 0
+ },
+ "surface": {
+  "agree": 0,
+  "by_word": {},
+  "scored": 0
+ },
+ "unknown_words": [],
+ "unpaired": {}
+}
