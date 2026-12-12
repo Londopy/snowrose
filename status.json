@@ -3,8 +3,8 @@
   "baldy": {
    "area": "baldy",
    "error": null,
-   "hours_added": 1,
-   "lag_h": 0.3,
+   "hours_added": 0,
+   "lag_h": 0.9,
    "last_valid": "2026-12-12T09:00Z",
    "model": {
     "ingest": "09f564935933",
@@ -13,14 +13,14 @@
     "socal_snowpack": "204ff71372ec"
    },
    "outlook_h": 45,
-   "ran_at": "2026-12-12T09:15Z",
+   "ran_at": "2026-12-12T09:55Z",
    "stale": false
   },
   "bigbear": {
    "area": "bigbear",
    "error": null,
-   "hours_added": 1,
-   "lag_h": 0.3,
+   "hours_added": 0,
+   "lag_h": 0.9,
    "last_valid": "2026-12-12T09:00Z",
    "model": {
     "ingest": "09f564935933",
@@ -29,14 +29,14 @@
     "socal_snowpack": "204ff71372ec"
    },
    "outlook_h": 45,
-   "ran_at": "2026-12-12T09:15Z",
+   "ran_at": "2026-12-12T09:55Z",
    "stale": false
   },
   "crest": {
    "area": "crest",
    "error": null,
-   "hours_added": 1,
-   "lag_h": 0.3,
+   "hours_added": 0,
+   "lag_h": 0.9,
    "last_valid": "2026-12-12T09:00Z",
    "model": {
     "ingest": "09f564935933",
@@ -45,14 +45,14 @@
     "socal_snowpack": "204ff71372ec"
    },
    "outlook_h": 45,
-   "ran_at": "2026-12-12T09:15Z",
+   "ran_at": "2026-12-12T09:55Z",
    "stale": false
   },
   "cucamonga": {
    "area": "cucamonga",
    "error": null,
-   "hours_added": 1,
-   "lag_h": 0.3,
+   "hours_added": 0,
+   "lag_h": 0.9,
    "last_valid": "2026-12-12T09:00Z",
    "model": {
     "ingest": "09f564935933",
@@ -61,14 +61,14 @@
     "socal_snowpack": "204ff71372ec"
    },
    "outlook_h": 45,
-   "ran_at": "2026-12-12T09:15Z",
+   "ran_at": "2026-12-12T09:55Z",
    "stale": false
   },
   "gorgonio": {
    "area": "gorgonio",
    "error": null,
-   "hours_added": 1,
-   "lag_h": 0.3,
+   "hours_added": 0,
+   "lag_h": 0.9,
    "last_valid": "2026-12-12T09:00Z",
    "model": {
     "ingest": "09f564935933",
@@ -77,14 +77,14 @@
     "socal_snowpack": "204ff71372ec"
    },
    "outlook_h": 45,
-   "ran_at": "2026-12-12T09:15Z",
+   "ran_at": "2026-12-12T09:55Z",
    "stale": false
   },
   "jacinto": {
    "area": "jacinto",
    "error": null,
-   "hours_added": 1,
-   "lag_h": 0.3,
+   "hours_added": 0,
+   "lag_h": 0.9,
    "last_valid": "2026-12-12T09:00Z",
    "model": {
     "ingest": "09f564935933",
@@ -93,14 +93,14 @@
     "socal_snowpack": "204ff71372ec"
    },
    "outlook_h": 45,
-   "ran_at": "2026-12-12T09:15Z",
+   "ran_at": "2026-12-12T09:55Z",
    "stale": false
   },
   "wrightwood": {
    "area": "wrightwood",
    "error": null,
-   "hours_added": 1,
-   "lag_h": 0.3,
+   "hours_added": 0,
+   "lag_h": 0.9,
    "last_valid": "2026-12-12T09:00Z",
    "model": {
     "ingest": "09f564935933",
@@ -109,7 +109,7 @@
     "socal_snowpack": "204ff71372ec"
    },
    "outlook_h": 45,
-   "ran_at": "2026-12-12T09:15Z",
+   "ran_at": "2026-12-12T09:55Z",
    "stale": false
   }
  },
