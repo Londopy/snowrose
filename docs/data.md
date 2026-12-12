@@ -271,6 +271,13 @@ Only zones with steep terrain are counted.
 | `concerns` | up to two problems at "watch" or above at `valid`, highest index first, each with the peak it is highest on. `level` is 0 to 3: none noted, watch, elevated, strong signal |
 | `peaks` | per peak, its highest `level` over the four problems and its own `ice` pair |
 
+## The hindcast-avy branch
+
+The `hindcast-avy` branch holds `points/` files in the same format for forecast zones outside
+Southern California, the ones whose published danger ratings the experimental danger model on the
+`snowrose-avy` branch learns from. There the "area" is a forecast zone and the "peaks" are the points
+listed for it in `src/socal_snow/avy/zones.toml`. The ratings themselves are not in this repository.
+
 ## The hindcast branch's snow cover
 
 The `hindcast` branch holds the same `points/` files for ten past winters, and beside them what

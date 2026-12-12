@@ -1,0 +1,134 @@
+{
+ "esac": {
+  "dunderberg": {
+   "cell": 1058082,
+   "grid_north_deg": -13.55,
+   "ground_m": 3271.3,
+   "lat": 38.0727,
+   "lon": -119.2637
+  },
+  "mammoth-mtn": {
+   "cell": 1025703,
+   "grid_north_deg": -13.4,
+   "ground_m": 2879.7,
+   "lat": 37.6193,
+   "lon": -119.0208
+  },
+  "mt-morrison": {
+   "cell": 1020310,
+   "grid_north_deg": -13.3,
+   "ground_m": 2940.6,
+   "lat": 37.5655,
+   "lon": -118.8647
+  },
+  "mt-starr": {
+   "cell": 1009518,
+   "grid_north_deg": -13.23,
+   "ground_m": 3359.0,
+   "lat": 37.4204,
+   "lon": -118.7517
+  },
+  "mt-tom": {
+   "cell": 1002324,
+   "grid_north_deg": -13.17,
+   "ground_m": 3308.5,
+   "lat": 37.3276,
+   "lon": -118.6546
+  },
+  "san-joaquin-mtn": {
+   "cell": 1032897,
+   "grid_north_deg": -13.46,
+   "ground_m": 3008.5,
+   "lat": 37.7118,
+   "lon": -119.1187
+  }
+ },
+ "sac-central": {
+  "castle-peak": {
+   "cell": 1155209,
+   "grid_north_deg": -14.23,
+   "ground_m": 2459.2,
+   "lat": 39.3639,
+   "lon": -120.3496
+  },
+  "ebbetts-pass": {
+   "cell": 1095850,
+   "grid_north_deg": -13.89,
+   "ground_m": 2559.0,
+   "lat": 38.5527,
+   "lon": -119.8023
+  },
+  "granite-chief": {
+   "cell": 1144415,
+   "grid_north_deg": -14.2,
+   "ground_m": 2413.6,
+   "lat": 39.207,
+   "lon": -120.2983
+  },
+  "mt-judah": {
+   "cell": 1149812,
+   "grid_north_deg": -14.21,
+   "ground_m": 2311.6,
+   "lat": 39.2855,
+   "lon": -120.3239
+  },
+  "mt-rose": {
+   "cell": 1148025,
+   "grid_north_deg": -13.96,
+   "ground_m": 2803.2,
+   "lat": 39.3381,
+   "lon": -119.9096
+  },
+  "mt-tallac": {
+   "cell": 1122830,
+   "grid_north_deg": -14.07,
+   "ground_m": 2379.9,
+   "lat": 38.9129,
+   "lon": -120.0954
+  },
+  "round-top": {
+   "cell": 1104840,
+   "grid_north_deg": -14.02,
+   "ground_m": 2641.5,
+   "lat": 38.6511,
+   "lon": -120.0115
+  },
+  "sierra-buttes": {
+   "cell": 1173193,
+   "grid_north_deg": -14.41,
+   "ground_m": 2063.9,
+   "lat": 39.5853,
+   "lon": -120.6392
+  }
+ },
+ "shasta": {
+  "ash-creek-butte": {
+   "cell": 1311695,
+   "grid_north_deg": -15.29,
+   "ground_m": 2120.7,
+   "lat": 41.447,
+   "lon": -122.0588
+  },
+  "gray-butte": {
+   "cell": 1308092,
+   "grid_north_deg": -15.39,
+   "ground_m": 2388.0,
+   "lat": 41.3594,
+   "lon": -122.213
+  },
+  "mt-eddy": {
+   "cell": 1309883,
+   "grid_north_deg": -15.57,
+   "ground_m": 2309.8,
+   "lat": 41.3278,
+   "lon": -122.4993
+  },
+  "shasta": {
+   "cell": 1311691,
+   "grid_north_deg": -15.38,
+   "ground_m": 3416.9,
+   "lat": 41.4185,
+   "lon": -122.1974
+  }
+ }
+}

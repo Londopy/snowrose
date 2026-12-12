@@ -12,6 +12,7 @@ import numpy as np
 from socal_snowpack.params import load_params
 
 from . import config, ensemble, fieldobs, hrrr, overview, points, run, store, terrainmap, zones
+from .avy import trainzones
 from .feed import Feed
 from .hindcast import archive, coverreport, events, indexreport, report, snowcover, zonecells
 from .files import write_atomic
@@ -20,6 +21,7 @@ from .times import parse_time
 # the zone and cell tables ship inside the package so an installed copy has them
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 CELLS = os.path.join(DATA, "hrrr_cells.json")
+AVY_CELLS = os.path.join(os.path.dirname(DATA), "avy", "data", "hrrr_cells.json")
 
 
 Tables = namedtuple("Tables", "zones cells ground_m grid_north")
@@ -60,19 +62,32 @@ def cmd_terrain_map(args, cfg):
     print(f"wrote {len(pictures)} pictures to {args.out}")
 
 
-def cmd_cells(args, cfg):
+def _locate(peaks_by_area, path, cfg):
+    """Find and save the HRRR cell of every peak tuple, from the newest cycle that is published."""
     http = hrrr.Http(cfg.hrrr.timeout_s, cfg.hrrr.retries)
     newest = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
     for back in range(2, 8):
         try:
-            found = points.locate_cells(config.area_peaks(cfg, args.area), newest - timedelta(hours=back), http, cfg)
+            found = {
+                area: points.locate_cells(peaks, newest - timedelta(hours=back), http, cfg)
+                for area, peaks in peaks_by_area.items()
+            }
         except hrrr.NotPublished:
             continue
-        points.save_cells(CELLS, args.area, found)
-        for slug, c in found.items():
-            print(f"{slug}: cell {c['cell']} at {c['lat']}, {c['lon']}, ground {c['ground_m']:.0f} m")
+        for area, cells in found.items():
+            points.save_cells(path, area, cells)
+            for slug, c in cells.items():
+                print(f"{slug}: cell {c['cell']} at {c['lat']}, {c['lon']}, ground {c['ground_m']:.0f} m")
         return
     raise OSError("no HRRR cycle from 2 to 7 hours ago is published")
+
+
+def cmd_cells(args, cfg):
+    _locate({args.area: config.area_peaks(cfg, args.area)}, CELLS, cfg)
+
+
+def cmd_avy_cells(args, cfg):
+    _locate({z.slug: trainzones.peak_tuples(z) for z in trainzones.load_zones().values()}, AVY_CELLS, cfg)
 
 
 def cmd_run(args, cfg):
@@ -167,26 +182,48 @@ def _time(text, option):
         raise ValueError(f"{option} {text!r} is not a time like 2017-01-20T00:00Z") from None
 
 
-def cmd_archive(args, cfg):
+def _archive(args, slugs, cells, north, cfg):
+    """Archive the hours an archive command was asked for; each argument after args is by area."""
     start, end = _time(args.start, "--from"), _time(args.end, "--to")
     if start.minute or end.minute:
         raise ValueError("--from and --to have to be on the hour, like 2017-01-20T00:00Z")
     if start > end:
         raise ValueError(f"--from {args.start} is after --to {args.end}")
-    tables = {area: load_tables(area, cfg) for area in args.area or config.area_names(cfg)}
-    cells = {area: t.cells for area, t in tables.items()}
-    north = {area: t.grid_north for area, t in tables.items()}
     http = hrrr.Http(cfg.hrrr.timeout_s, cfg.hrrr.retries)
 
     def fetch_rows(valid):
         return points.fetch_rows(valid, cells, north, http, cfg)
 
-    slugs = {area: t.zones.slugs for area, t in tables.items()}
     c = archive.archive_range(args.data, slugs, start, end, fetch_rows)
     print(
         f"{args.start} to {args.end}: {c['added']} added, {c['filled']} filled, "
         f"{c['present']} already there, {c['open_gap_h']} left unfilled"
     )
+
+
+def cmd_archive(args, cfg):
+    tables = {area: load_tables(area, cfg) for area in args.area or config.area_names(cfg)}
+    _archive(
+        args,
+        {area: t.zones.slugs for area, t in tables.items()},
+        {area: t.cells for area, t in tables.items()},
+        {area: t.grid_north for area, t in tables.items()},
+        cfg,
+    )
+
+
+def cmd_avy_archive(args, cfg):
+    known = trainzones.load_zones()
+    unknown = [z for z in args.zone or [] if z not in known]
+    if unknown:
+        raise ValueError(f"no training zone named {unknown[0]!r}; known zones: {sorted(known)}")
+    if not os.path.exists(AVY_CELLS):
+        raise ValueError(f"{AVY_CELLS} is missing; run: socal-snow avy-cells")
+    slugs = {z: [p.slug for p in known[z].points] for z in args.zone or known}
+    cells, north = {}, {}
+    for zone, names in slugs.items():
+        cells[zone], _, north[zone] = points.load_cells(AVY_CELLS, zone, names)
+    _archive(args, slugs, cells, north, cfg)
 
 
 def cmd_snowcover(args, cfg):
@@ -282,6 +319,14 @@ def main(argv=None):
     p.add_argument("--to", dest="end", required=True, help="last hour, inclusive")
     p.add_argument("--area", action="append", help="an area to archive; repeat for more (default: all)")
     p.set_defaults(run=cmd_archive)
+    p = sub.add_parser("avy-cells", help="find the HRRR grid cell nearest each point of the training zones")
+    p.set_defaults(run=cmd_avy_cells)
+    p = sub.add_parser("avy-archive", help="archive HRRR values for a stretch of past hours at the training zones")
+    p.add_argument("--data", required=True, help="folder holding points/")
+    p.add_argument("--from", dest="start", required=True, help="first hour, like 2017-01-20T00:00Z")
+    p.add_argument("--to", dest="end", required=True, help="last hour, inclusive")
+    p.add_argument("--zone", action="append", help="a zone to archive; repeat for more (default: all)")
+    p.set_defaults(run=cmd_avy_archive)
     p = sub.add_parser("snowcover", help="archive what Sentinel-2 saw on each zone, for whole winters")
     p.add_argument("--data", required=True, help="folder holding snowcover/")
     p.add_argument("--terrain", default=os.path.join("data-local", "tiles"), help="where to keep downloaded tiles")
