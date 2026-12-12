@@ -14,6 +14,7 @@ import { roseMark } from "./icons.js";
 import { applyPatterns, patterns } from "./patterns.js";
 import * as peakPage from "./peak.js";
 import { parse } from "./route.js";
+import { keep, kept } from "./store.js";
 import { clock, dateLabel } from "./time.js";
 import { archiveView, liveView } from "./view.js";
 
@@ -49,6 +50,7 @@ function frame(sections, area, top, ...content) {
   app.setAttribute("data-fresh", "");
   clearTimeout(settled);
   settled = setTimeout(() => app.removeAttribute("data-fresh"), FRESH_MS);
+  const read = kept("notice", false);
   app.replaceChildren(
     h("a", { class: "skip", href: "#main" }, copy.page.skip),
     patterns(),
@@ -59,12 +61,29 @@ function frame(sections, area, top, ...content) {
         area ? h("a", { class: "all", href: "./" }, copy.page.allAreas) : null,
         sections ? h("nav", { "aria-label": copy.page.sections }, links) : null),
       top)),
-    h("div", { class: "notice", role: "note" }, h("div", { class: "wrap" },
-      h("p", {}, h("strong", {}, copy.NOTICE), " ", copy.page.centerBefore,
-        h("a", { href: copy.CENTER_URL }, copy.CENTER_LINK), copy.page.centerAfter),
-      " ", h("p", {}, copy.CANNOT_SEE))),
-    ...content,
+    ...(read ? [...content, notice()] : [notice(), ...content]),
   );
+}
+
+// the notice is on every view; a reader who has said "Got it" finds it at the foot of the page instead of the top
+function notice() {
+  const read = kept("notice", false);
+  const box = h("div", { class: read ? "notice read" : "notice", role: "note" }, h("div", { class: "wrap" },
+    h("p", {}, h("strong", {}, copy.NOTICE), " ", copy.page.centerBefore,
+      h("a", { href: copy.CENTER_URL }, copy.CENTER_LINK), copy.page.centerAfter),
+    " ", h("p", {}, copy.CANNOT_SEE),
+    read ? null : h("button", {
+      type: "button", class: "plain",
+      onclick() {
+        keep("notice", true);
+        app.append(notice());
+        box.remove();
+        const main = app.querySelector("main");
+        main.tabIndex = -1;
+        main.focus({ preventScroll: true });
+      },
+    }, copy.page.gotIt)));
+  return box;
 }
 
 function plate(attrs, ...kids) {

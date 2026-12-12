@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const FIXTURES = fileURLToPath(new URL("../fixtures/", import.meta.url));
 const DATA = "https://raw.githubusercontent.com/Londopy/snowrose/data/";
-const PANELS = ["surface", "today", "concerns", "next", "past", "map", "steep", "archive"];
+const PANELS = ["plan", "surface", "today", "concerns", "next", "past", "map", "steep", "archive"];
 const CORS = { "access-control-allow-origin": "*" };
 
 export const fixture = (file) => JSON.parse(readFileSync(FIXTURES + file, "utf8"));

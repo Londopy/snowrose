@@ -36,6 +36,10 @@ All notable changes to socal-snow are listed here. The format follows
 - Each peak's page opens on a short version: the surface now, when sun-facing and shaded slopes
   soften and refreeze, and the model's concerns. The full output sits in panels below it, the
   last 14 days are drawn as bars with the table on request, and the overview lists areas as cards.
+- A "Plan with this" section under the short version: the day in up to three stretches by time
+  of day, what each surface means underfoot, what to check before leaving, and the signs on the
+  trail that the model is wrong for the day. The short version says directions and elevation
+  bands in words, and the notice can be moved to the foot of the page.
 - A map on the overview and on each peak's page: USGS shaded relief, a link at every peak, and
   the ground near each summit shaded by slope, surface or concern. Tapping the ground reads it.
 - Each peak's page says how much of the ground near its summit is 30 to 45 degrees and how much

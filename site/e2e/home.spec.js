@@ -12,8 +12,8 @@ test("the seven areas are listed in order under the notice", async ({ page }) =>
   const problems = await home(page);
   await expect(page.locator("#areas h2")).toHaveText(NAMES);
   await expect(page.getByText(overview.notice)).toBeVisible();
-  await expect(page.getByRole("link", { name: "So Cal Snow Avalanche Center" })).toHaveAttribute("href", "https://socalsnow.org");
-  await expect(page.getByText("The model cannot see cornices, gully cross-loading, rockfall or when cloud arrives.")).toBeVisible();
+  await expect(page.getByRole("note").getByRole("link", { name: "So Cal Snow Avalanche Center" })).toHaveAttribute("href", "https://socalsnow.org");
+  await expect(page.getByRole("note").getByText("The model cannot see cornices, gully cross-loading, rockfall or when cloud arrives.")).toBeVisible();
   await expect(page.locator("#areas .stats").first()).toBeVisible();
   expect(problems).toEqual([]);
 });

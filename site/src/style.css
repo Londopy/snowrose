@@ -267,6 +267,24 @@ h3 {
   font-weight: 700;
 }
 
+.notice button {
+  display: block;
+  margin: 0.625rem 0 0;
+  border-color: currentcolor;
+  background: transparent;
+  color: inherit;
+}
+
+/* once read it sits at the foot of the page, in the page's own colours */
+.notice.read {
+  --ring: var(--ink);
+  margin-top: 2rem;
+  border-top: 1px solid var(--line-2);
+  background: var(--tint);
+  color: var(--text);
+  font-size: 0.9375rem;
+}
+
 /* peak tabs and the head */
 .peaks {
   position: relative;
@@ -468,6 +486,8 @@ h1 {
 }
 
 /* cards */
+main:focus { outline: none; }
+
 main.wrap {
   display: flex;
   flex-direction: column;
@@ -565,6 +585,10 @@ h3 {
   margin: 0;
 }
 
+.card .what {
+  color: var(--quiet);
+}
+
 .kicker {
   font-size: 0.875rem;
   font-weight: 700;
@@ -595,6 +619,37 @@ h3 {
   gap: 0.625rem;
   align-items: baseline;
   line-height: 1.45;
+}
+
+/* the planning section: one firm line, then four short blocks */
+.call {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.planblock {
+  margin-top: 1.5rem;
+  max-width: 44rem;
+}
+
+.planblock h3 {
+  margin: 0 0 0.625rem;
+}
+
+.planblock .what {
+  margin: 0.75rem 0 0;
+  color: var(--quiet);
+}
+
+.planblock li:not(:has(.dot))::before {
+  content: "";
+  flex: none;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: var(--line-2);
+  translate: 0 -0.2em;
 }
 
 .dot {

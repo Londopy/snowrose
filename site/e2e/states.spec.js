@@ -17,7 +17,7 @@ test("a run seven hours old greys the page and says how old it is", async ({ pag
   const line = await row.locator(".nowline").boundingBox();
   const name = await row.locator(".run .lab").first().boundingBox();
   if (name) expect(name.x >= line.x + line.width || name.x + name.width <= line.x).toBe(true);
-  await expect(page.getByText(CANNOT_SEE)).toBeVisible();
+  await expect(page.getByRole("note").getByText(CANNOT_SEE)).toBeVisible();
 });
 
 test("a run five hours old is not greyed", async ({ page }) => {
@@ -106,7 +106,7 @@ test("with no hour file the page says there is no run yet, names the file and ca
   await expect(page.getByRole("heading", { name: "No model run yet." })).toBeVisible();
   await expect(page.locator(".state")).toContainText("out/baldy/latest.json has not been published.");
   await expect(page.getByText(NOTICE)).toBeVisible();
-  await expect(page.getByText(CANNOT_SEE)).toBeVisible();
+  await expect(page.getByRole("note").getByText(CANNOT_SEE)).toBeVisible();
   await page.unrouteAll();
   await page.route(`${DATA}**`, (route) => route.fulfill({
     json: fixture(route.request().url().slice(DATA.length)), headers: { "access-control-allow-origin": "*" },
@@ -166,7 +166,7 @@ test("with no snow anywhere the rows say so and the notice stays", async ({ page
   const problems = await open(page, { replace: { "out/baldy/latest.json": hour, "outlook/baldy/latest.json": outlook } });
   await expect(page.locator("#today .row .say").first()).toHaveText("No snow in the model.");
   await expect(page.locator("#surface .count")).toHaveText("Ice on 0 of 24 zones with steep ground.");
-  await expect(page.getByText(CANNOT_SEE)).toBeVisible();
+  await expect(page.getByRole("note").getByText(CANNOT_SEE)).toBeVisible();
   expect(problems).toEqual([]);
 });
 
@@ -246,10 +246,19 @@ test("an archive hour that arrives after Back does not replace the newest run", 
 test("an archive hour's short version speaks of that day and stops at its last hour", async ({ page }) => {
   await open(page, { query: "?at=2026-12-05T15:00Z" });
   const cards = page.locator("#short .card");
-  await expect(cards.nth(0)).toContainText("At 7 am");
-  await expect(cards.nth(1)).toContainText("Sun-facing slopes on Sat 5 Dec");
+  await expect(cards.nth(0)).toContainText("The snow surface at 7 am");
+  await expect(cards.nth(1)).toContainText("Slopes the sun reaches, on Sat 5 Dec");
   await expect(cards.nth(1)).toContainText("No model hours after 7 am.");
   await expect(page.locator("#short")).not.toContainText("today");
+  // the plan speaks of that day too, and offers nothing to check or watch for on a day that is over
+  const plan = page.locator("#plan");
+  await expect(plan.locator("h3")).toHaveText(["What to expect, by time of day", "What that means"]);
+  await expect(plan).toContainText("No model hours after 7 am.");
+  await expect(plan).not.toContainText("today");
+  // no kept outlook for this hour: the gap is said plainly, and the whole day's weather is not shown under a part day
+  await expect(plan).toContainText("Levels for the whole day were not kept for this hour.");
+  await expect(plan).not.toContainText("undefined");
+  await expect(plan).not.toContainText("Air at this height");
 });
 
 test("with no file for today the short version says so and guesses nothing", async ({ page }) => {
@@ -260,6 +269,10 @@ test("with no file for today the short version says so and guesses nothing", asy
   await expect(cards.nth(1)).toContainText("The newest run does not reach today.");
   await expect(cards.nth(3)).toContainText("The newest run does not reach today.");
   await expect(cards.nth(1).locator(".steps")).toHaveCount(0);
+  const plan = page.locator("#plan");
+  await expect(plan.locator(".take")).toHaveText("The newest run does not reach today.");
+  await expect(plan.locator("h3")).toHaveText(["Check before you leave"]);
+  await expect(plan).toContainText("This page's newest hour ended 3 days ago. Read all of it as old.");
 });
 
 test("a hash the browser cannot decode does not stop the clock", async ({ page }) => {
@@ -268,4 +281,33 @@ test("a hash the browser cannot decode does not stop the clock", async ({ page }
   await page.clock.runFor("01:00");
   await expect(page.locator(".sub")).toContainText("21 minutes ago");
   expect(problems).toEqual([]);
+});
+
+test("Got it moves the notice from the top to the foot of the page, where it stays on later visits", async ({ page }) => {
+  await open(page);
+  const notice = page.locator(".notice");
+  await expect(notice).toBeVisible();
+  expect(await notice.evaluate((node) => node.nextElementSibling !== null)).toBe(true);
+  await notice.getByRole("button", { name: "Got it" }).click();
+  await expect(notice.getByRole("button")).toHaveCount(0);
+  await expect(notice).toHaveClass(/read/);
+  expect(await notice.evaluate((node) => node.nextElementSibling)).toBe(null);
+  // the keyboard is left on the page, not dropped with the button
+  expect(await page.evaluate(() => document.activeElement.id)).toBe("main");
+  await expect(page.getByText(NOTICE)).toBeVisible();
+  await expect(notice.getByRole("link", { name: "So Cal Snow Avalanche Center" })).toBeVisible();
+  await expect(page.getByRole("note").getByText(CANNOT_SEE)).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".notice.read")).toBeVisible();
+  expect(await page.locator(".notice").evaluate((node) => node.nextElementSibling)).toBe(null);
+  await page.goto("/");
+  await expect(page.locator(".notice.read")).toContainText(NOTICE);
+});
+
+test("the minute tick leaves the keyboard on the plan's forecast link", async ({ page }) => {
+  await open(page, { ticking: true });
+  const link = page.locator("#plan").getByRole("link", { name: "So Cal Snow Avalanche Center" });
+  await link.focus();
+  await page.clock.runFor("01:01");
+  await expect(link).toBeFocused();
 });

@@ -8,9 +8,9 @@ export const SHADE = ["W", "NW", "N", "NE"];
 const SLOTS = 24;
 // how states are listed: the frozen ones first, bare ground last
 const ORDER = [4, 3, 2, 1, 5, 6, 0];
-const thawed = (state) => state === 5 || state === 6;
-const frozen = (state) => state === 3 || state === 4;
-const ordered = (list) => [...new Set(list)].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+export const thawed = (state) => state === 5 || state === 6;
+export const frozen = (state) => state === 3 || state === 4;
+export const ordered = (list) => [...new Set(list)].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
 
 /** The newest hour on one band: the commonest surface and its aspects, then the others. */
 export function nowCard(surface, hasTerrain, band, aspects) {
@@ -24,6 +24,7 @@ export function nowCard(surface, hasTerrain, band, aspects) {
   const all = top.names.length === steep.length;
   return {
     head: all ? text.onAll(top.state, steep.length) : text.on(top.state, top.names.length, steep.length),
+    what: text.what(top.state),
     lines: [
       ...(all ? [] : [{ state: top.state, text: text.names(top.names) }]),
       ...rest.map(({ state, names }) => ({ state, text: text.also(state, names) })),
@@ -87,7 +88,7 @@ function thawLines(goes, at, total) {
 }
 
 // the part of the day the rows cover, when it is not all of it: nothing is said about hours with no file
-function covered(leading, trailing, at) {
+export function covered(leading, trailing, at) {
   if (leading > 0 && trailing > 0) return text.between(at(leading), at(SLOTS - trailing));
   if (leading > 0) return text.since(at(leading));
   return trailing > 0 ? text.upTo(at(SLOTS - trailing)) : undefined;
@@ -138,11 +139,13 @@ export function concernCard(entries) {
   const quiet = entries.filter(({ word }) => word === LEVELS[0]).map(({ name }) => name);
   if (!raised.length) return { head: text.noneRaised, lines: [text.quiet(quiet)] };
   const [top, ...rest] = raised;
+  // the card names directions in words; the panels' own "on N, NE" is kept for entries that carry no list
+  const where = (entry) => (entry.aspects?.length ? text.onSlopes(entry.aspects) : entry.where);
   return {
     head: text.raised(top.name, top.word),
     lines: [
-      text.where(top.where, top.sure),
-      ...rest.map(({ name, word, where, sure }) => text.other(name, word, where, sure)),
+      text.where(where(top), top.sure),
+      ...rest.map((entry) => text.other(entry.name, entry.word, where(entry), entry.sure)),
       ...(quiet.length ? [text.quiet(quiet)] : []),
     ],
   };

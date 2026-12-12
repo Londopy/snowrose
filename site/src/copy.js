@@ -32,42 +32,62 @@ const joined = (items, last) => (items.length < 2 ? items.join("") : `${items.sl
 const and = (items) => joined(items, "and");
 const states = (list) => joined(list.map((state) => lower(SURFACE[state])), "or");
 
+const COMPASS = { N: "north", NE: "northeast", E: "east", SE: "southeast", S: "south", SW: "southwest", W: "west", NW: "northwest" };
+const points = (aspects) => and(aspects.map((name) => COMPASS[name]));
+
+/** Aspects for someone who does not read compass letters: the words, then the letters. Six or seven are said by what is left out. */
+export function facing(aspects) {
+  const rest = Object.keys(COMPASS).filter((name) => !aspects.includes(name));
+  if (!rest.length) return "every direction";
+  if (aspects.length > 5) return `every direction but ${points(rest)} (all but ${rest.join(", ")})`;
+  return `${points(aspects)} (${aspects.join(", ")})`;
+}
+
+/** Where a band sits among a peak's steep bands, lowest first; a peak with one band has nothing to place. */
+export function bandWord(place, count) {
+  if (count < 2) return null;
+  if (place === 0) return "Lower slopes";
+  return place === count - 1 ? "Upper slopes" : "Middle slopes";
+}
+
 // the short version: what the timeline and the levels say, a band at a time
 export const short = {
   heading: "The short version",
-  sub: (band) => `For ${band}. Change the band above.`,
-  now: (time) => `Right now, ${time}`,
+  sub: (word, band) => `${word ? `${word} (${band})` : `For ${band}`}. Change the height above.`,
+  now: (time) => `The snow surface now, ${time}`,
   old: (time, day) => `Newest model hour, ${time} on ${day}`,
-  at: (time) => `At ${time}`,
-  sun: "Sun-facing slopes today",
-  shade: "Shaded slopes today",
-  concerns: "Model concerns today",
-  sunOn: (day) => `Sun-facing slopes on ${day}`,
-  shadeOn: (day) => `Shaded slopes on ${day}`,
-  concernsOn: (day) => `Model concerns on ${day}`,
-  names: (aspects) => `${and(aspects)}.`,
-  on: (state, n, m) => `${SURFACE[state]} on ${n} of ${m} aspects`,
-  onAll: (state, m) => `${SURFACE[state]} on all ${m} aspects`,
-  also: (state, aspects) => `${SURFACE[state]} on ${and(aspects)}.`,
-  noSteepOn: (aspects) => `No steep ground on ${and(aspects)}.`,
-  noSteep: "No steep ground on these aspects",
-  thaws: (n, m) => `Soft or wet on ${n} of ${m} aspects`,
+  at: (time) => `The snow surface at ${time}`,
+  sun: "Slopes the sun reaches, today",
+  shade: "Slopes in shade, today",
+  concerns: "What the model flags today",
+  sunOn: (day) => `Slopes the sun reaches, on ${day}`,
+  shadeOn: (day) => `Slopes in shade, on ${day}`,
+  concernsOn: (day) => `What the model flagged on ${day}`,
+  names: (aspects) => `Slopes facing ${facing(aspects)}.`,
+  what: (state) => `${SURFACE[state]}: ${lower(short.words[state])}`,
+  on: (state, n, m) => `${SURFACE[state]} on ${n} of ${m} slope directions`,
+  onAll: (state, m) => `${SURFACE[state]} on all ${m} slope directions`,
+  also: (state, aspects) => `${SURFACE[state]} on slopes facing ${facing(aspects)}.`,
+  noSteepOn: (aspects) => `No steep ground facing ${facing(aspects)}.`,
+  noSteep: "No steep ground facing these directions",
+  thaws: (n, m) => `Soft or wet on ${n} of ${m} slope directions`,
   noThaw: (part) => ["No soft or wet hours", part].filter(Boolean).join(" "),
   upTo: (time) => `up to ${time}`,
   since: (time) => `from ${time}`,
   between: (from, to) => `from ${from} to ${to}`,
-  already: (list, time, aspects) => `Already ${states(list)} at ${time}${aspects ? ` on ${and(aspects)}` : ""}.`,
+  already: (list, time, aspects) => `Already ${states(list)} at ${time}${aspects ? ` on slopes facing ${facing(aspects)}` : ""}.`,
   noneRaised: "Concerns: none noted",
   allDay: (list, part = "all day") => `${upper(states(list))} ${part}.`,
-  about: (time) => `About ${time}`,
-  span: (from, to) => `${upper(from)} to ${to}`,
-  before: (time, list) => `Before ${time}: ${states(list)}.`,
-  turns: (when, list) => `${when}: turns ${states(list)}.`,
-  refreezes: (when, aspects) => `${when}: refreezes${aspects ? ` on ${and(aspects)}` : ""}.`,
-  becomes: (aspects, state, time) => `${and(aspects)}: ${lower(SURFACE[state])} from ${time}.`,
-  becomesBetween: (aspects, state, from, to) => `${and(aspects)}: ${lower(SURFACE[state])} from between ${from} and ${to}.`,
-  still: (list, aspects) => `Still ${states(list)} at midnight on ${and(aspects)}.`,
-  stays: (aspects, list, part = "all day") => `${and(aspects)}: ${states(list)} ${part}.`,
+  about: (time) => `about ${time}`,
+  span: (from, to) => `between ${from} and ${to}`,
+  before: (time, list) => `${upper(states(list))} until about ${time}.`,
+  turns: (when, list) => `${upper(states(list))} from ${when}.`,
+  refreezes: (when, aspects) => `Freezes again from ${when}${aspects ? ` on slopes facing ${facing(aspects)}` : ""}.`,
+  becomes: (aspects, state, time) => `Slopes facing ${facing(aspects)}: ${lower(SURFACE[state])} from ${time}.`,
+  becomesBetween: (aspects, state, from, to) => `Slopes facing ${facing(aspects)}: ${lower(SURFACE[state])} from between ${from} and ${to}.`,
+  still: (list, aspects) => `Still ${states(list)} at midnight on slopes facing ${facing(aspects)}.`,
+  stays: (aspects, list, part = "all day") => `Slopes facing ${facing(aspects)}: ${states(list)} ${part}.`,
+  onSlopes: (aspects) => `on slopes facing ${facing(aspects)}`,
   raised: (name, word) => `${name}: ${word}`,
   where: (where, sure) => [upper(where), sure].filter(Boolean).map((said) => `${said}.`).join(" "),
   other: (name, word, where, sure) => [`${name}: ${word} ${where}`, sure].filter(Boolean).map((said) => `${said}.`).join(" "),
@@ -124,9 +144,10 @@ export const home = {
 export const page = {
   brand: "Snowrose",
   allAreas: "All areas",
+  gotIt: "Got it",
   skip: "Skip to the model output",
   sections: "Sections",
-  nav: { short: "Short version", surface: "Surface", today: "Today", concerns: "Concerns", next: "Next days", past: "Last 14 days", map: "Map", record: "Record", archive: "Archive" },
+  nav: { short: "Short version", plan: "Plan", surface: "Surface", today: "Today", concerns: "Concerns", next: "Next days", past: "Last 14 days", map: "Map", record: "Record", archive: "Archive" },
   hourEnded: (time, date) => `Model hour ended ${time} on ${date}.`,
   centerBefore: "For avalanche forecasts see the ",
   centerAfter: ".",
@@ -170,6 +191,68 @@ export const surface = {
   flat: "No steep ground",
   zone: (zone, surfaceState, onGround) => `${zone}. Surface: ${surfaceState}. Snow on the ground: ${onGround}.`,
   levels: "Its levels are under Concerns.",
+};
+
+// what the day's model output means for someone planning a trip: facts and things to check, never what to do
+export const plan = {
+  heading: "Plan with this",
+  lead: "This page does not tell you whether to go. That call is yours.",
+  expect: "What to expect, by time of day",
+  means: "What that means",
+  check: "Check before you leave",
+  trail: "On the trail, the model is wrong for today if",
+  estimate: "The model is an estimate. What you see on the mountain outranks it.",
+  noSteep: "No steep ground in this band.",
+  before: (time, list) => `Before ${time}: ${states(list)} on every steep slope.`,
+  after: (time, list) => `After ${time}: ${states(list)} on every steep slope.`,
+  refrozen: (time) => `After ${time}: freezes again.`,
+  allDay: (list, part = "all day") => `${upper(states(list))} ${part} on every steep slope.`,
+  window: (span, held) => `${span}: ${held}.`,
+  between: (from, to) => `${upper(from)} to ${to}`,
+  until: (time) => `Until ${time}`,
+  from: (time) => `From ${time}`,
+  whole: "All day",
+  known: "In the hours the model has",
+  held: (kinds, stops, where, rest, starts, ends) => {
+    const differ = [starts && `starts ${starts}`, ends && `ends ${ends}`].filter(Boolean).join(" and ");
+    return `${states(kinds)}${stops ? " on and off" : ""} ${where}${rest ? `, ${rest}` : ""}${differ ? `. Slopes differ: it ${differ}` : ""}`;
+  },
+  everywhere: "on every steep slope",
+  sunny: "where the sun reaches",
+  shady: "in shade",
+  facing: (aspects) => `on slopes facing ${facing(aspects)}`,
+  inShade: (list) => `${states(list)} in shade`,
+  inSun: (list) => `${states(list)} where the sun reaches`,
+  others: (list) => `${states(list)} on the other steep slopes`,
+  named: (state) => `${SURFACE[state]}.`,
+  weather: (cold, warm, wind, snow, rain) => `Air at this height: ${cold} to ${warm}. Strongest ridge wind: ${wind}. New snow: ${snow}. Rain: ${rain}.`,
+  // indexed by the surface class
+  surface: [
+    "Bare ground or rock, or almost no snow, in the model.",
+    "New dry snow. The model does not say how well it has stuck to the snow under it.",
+    "Wind-packed snow can be soft or hard, and scoured in places.",
+    "Older dry snow that is not new, wind-packed or a refrozen crust. The model does not say how hard it is.",
+    "A slip on ice is hard to stop.",
+    "Soft snow has meltwater at the surface. Steps sink in.",
+    "Wet snow is heavy. It is wet through from melt or rain.",
+  ],
+  problem: {
+    storm: "New snow can break away where it sits on the old surface.",
+    wind: "Wind has moved snow onto some slopes. Drifted snow forms slabs that can break away.",
+    wet: "Meltwater or rain is weakening the snow. Wet slides are most common in long or strong warm spells and when rain falls on snow.",
+    persistent: "A weak layer is buried in the snow. It can be triggered long after the storm that buried it.",
+  },
+  level: (name, word, where) => `${name}: ${word}${where ? ` ${where}` : ""}.`,
+  forecast: ["Read today's forecast from the ", ". This page is not one."],
+  summit: "Check the mountain weather for the summit, not the trailhead.",
+  age: (time, ago) => `This page's newest hour ended ${time}, ${ago}.`,
+  old: (ago) => `This page's newest hour ended ${ago}. Read all of it as old.`,
+  signs: [
+    "the snow underfoot is harder or softer than this page shows for the hour",
+    "there is new snow it does not show, or wind is moving snow",
+    "cracks shoot out from your steps, the snow settles with a whumpf, or there are recent avalanches",
+    "cloud, rain or warmth arrives that it does not show",
+  ],
 };
 
 export const today = {

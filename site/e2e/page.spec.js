@@ -8,8 +8,8 @@ const baldy = hour.peaks.baldy;
 test("the notice, the center link and the cannot-see line show without a click", async ({ page }) => {
   await open(page);
   await expect(page.getByText(hour.notice)).toBeVisible();
-  await expect(page.getByRole("link", { name: "So Cal Snow Avalanche Center" })).toHaveAttribute("href", "https://socalsnow.org");
-  await expect(page.getByText("The model cannot see cornices, gully cross-loading, rockfall or when cloud arrives.")).toBeVisible();
+  await expect(page.getByRole("note").getByRole("link", { name: "So Cal Snow Avalanche Center" })).toHaveAttribute("href", "https://socalsnow.org");
+  await expect(page.getByRole("note").getByText("The model cannot see cornices, gully cross-loading, rockfall or when cloud arrives.")).toBeVisible();
 });
 
 test("the peak, how old its newest hour is, and only bands with steep ground", async ({ page }) => {
@@ -231,16 +231,17 @@ test("the short version reads the picked band from the same files as the timelin
   await open(page);
   const cards = page.locator("#short .card");
   await expect(cards).toHaveCount(4);
-  await expect(cards.nth(0)).toContainText("Right now, 9 pm");
-  await expect(cards.nth(0)).toContainText("Ice on 6 of 8 aspects");
-  await expect(cards.nth(0)).toContainText("E, SE, S, SW, W and NW.");
-  await expect(cards.nth(1)).toContainText("Soft or wet on 4 of 4 aspects");
+  await expect(cards.nth(0)).toContainText("The snow surface now, 9 pm");
+  await expect(cards.nth(0)).toContainText("Ice on 6 of 8 slope directions");
+  await expect(cards.nth(0)).toContainText("Slopes facing every direction but north and northeast (all but N, NE).");
+  await expect(cards.nth(0)).toContainText("Ice: a refrozen melt crust with little or no new snow on it.");
+  await expect(cards.nth(1)).toContainText("Soft or wet on 4 of 4 slope directions");
   await expect(cards.nth(3)).toContainText("Wet snow: watch");
-  await expect(cards.nth(3)).toContainText("On E, SE, S, SW, W.");
+  await expect(cards.nth(3)).toContainText("On slopes facing east, southeast, south, southwest and west (E, SE, S, SW, W).");
   await expect(cards.nth(3)).toContainText("New snow, wind-drifted snow and buried weak layer: none noted.");
   const sunny = await cards.nth(1).textContent();
   await page.locator(".bands button").first().click();
-  await expect(page.locator("#short")).toContainText("For 7,500 to 8,500 ft.");
+  await expect(page.locator("#short")).toContainText("Lower slopes (7,500 to 8,500 ft). Change the height above.");
   await expect(cards.nth(1)).not.toHaveText(sunny);
 });
 
@@ -249,7 +250,7 @@ test("the short version's thaw hours are the timeline's own", async ({ page }) =
   // every sun-facing row says wet from 8 am or 9 am, and the card gives that span
   for (const name of ["E", "SE", "S"]) await expect(page.locator("#today .row", { has: page.locator(`[data-key="today:${name}"]`) })).toContainText("Wet from 8 am.");
   await expect(page.locator("#today .row", { has: page.locator('[data-key="today:SW"]') })).toContainText("Wet from 9 am.");
-  await expect(page.locator("#short .card").nth(1)).toContainText("8 am to 9 am: turns wet.");
+  await expect(page.locator("#short .card").nth(1)).toContainText("Wet from between 8 am and 9 am.");
 });
 
 test("the glossary is closed until asked for and defines each surface word", async ({ page }) => {
@@ -333,6 +334,39 @@ test("a zone picked on the surface rose is read beside it, with a way to its lev
   await page.locator("#zone-brief a").click();
   await expect(page.locator("#zone h3")).toBeVisible();
   await expect(page.locator("#zone h3")).toHaveText("SE, 9,500 to 10,500 ft");
+});
+
+test("Plan with this sits under the short version, open on a first visit, and decides nothing", async ({ page }) => {
+  await open(page, { panels: "default" });
+  const plan = page.locator("#plan");
+  await expect(plan).toHaveAttribute("open", "");
+  expect(await page.evaluate(() => {
+    const before = (a, b) => Boolean(document.getElementById(a).compareDocumentPosition(document.getElementById(b)) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return before("short", "plan") && before("plan", "surface");
+  })).toBe(true);
+  await expect(plan).toContainText("This page does not tell you whether to go. That call is yours.");
+  await expect(plan.locator("h3")).toHaveText([
+    "What to expect, by time of day", "What that means", "Check before you leave", "On the trail, the model is wrong for today if",
+  ]);
+  const first = await plan.locator(".planblock").first().locator("li").first().textContent();
+  await expect(plan.locator(".take")).toHaveText(first);
+  await expect(plan.locator(".planblock").first()).toContainText(
+    "8 am to 5 pm: wet on slopes facing east, southeast, south, southwest and west (E, SE, S, SW, W), ice, firm or wind-affected on the other steep slopes.");
+  await expect(plan.locator(".planblock").first()).toContainText("Air at this height:");
+  await expect(plan).toContainText("Ice. A slip on ice is hard to stop.");
+  await expect(plan).toContainText("Wet snow: watch on slopes facing east, southeast, south, southwest and west (E, SE, S, SW, W).");
+  await expect(plan.getByRole("link", { name: "So Cal Snow Avalanche Center" })).toHaveAttribute("href", "https://socalsnow.org");
+  await expect(plan).toContainText("This page's newest hour ended 9 pm, 20 minutes ago.");
+  await expect(plan).toContainText("cracks shoot out from your steps");
+  await expect(page.locator(".masthead nav").getByRole("link", { name: "Plan", exact: true })).toHaveAttribute("href", "#plan");
+});
+
+test("the plan follows the picked band", async ({ page }) => {
+  await open(page);
+  const expectBlock = page.locator("#plan .planblock").first();
+  const upper = await expectBlock.textContent();
+  await page.locator(".bands button").first().click();
+  await expect(expectBlock).not.toHaveText(upper);
 });
 
 test("a panel closed by hand stays closed when the page is drawn again", async ({ page }) => {
