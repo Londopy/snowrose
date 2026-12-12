@@ -6,7 +6,7 @@ import { h } from "./dom.js";
 import { chevron, windArrow } from "./icons.js";
 import { levelList } from "./levels.js";
 import { chart, hours } from "./outlook.js";
-import { pastTable, pastTake } from "./past.js";
+import { pastChart, pastTable, pastTake } from "./past.js";
 import { legend, patternsOn, setPatterns } from "./patterns.js";
 import { rose } from "./rose.js";
 import { concernCard, nowCard, SHADE, slopeCard, SUN } from "./short.js";
@@ -395,16 +395,30 @@ function drawNext() {
 }
 
 function drawPast() {
-  const was = part("past").querySelector(".scroll")?.scrollLeft;
+  const scrolls = () => [...part("past").querySelectorAll(".scroll")];
+  const was = scrolls().map((el) => el.scrollLeft);
+  const table = h("div", { id: "past-table", hidden: kept("table", false) ? null : "" }, pastTable(view.past, state.peak, state.band));
+  const toggle = h("button", {
+    type: "button", class: "plain", "aria-expanded": String(!table.hidden), "aria-controls": "past-table", "data-key": "past:table",
+    onclick() {
+      table.hidden = !table.hidden;
+      keep("table", !table.hidden);
+      toggle.setAttribute("aria-expanded", String(!table.hidden));
+      const scroll = table.querySelector(".scroll");
+      scroll.scrollLeft = scroll.scrollWidth;
+    },
+  }, copy.past.chart.table);
   fill("past", [copy.past.heading, " ", h("small", {}, bandText(state.band))], pastTake(view.past, state.peak, state.band),
-    pastTable(view.past, state.peak, state.band),
+    pastChart(view.past, state.peak, state.band),
     h("p", { class: "hint", "data-earlier": "", hidden: "" }, copy.past.earlier),
     h("p", { class: "hint" }, copy.past.hint),
+    h("p", { class: "actions" }, toggle),
+    table,
   );
   // the newest day is the last column; start with it in view, and stay where the reader scrolled to
-  const scroll = part("past").querySelector(".scroll");
-  scroll.scrollLeft = was ?? scroll.scrollWidth;
-  part("past").querySelector("[data-earlier]").hidden = scroll.scrollWidth <= scroll.clientWidth;
+  scrolls().forEach((scroll, i) => { scroll.scrollLeft = was[i] ?? scroll.scrollWidth; });
+  const [strip] = scrolls();
+  part("past").querySelector("[data-earlier]").hidden = strip.scrollWidth <= strip.clientWidth;
 }
 
 function drawSteep() {

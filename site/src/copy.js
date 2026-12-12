@@ -264,6 +264,15 @@ export const past = {
   windFrom: (speed, point) => `${speed} from ${point}`,
   turned: (n, m) => `${n} of ${m} aspects`,
   partForecast: "part forecast",
+  chart: {
+    region: "Last 14 days at this band, as bars",
+    rows: { snow: "New snow", air: "Air, freezing dashed", range: "Warmest / coldest, \u00b0F", wind: "Strongest ridge wind, mph", turned: "Froze and thawed" },
+    snow: (inches) => (inches < 0.05 ? "a trace" : `${inches.toFixed(1)} in`),
+    range: (warm, cold) => `${Math.round(warm)}\u00b0 / ${Math.round(cold)}\u00b0`,
+    wind: (speed, point) => `${speed} ${point}`,
+    turned: (n, m) => `${n} of ${m}`,
+    table: "Show as table",
+  },
   earlier: "Earlier days are to the left.",
   hint: "New snow is its water times ten. Froze and thawed counts the band's steep aspects that were frozen at one hour and soft or wet at another.",
 };

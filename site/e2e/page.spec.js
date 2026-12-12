@@ -307,12 +307,12 @@ test("a link to a closed panel opens it", async ({ page }) => {
   await open(page, { query: "?peak=baldy#next", panels: "default" });
   await expect(page.locator("#next .rows").first()).toBeVisible();
   await page.locator(".masthead nav").getByRole("link", { name: "Last 14 days" }).click();
-  await expect(page.locator("#past table")).toBeVisible();
+  await expect(page.locator("#past .days")).toBeVisible();
   await page.locator("#past summary").click();
-  await expect(page.locator("#past table")).toBeHidden();
+  await expect(page.locator("#past .days")).toBeHidden();
   // the same link again: the hash does not change, the panel still opens
   await page.locator(".masthead nav").getByRole("link", { name: "Last 14 days" }).click();
-  await expect(page.locator("#past table")).toBeVisible();
+  await expect(page.locator("#past .days")).toBeVisible();
 });
 
 test("a zone picked on the surface rose is read beside it, with a way to its levels", async ({ page }) => {
@@ -325,4 +325,24 @@ test("a zone picked on the surface rose is read beside it, with a way to its lev
   await page.locator("#zone-brief a").click();
   await expect(page.locator("#zone h3")).toBeVisible();
   await expect(page.locator("#zone h3")).toHaveText("SE, 9,500 to 10,500 ft");
+});
+
+test("the last 14 days are bars first, with the table behind a button the browser remembers", async ({ page }) => {
+  await open(page, { panels: "default" });
+  await page.locator("#past summary").click();
+  const strip = page.getByRole("region", { name: "Last 14 days at this band, as bars" });
+  await expect(strip.locator("li.dcol")).toHaveCount(14);
+  const storm = strip.locator("li[data-day='2026-12-01']");
+  await expect(storm).toContainText("New snow: 51.4 in");
+  await expect(storm).toContainText("Warmest / coldest, \u00b0F: 32\u00b0 / 22\u00b0");
+  await expect(storm).toContainText("Strongest ridge wind, mph: 50 S");
+  await expect(page.locator("#past table")).toBeHidden();
+  const button = page.getByRole("button", { name: "Show as table" });
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#past td[data-day='2026-12-01'][data-row='rain']")).toBeVisible();
+  // the open panel and the shown table both come back
+  await page.reload();
+  await expect(page.locator("#past table")).toBeVisible();
 });
