@@ -276,6 +276,11 @@ Only zones with steep terrain are counted.
 The `hindcast` branch holds the same `points/` files for ten past winters, and beside them what
 the Sentinel-2 satellites saw on each zone:
 
+The `hindcast-avy` branch holds `points/` files in the same format for forecast zones outside
+Southern California, the ones whose published danger ratings the experimental danger model on the
+`snowrose-avy` branch learns from. There the "area" is a forecast zone and the "peaks" are the points
+listed for it in `src/socal_snow/avy/zones.toml`. The ratings themselves are not in this repository.
+
 ```
 snowcover/<area>/<winter>.json      one file per area and winter; the winter is the year it starts in
 ```
