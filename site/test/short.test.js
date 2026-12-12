@@ -179,7 +179,7 @@ test("concerns lead with the highest raised level and list the rest as none note
 test("concerns with nothing raised say none noted for all four", () => {
   const card = concernCard(["New snow", "Wind-drifted snow", "Wet snow", "Buried weak layer"].map(quiet));
   assert.equal(card.head, "Concerns: none noted");
-  assert.deepEqual(card.lines, ["New snow, wind-drifted snow, wet snow and buried weak layer."]);
+  assert.deepEqual(card.lines, ["New snow, wind-drifted snow, wet snow and buried weak layer: none noted."]);
 });
 
 test("a concern with no confidence published is said without one", () => {

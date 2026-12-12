@@ -268,7 +268,7 @@ test("a first visit finds the surface and today open and the rest closed, each w
   for (const id of OPEN) await expect(page.locator(`#${id}`)).toHaveAttribute("open", "");
   for (const id of SHUT) await expect(page.locator(`#${id}`)).not.toHaveAttribute("open");
   await expect(page.locator("#concerns .take")).toHaveText("New snow, wind-drifted snow, wet snow and buried weak layer: none noted.");
-  await expect(page.locator("#next .take")).toHaveText("Wed 9 Dec: Wet snow: watch. Thu 10 Dec: Wet snow: watch.");
+  await expect(page.locator("#next .take")).toHaveText("Wed 9 Dec: Wet snow: watch. Thu 10 Dec to 4 pm: Wet snow: watch.");
   await expect(page.locator("#past .take")).toContainText("of new snow on Tue 1 Dec. Coldest 15°F on");
   await expect(page.locator("#steep .take")).toHaveText("The largest share faces NE, 8,500 to 9,500 ft.");
   await expect(page.locator("#next .rows").first()).toBeHidden();
@@ -322,9 +322,40 @@ test("a zone picked on the surface rose is read beside it, with a way to its lev
   const zone = hour.peaks.baldy;
   await expect(page.locator("#zone-brief")).toContainText(`SE, 9,500 to 10,500 ft. Surface: ${["No snow", "Powder", "Wind-affected", "Firm", "Ice", "Soft", "Wet"][zone.surface[27]]}. Snow on the ground: ${(zone.swe_mm[27] / 25.4).toFixed(1)} in of water.`);
   await expect(page.locator("#zone-brief")).toHaveAttribute("aria-live", "polite");
+  // a live region speaks only when it is the same node whose words changed
+  await page.locator("#zone-brief").evaluate((node) => {
+    window.brief = node;
+  });
+  await page.locator('#surface [data-zone="28"]').click();
+  await expect(page.locator("#zone-brief")).toContainText("S, 9,500 to 10,500 ft.");
+  expect(await page.evaluate(() => window.brief === document.getElementById("zone-brief"))).toBe(true);
+  await page.locator('#surface [data-zone="27"]').click();
   await page.locator("#zone-brief a").click();
   await expect(page.locator("#zone h3")).toBeVisible();
   await expect(page.locator("#zone h3")).toHaveText("SE, 9,500 to 10,500 ft");
+});
+
+test("a panel closed by hand stays closed when the page is drawn again", async ({ page }) => {
+  await open(page, { panels: "default", ticking: true });
+  await page.locator(".masthead nav").getByRole("link", { name: "Next days" }).click();
+  await expect(page.locator("#next")).toHaveAttribute("open", "");
+  await page.locator("#next > summary").click();
+  await expect(page.locator("#next")).not.toHaveAttribute("open");
+  // the ten-minute refresh draws everything again, with the hash still in the address
+  const again = page.waitForResponse((response) => response.url().endsWith("out/baldy/latest.json"));
+  await page.clock.runFor("10:00");
+  await again;
+  await expect(page.locator(".sub")).toContainText("30 minutes ago");
+  await expect(page.locator("#next")).not.toHaveAttribute("open");
+});
+
+test("with motion on, each day's snow stays inside its own column", async ({ page }) => {
+  await open(page);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const col = page.locator("#past li.dcol").first();
+  const [outer, inner] = [await col.boundingBox(), await col.locator(".snow").boundingBox()];
+  expect(inner.y).toBeGreaterThanOrEqual(outer.y);
+  expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height + 1);
 });
 
 test("the last 14 days are bars first, with the table behind a button the browser remembers", async ({ page }) => {
@@ -335,7 +366,7 @@ test("the last 14 days are bars first, with the table behind a button the browse
   const storm = strip.locator("li[data-day='2026-12-01']");
   await expect(storm).toContainText("New snow: 51.4 in");
   await expect(storm).toContainText("Warmest / coldest, \u00b0F: 32\u00b0 / 22\u00b0");
-  await expect(storm).toContainText("Strongest ridge wind, mph: 50 S");
+  await expect(storm).toContainText("Strongest ridge wind, mph from: 50 S");
   await expect(page.locator("#past table")).toBeHidden();
   const button = page.getByRole("button", { name: "Show as table" });
   await expect(button).toHaveAttribute("aria-expanded", "false");

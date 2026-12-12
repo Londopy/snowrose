@@ -52,7 +52,7 @@ function frame(sections, area, top, ...content) {
   app.replaceChildren(
     h("a", { class: "skip", href: "#main" }, copy.page.skip),
     patterns(),
-    h("header", { class: "top" }, roseMark({ class: "watermark" }, [11, 8, 5, 2]), h("i", { class: "snow", "aria-hidden": "true" }), h("div", { class: "wrap" },
+    h("header", { class: "top" }, roseMark({ class: "watermark" }, [11, 8, 5, 2]), h("i", { class: "flakes", "aria-hidden": "true" }), h("div", { class: "wrap" },
       h("div", { class: "masthead" },
         h("a", { class: "brand", href: "./" }, roseMark({ class: "logo", width: 30, height: 30 }, [10, 5.5]),
           h("span", {}, copy.page.brand, area ? [" ", h("small", {}, AREA_NAMES[area])] : null)),

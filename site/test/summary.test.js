@@ -20,9 +20,9 @@ test("an area's numbers are named and given, each on its own", () => {
   const made = card(ENTRY, NAMES);
   assert.deepEqual(made.stats, [
     ["New snow, last 3 days", "1.6 in (4 mm of water)"],
-    ["Last storm snow level", "6,000 ft"],
+    ["Last storm snow level", "about 6,000 ft"],
     ["Coldest last night, 9,000 ft", "25\u00b0F"],
-    ["Ridge wind", "25 mph W"],
+    ["Ridge wind", "25 mph from W"],
   ]);
   assert.equal(made.ice.text, "Ice on 12 of 160 steep zones");
   assert.equal(made.ice.share, 12 / 160);
@@ -34,7 +34,7 @@ test("nothing to report is said too, and a night with no hours is left out", () 
   assert.deepEqual(made.stats, [
     ["New snow, last 3 days", "None"],
     ["Last storm snow level", "No storm in 14 days"],
-    ["Ridge wind", "25 mph W"],
+    ["Ridge wind", "25 mph from W"],
   ]);
   assert.deepEqual(made.tags, [{ level: 0, text: "Concerns: none noted" }]);
 });

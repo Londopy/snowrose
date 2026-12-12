@@ -695,7 +695,7 @@ h3 {
 }
 
 /* faces are flat colour until the reader asks for patterns; forecast hours keep their hatch */
-[data-patterns="off"] .defs pattern:not(#p-fc) > :not(rect) {
+[data-patterns="off"] .defs pattern:not(#p-fc, #p-flat) > :not(rect) {
   display: none;
 }
 
@@ -2033,6 +2033,11 @@ h3 {
   background: var(--quiet);
 }
 
+[data-old] .tag {
+  background: var(--tint);
+  color: var(--ink);
+}
+
 .peaklist {
   list-style: none;
   display: flex;
@@ -2263,7 +2268,7 @@ h3 {
   }
 }
 
-.snow {
+.flakes {
   display: none;
 }
 
@@ -2276,7 +2281,7 @@ h3 {
     animation: turn 240s linear infinite;
   }
 
-  .snow {
+  .flakes {
     position: absolute;
     inset: -12rem 0 0;
     display: block;

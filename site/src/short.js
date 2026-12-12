@@ -136,7 +136,7 @@ export function slopeCard(day, band, aspects, group, firstValid) {
 export function concernCard(entries) {
   const raised = entries.filter(({ word }) => word !== LEVELS[0]).sort((a, b) => LEVELS.indexOf(b.word) - LEVELS.indexOf(a.word));
   const quiet = entries.filter(({ word }) => word === LEVELS[0]).map(({ name }) => name);
-  if (!raised.length) return { head: text.noneRaised, lines: [text.allQuiet(quiet)] };
+  if (!raised.length) return { head: text.noneRaised, lines: [text.quiet(quiet)] };
   const [top, ...rest] = raised;
   return {
     head: text.raised(top.name, top.word),

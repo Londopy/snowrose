@@ -255,7 +255,17 @@ test("an archive hour's short version speaks of that day and stops at its last h
 test("with no file for today the short version says so and guesses nothing", async ({ page }) => {
   await open(page, { now: "2026-12-12T05:20:00Z" });
   const cards = page.locator("#short .card");
+  await expect(cards.nth(0)).toContainText("Newest model hour, 9 pm on Tue 8 Dec");
+  await expect(cards.nth(0)).not.toContainText("Right now");
   await expect(cards.nth(1)).toContainText("The newest run does not reach today.");
   await expect(cards.nth(3)).toContainText("The newest run does not reach today.");
   await expect(cards.nth(1).locator(".steps")).toHaveCount(0);
+});
+
+test("a hash the browser cannot decode does not stop the clock", async ({ page }) => {
+  const problems = await open(page, { query: "?peak=baldy#%E0%A4%A", ticking: true });
+  await expect(page.locator(".sub")).toContainText("20 minutes ago");
+  await page.clock.runFor("01:00");
+  await expect(page.locator(".sub")).toContainText("21 minutes ago");
+  expect(problems).toEqual([]);
 });

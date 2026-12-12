@@ -13,8 +13,9 @@ test("with patterns on a face keeps its marks", () => {
   assert.equal(faced("p-l2", FILLS["p-l2"], true), FILLS["p-l2"]);
 });
 
-test("forecast hours stay hatched either way, since colour alone cannot mark them", () => {
+test("forecast hours and ground that is not steep stay marked either way, since colour alone cannot tell them", () => {
   assert.equal(faced("p-fc", FILLS["p-fc"], false), FILLS["p-fc"]);
+  assert.equal(faced("p-flat", FILLS["p-flat"], false), FILLS["p-flat"]);
 });
 
 test("with patterns off no two faces of one key share a colour", () => {

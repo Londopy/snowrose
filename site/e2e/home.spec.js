@@ -26,9 +26,9 @@ test("an area gives its numbers by name, and the header says how old the newest 
   await expect(crest.locator(".sub")).toHaveCount(0);
   await expect(crest.locator(".stats div")).toHaveText([
     "New snow, last 3 daysNone",
-    "Last storm snow level8,200 ft",
+    "Last storm snow levelabout 8,200 ft",
     "Coldest last night, 9,000 ft19°F",
-    "Ridge wind28 mph N",
+    "Ridge wind28 mph from N",
   ]);
   await expect(crest.locator(".ice p")).toHaveText("Ice on 92 of 160 steep zones");
   await expect(crest.locator(".tag")).toHaveText(["Concerns: none noted"]);
@@ -60,12 +60,17 @@ test("each area links to its first peak and lists every peak", async ({ page }) 
 });
 
 test("an area more than 6 hours old is greyed and says its age", async ({ page }) => {
-  const jacinto = { ...overview.areas.jacinto, valid: "2026-12-08T22:00Z" };
+  const concerns = [{ problem: "wet", level: 2, peak: "san_jacinto" }];
+  const jacinto = { ...overview.areas.jacinto, valid: "2026-12-08T22:00Z", concerns };
   await home(page, { replace: { "overview.json": { ...overview, areas: { ...overview.areas, jacinto } } } });
   const old = area(page, "San Jacinto");
   await expect(old).toHaveAttribute("data-old", "");
   await expect(old.locator(".sub")).toHaveText("Newest model hour ended 2 pm on 8 December, 7 hours ago. Read these as old.");
   await expect(area(page, "Big Bear")).not.toHaveAttribute("data-old");
+  // an old level keeps its words and gives up its colour
+  await expect(old.locator(".tag")).toContainText("Wet snow: elevated");
+  const face = (tag) => tag.evaluate((node) => getComputedStyle(node).backgroundColor);
+  expect(await face(old.locator(".tag"))).toBe(await face(area(page, "Big Bear").locator(".tag")));
 });
 
 test("an area with no hours says there is no run yet and keeps its peaks", async ({ page }) => {

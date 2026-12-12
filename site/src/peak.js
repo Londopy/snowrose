@@ -13,7 +13,7 @@ import { concernCard, nowCard, SHADE, slopeCard, SUN } from "./short.js";
 import { keep, kept } from "./store.js";
 import terrain from "./terrain.json" with { type: "json" };
 import { axis, dayRows } from "./strip.js";
-import { ageHours, clock, dateLabel, dayLabel, hourOf, isStale } from "./time.js";
+import { ageHours, clock, dateLabel, dayAt, dayLabel, hourOf, isStale, slotStart } from "./time.js";
 import { compass, fahrenheit, feet, inches, mph } from "./units.js";
 import { why } from "./why.js";
 import { bandFeet, countState, steepBands, topOfBand } from "./zones.js";
@@ -35,6 +35,8 @@ let state;
 let chartAt = 0;
 let onMap = null;
 let mapMode = "slope";
+let revealed = "";
+let brief;
 
 /** Forget the drawn peak, so links made while nothing is drawn do not point into it, and let its map go. */
 export function clear() {
@@ -67,7 +69,8 @@ export function show(next, ofArea) {
   area = ofArea;
   state = readState();
   draw();
-  reveal(location.hash);
+  // a redraw leaves a panel the reader has closed since alone
+  if (location.hash !== revealed) reveal(location.hash);
 }
 
 // main.js routes on popstate, so a pushed address is announced the same way
@@ -100,9 +103,20 @@ function setPanels(open) {
   keepPanels();
 }
 
+// a hash a browser will not decode names nothing on the page
+function named(hash) {
+  try {
+    return decodeURIComponent(hash.slice(1));
+  } catch (err) {
+    if (err instanceof URIError) return "";
+    throw err;
+  }
+}
+
 // a link to a panel, or to something inside one, opens it
 function reveal(hash) {
-  const target = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+  revealed = hash;
+  const target = hash.length > 1 ? document.getElementById(named(hash)) : null;
   const panel = target?.closest("details[data-panel]");
   if (!panel || panel.open) return;
   panel.open = true;
@@ -202,14 +216,24 @@ function zoneBrief() {
 function drawSurface() {
   const now = view.hour.peaks[state.peak];
   const zones = zonesOf(now.has_terrain, (z) => [`p-s${now.surface[z]}`, copy.SURFACE[now.surface[z]]]);
-  fill("surface", copy.surface.heading(clock(view.hour.valid)), copy.surface.count(...countState(now.surface, now.has_terrain, ICE)),
-    h("div", { class: "beside" },
-      rose({ id: "surface", label: copy.surface.rose, zones, aspects: view.head.aspects, band: state.band, picked: picked(), onPick: pickZone }),
-      h("div", {},
-        // with Concerns open its own reader speaks; one of the two is enough
-        h("div", { id: "zone-brief", class: "zone-read", "aria-live": part("concerns").open ? null : "polite" }, zoneBrief()),
-        h("p", { class: "hint" }, copy.surface.hint),
-        legend([...[1, 2, 3, 4, 5, 6, 0].map((c) => [`p-s${c}`, copy.SURFACE[c]]), ["p-flat", copy.surface.flat]]))));
+  const drawn = rose({ id: "surface", label: copy.surface.rose, zones, aspects: view.head.aspects, band: state.band, picked: picked(), onPick: pickZone });
+  const head = [copy.surface.heading(clock(view.hour.valid)), copy.surface.count(...countState(now.surface, now.has_terrain, ICE))];
+  // the zone reader stays where it is from one draw to the next: a live region speaks when its words change, not when it is put back
+  if (brief?.isConnected) {
+    fill("surface", ...head);
+    part("surface-body").querySelector(".rose").replaceWith(drawn);
+  } else {
+    brief = h("div", { id: "zone-brief", class: "zone-read" });
+    fill("surface", ...head,
+      h("div", { class: "beside" }, drawn,
+        h("div", {}, brief,
+          h("p", { class: "hint" }, copy.surface.hint),
+          legend([...[1, 2, 3, 4, 5, 6, 0].map((c) => [`p-s${c}`, copy.SURFACE[c]]), ["p-flat", copy.surface.flat]]))));
+  }
+  // with Concerns open its own reader speaks; one of the two is enough
+  if (part("concerns").open) brief.removeAttribute("aria-live");
+  else brief.setAttribute("aria-live", "polite");
+  brief.replaceChildren(zoneBrief());
 }
 
 // the confidence line for a share of agreeing runs; an archive hour is read as it stood, with weather of its own hour
@@ -265,11 +289,18 @@ function drawShort() {
       h("h2", { id: "short-h" }, copy.short.heading),
       h("p", { class: "aside" }, copy.short.sub(bandText(state.band)))),
     h("div", { class: "cards" },
-      card((view.at ? copy.short.at : copy.short.now)(clock(view.hour.valid)), nowCard(now.surface, now.has_terrain, state.band, view.head.aspects)),
+      card(nowLabel(), nowCard(now.surface, now.has_terrain, state.band, view.head.aspects)),
       card(said ? copy.short.sunOn(said) : copy.short.sun, slopes(SUN)),
       card(said ? copy.short.shadeOn(said) : copy.short.shade, slopes(SHADE)),
       card(said ? copy.short.concernsOn(said) : copy.short.concerns, levels())),
   );
+}
+
+// a newest hour that is old is not "now"
+function nowLabel() {
+  const time = clock(view.hour.valid);
+  if (view.at) return copy.short.at(time);
+  return isStale(view.hour.valid, view.now) ? copy.short.old(time, dayAt(view.hour.valid)) : copy.short.now(time);
 }
 
 function glossary() {
@@ -372,8 +403,12 @@ function drawNext() {
     return;
   }
   const made = view.outlook.issued;
-  const takes = view.next.filter(({ summary }) => summary)
-    .map(({ day, summary }) => copy.next.take(dayLabel(day), concernCard(dayEntries(day, summary.peaks[state.peak])).head));
+  // a day the outlook stops in is named up to that hour: nothing is said about the rest of it
+  const takes = view.next.filter(({ summary }) => summary).map(({ day, summary }) => {
+    const known = summary.peaks[state.peak].surface[0].replace(/-+$/, "").length;
+    const until = known < 24 ? clock(slotStart(known, summary.first_valid)) : null;
+    return copy.next.take(dayLabel(day), concernCard(dayEntries(day, summary.peaks[state.peak])).head, until);
+  });
   const days = view.next.map(({ day, summary }) => h("div", { class: "day" },
     h("h3", {}, dayLabel(day)),
     summary ? [

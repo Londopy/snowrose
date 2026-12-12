@@ -40,7 +40,8 @@ export const FILLS = {
 };
 
 /** The face as drawn: with patterns off only its ground colour, except the forecast hatch, which has no colour of its own. */
-export const faced = (id, fill, on) => (on || id === "p-fc" ? fill : flat(fill.back));
+const ALWAYS = ["p-fc", "p-flat"];
+export const faced = (id, fill, on) => (on || ALWAYS.includes(id) ? fill : flat(fill.back));
 
 export const patternsOn = () => document.documentElement.dataset.patterns === "on";
 
