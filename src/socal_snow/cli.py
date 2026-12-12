@@ -12,7 +12,7 @@ import numpy as np
 from socal_snowpack.params import load_params
 
 from . import config, ensemble, fieldobs, hrrr, overview, points, run, store, terrainmap, zones
-from .avy import days, trainzones, treeline
+from .avy import daytable, trainzones, treeline
 from .feed import Feed
 from .hindcast import archive, coverreport, events, indexreport, report, snowcover, zonecells
 from .files import write_atomic
@@ -235,12 +235,16 @@ def cmd_avy_days(args, cfg):
     slugs = _known_zones(args.zone)
     with open(AVY_TREELINE, encoding="utf-8") as f:
         heights = json.load(f)
+    missing = [z for z in slugs if z not in heights]
+    if missing:
+        raise ValueError(f"{AVY_TREELINE} has no heights for {missing[0]}; run: socal-snow avy-treeline")
     params = load_params()
     for zone, names in slugs.items():
         _, ground, _ = points.load_cells(AVY_CELLS, zone, names)
-        text = days.table(args.data, zone, ground, heights[zone], cfg, params)
+        text = daytable.table(args.data, zone, ground, heights[zone], cfg, params)
         write_atomic(os.path.join(args.out, f"{zone}.csv"), text)
-        print(f"{zone}: {len({line.split(',')[0] for line in text.splitlines()[1:]})} days")
+        hours = {line.split(",")[0]: int(line.split(",")[3]) for line in text.splitlines()[1:]}
+        print(f"{zone}: {len(hours)} days, {sum(h < 24 for h in hours.values())} of them short of 24 hours")
 
 
 def cmd_avy_treeline(args, cfg):

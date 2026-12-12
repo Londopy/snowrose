@@ -1,6 +1,7 @@
 """A zone's archived weather as a table: one line per local day and treeline band."""
 
 import os
+import re
 from dataclasses import fields
 from datetime import datetime, timedelta, timezone
 
@@ -10,6 +11,7 @@ from .. import points
 from .labels import BANDS
 from .weather import BandDay, zone_days
 
+DAY_FILE = re.compile(r"\d{4}-\d{2}-\d{2}\.json")
 VALUES = [f.name for f in fields(BandDay) if f.name not in ("day", "band")]
 
 
@@ -20,7 +22,7 @@ def bands(entry):
 
 def _span(data_dir, zone):
     folder = os.path.join(str(data_dir), "points", zone)
-    names = sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json")) if os.path.isdir(folder) else []
+    names = sorted(n[:-5] for n in os.listdir(folder) if DAY_FILE.fullmatch(n)) if os.path.isdir(folder) else []
     if not names:
         raise ValueError(f"{folder} holds no archived days for {zone}; run: socal-snow avy-archive")
     first, last = (datetime.strptime(n, "%Y-%m-%d").replace(tzinfo=timezone.utc) for n in (names[0], names[-1]))
@@ -28,7 +30,8 @@ def _span(data_dir, zone):
 
 
 def _cell(value):
-    return f"{value:.2f}" if isinstance(value, float) else str(value)
+    # adding zero turns a rounded -0.0 into 0.0
+    return f"{round(value, 2) + 0.0:.2f}" if isinstance(value, float) else str(value)
 
 
 def table(data_dir, zone, ground_m, entry, cfg, params):
