@@ -35,6 +35,8 @@ test("Back returns to the first area's numbers", async ({ page }) => {
   await page.getByRole("link", { name: "San Gorgonio Mountain" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("San Gorgonio Mountain");
   await page.goBack();
+  // the second step back must start from the overview, not race the first
+  await expect(page).not.toHaveURL(/peak=/);
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mt. Baldy (San Antonio)");
   await expect(page.locator(".top .brand")).toContainText("Baldy area");

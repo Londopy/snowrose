@@ -2,6 +2,7 @@ import dataclasses
 import functools
 import json
 import math
+import os
 
 import numpy as np
 import pytest
@@ -153,3 +154,20 @@ def test_the_command_refuses_pictures_that_do_not_match_the_zone_tables(tmp_path
     assert cli.main(["terrain-map", "--cache", "unused", "--out", str(tmp_path / "t"), "--facts", str(tmp_path / "t.json")]) == 1
     assert "cone" in capsys.readouterr().err
     assert not (tmp_path / "t.json").exists()
+
+
+def test_the_pictures_the_page_ships_hold_the_cells_of_the_packaged_zone_tables():
+    from PIL import Image
+
+    from socal_snow import cli
+
+    cfg = config.load_config()
+    shipped = os.path.join(os.path.dirname(__file__), "..", "site", "public", "terrain")
+    seen = 0
+    for area in config.area_names(cfg):
+        table = cli.load_tables(area, cfg).zones
+        for (slug, *_), cells in zip(config.area_peaks(cfg, area), table.cells):
+            green = np.asarray(Image.open(os.path.join(shipped, f"{slug}.png")))[..., 1]
+            assert np.array_equal(np.bincount(green.ravel(), minlength=cells.size + 1)[1:], cells.ravel()), slug
+            seen += 1
+    assert seen == 34
