@@ -565,6 +565,10 @@ h3 {
   margin: 0;
 }
 
+.card .what {
+  color: var(--quiet);
+}
+
 .kicker {
   font-size: 0.875rem;
   font-weight: 700;

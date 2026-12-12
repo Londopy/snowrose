@@ -24,6 +24,7 @@ export function nowCard(surface, hasTerrain, band, aspects) {
   const all = top.names.length === steep.length;
   return {
     head: all ? text.onAll(top.state, steep.length) : text.on(top.state, top.names.length, steep.length),
+    what: text.what(top.state),
     lines: [
       ...(all ? [] : [{ state: top.state, text: text.names(top.names) }]),
       ...rest.map(({ state, names }) => ({ state, text: text.also(state, names) })),
@@ -138,11 +139,13 @@ export function concernCard(entries) {
   const quiet = entries.filter(({ word }) => word === LEVELS[0]).map(({ name }) => name);
   if (!raised.length) return { head: text.noneRaised, lines: [text.quiet(quiet)] };
   const [top, ...rest] = raised;
+  // the card names directions in words; the panels' own "on N, NE" is kept for entries that carry no list
+  const where = (entry) => (entry.aspects?.length ? text.onSlopes(entry.aspects) : entry.where);
   return {
     head: text.raised(top.name, top.word),
     lines: [
-      text.where(top.where, top.sure),
-      ...rest.map(({ name, word, where, sure }) => text.other(name, word, where, sure)),
+      text.where(where(top), top.sure),
+      ...rest.map((entry) => text.other(entry.name, entry.word, where(entry), entry.sure)),
       ...(quiet.length ? [text.quiet(quiet)] : []),
     ],
   };

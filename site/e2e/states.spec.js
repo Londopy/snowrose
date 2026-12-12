@@ -246,8 +246,8 @@ test("an archive hour that arrives after Back does not replace the newest run", 
 test("an archive hour's short version speaks of that day and stops at its last hour", async ({ page }) => {
   await open(page, { query: "?at=2026-12-05T15:00Z" });
   const cards = page.locator("#short .card");
-  await expect(cards.nth(0)).toContainText("At 7 am");
-  await expect(cards.nth(1)).toContainText("Sun-facing slopes on Sat 5 Dec");
+  await expect(cards.nth(0)).toContainText("The snow surface at 7 am");
+  await expect(cards.nth(1)).toContainText("Slopes the sun reaches, on Sat 5 Dec");
   await expect(cards.nth(1)).toContainText("No model hours after 7 am.");
   await expect(page.locator("#short")).not.toContainText("today");
 });

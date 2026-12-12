@@ -231,16 +231,17 @@ test("the short version reads the picked band from the same files as the timelin
   await open(page);
   const cards = page.locator("#short .card");
   await expect(cards).toHaveCount(4);
-  await expect(cards.nth(0)).toContainText("Right now, 9 pm");
-  await expect(cards.nth(0)).toContainText("Ice on 6 of 8 aspects");
-  await expect(cards.nth(0)).toContainText("E, SE, S, SW, W and NW.");
-  await expect(cards.nth(1)).toContainText("Soft or wet on 4 of 4 aspects");
+  await expect(cards.nth(0)).toContainText("The snow surface now, 9 pm");
+  await expect(cards.nth(0)).toContainText("Ice on 6 of 8 slope directions");
+  await expect(cards.nth(0)).toContainText("Slopes facing every direction but north and northeast (all but N, NE).");
+  await expect(cards.nth(0)).toContainText("Ice: a refrozen melt crust with little or no new snow on it.");
+  await expect(cards.nth(1)).toContainText("Soft or wet on 4 of 4 slope directions");
   await expect(cards.nth(3)).toContainText("Wet snow: watch");
-  await expect(cards.nth(3)).toContainText("On E, SE, S, SW, W.");
+  await expect(cards.nth(3)).toContainText("On slopes facing east, southeast, south, southwest and west (E, SE, S, SW, W).");
   await expect(cards.nth(3)).toContainText("New snow, wind-drifted snow and buried weak layer: none noted.");
   const sunny = await cards.nth(1).textContent();
   await page.locator(".bands button").first().click();
-  await expect(page.locator("#short")).toContainText("For 7,500 to 8,500 ft.");
+  await expect(page.locator("#short")).toContainText("Lower slopes (7,500 to 8,500 ft). Change the height above.");
   await expect(cards.nth(1)).not.toHaveText(sunny);
 });
 
@@ -249,7 +250,7 @@ test("the short version's thaw hours are the timeline's own", async ({ page }) =
   // every sun-facing row says wet from 8 am or 9 am, and the card gives that span
   for (const name of ["E", "SE", "S"]) await expect(page.locator("#today .row", { has: page.locator(`[data-key="today:${name}"]`) })).toContainText("Wet from 8 am.");
   await expect(page.locator("#today .row", { has: page.locator('[data-key="today:SW"]') })).toContainText("Wet from 9 am.");
-  await expect(page.locator("#short .card").nth(1)).toContainText("8 am to 9 am: turns wet.");
+  await expect(page.locator("#short .card").nth(1)).toContainText("Wet from between 8 am and 9 am.");
 });
 
 test("the glossary is closed until asked for and defines each surface word", async ({ page }) => {

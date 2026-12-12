@@ -82,6 +82,11 @@ function visit(query) {
 const go = (change) => visit(address({ ...state, ...change }));
 
 const bandText = (band) => copy.page.band(...bandFeet(view.head.band_edges_m, band).map(copy.fmt.feet));
+// where the picked band sits among this peak's steep bands
+function bandPlace() {
+  const steep = steepBands(view.head.peaks[state.peak].cells);
+  return copy.bandWord(steep.indexOf(state.band), steep.length);
+}
 const zoneText = (z) => copy.page.zone(view.head.aspects[z % 8], bandText(Math.floor(z / 8)));
 const picked = () => (state.aspect == null ? null : zone(state.band, state.aspect));
 const pickZone = (z) => go({ band: Math.floor(z / 8), aspect: z % 8 });
@@ -251,9 +256,10 @@ function dayEntries(name, day) {
   const agree = view.agreeDays?.days.find((d) => d.day === name);
   return PROBLEMS.map((key) => {
     const top = topOfBand(day[key], day.has_terrain, state.band, view.head.levels);
-    const names = top.aspects.map((a) => view.head.aspects[a]).join(", ");
+    const aspects = top.aspects.map((a) => view.head.aspects[a]);
+    const names = aspects.join(", ");
     return {
-      name: copy.PROBLEMS[key], word: top.word, where: names && copy.concerns.on(names),
+      name: copy.PROBLEMS[key], word: top.word, where: names && copy.concerns.on(names), aspects,
       sure: agree && sure(weakest(agree.peaks[state.peak][key], top.zones), view.agreeDays.confidence, agree.lead_h, older()),
     };
   });
@@ -263,11 +269,12 @@ const dayLevels = (name, day) => h("div", { class: "daylevels" }, h("h3", {}, co
 
 const dot = (surfaceState) => h("i", { class: surfaceState == null ? "dot" : `dot f${surfaceState}`, "aria-hidden": "true" });
 
-function card(label, { head, names, lines = [] }, ...more) {
+function card(label, { head, names, what, lines = [] }, ...more) {
   return h("article", { class: "card" },
     h("p", { class: "kicker" }, label),
     h("strong", { class: "big" }, head),
     names ? h("p", {}, names) : null,
+    what ? h("p", { class: "what" }, what) : null,
     lines.length ? h("ul", { class: "steps" }, lines.map((line) => (typeof line === "string"
       ? h("li", {}, h("span", {}, line)) : h("li", {}, dot(line.state), h("span", {}, line.text))))) : null,
     more);
@@ -287,7 +294,7 @@ function drawShort() {
   part("short-body").replaceChildren(
     h("div", { class: "lead" },
       h("h2", { id: "short-h" }, copy.short.heading),
-      h("p", { class: "aside" }, copy.short.sub(bandText(state.band)))),
+      h("p", { class: "aside" }, copy.short.sub(bandPlace(), bandText(state.band)))),
     h("div", { class: "cards" },
       card(nowLabel(), nowCard(now.surface, now.has_terrain, state.band, view.head.aspects)),
       card(said ? copy.short.sunOn(said) : copy.short.sun, slopes(SUN)),

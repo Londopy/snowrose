@@ -72,3 +72,7 @@ test("a band is placed on the mountain in words that are not a danger rating", (
   assert.deepEqual([0, 1].map((place) => copy.bandWord(place, 2)), ["Lower slopes", "Upper slopes"]);
   assert.equal(copy.bandWord(0, 1), null);
 });
+
+test("five directions are still named, since all but three would overstate them", () => {
+  assert.equal(copy.facing(["E", "SE", "S", "SW", "W"]), "east, southeast, south, southwest and west (E, SE, S, SW, W)");
+});

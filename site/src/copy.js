@@ -35,11 +35,11 @@ const states = (list) => joined(list.map((state) => lower(SURFACE[state])), "or"
 const COMPASS = { N: "north", NE: "northeast", E: "east", SE: "southeast", S: "south", SW: "southwest", W: "west", NW: "northwest" };
 const points = (aspects) => and(aspects.map((name) => COMPASS[name]));
 
-/** Aspects for someone who does not read compass letters: the words, then the letters. More than four are said by what is left out. */
+/** Aspects for someone who does not read compass letters: the words, then the letters. Six or seven are said by what is left out. */
 export function facing(aspects) {
   const rest = Object.keys(COMPASS).filter((name) => !aspects.includes(name));
   if (!rest.length) return "every direction";
-  if (aspects.length > 4) return `every direction but ${points(rest)} (all but ${rest.join(", ")})`;
+  if (aspects.length > 5) return `every direction but ${points(rest)} (all but ${rest.join(", ")})`;
   return `${points(aspects)} (${aspects.join(", ")})`;
 }
 
@@ -53,39 +53,41 @@ export function bandWord(place, count) {
 // the short version: what the timeline and the levels say, a band at a time
 export const short = {
   heading: "The short version",
-  sub: (band) => `For ${band}. Change the band above.`,
-  now: (time) => `Right now, ${time}`,
+  sub: (word, band) => `${word ? `${word} (${band})` : `For ${band}`}. Change the height above.`,
+  now: (time) => `The snow surface now, ${time}`,
   old: (time, day) => `Newest model hour, ${time} on ${day}`,
-  at: (time) => `At ${time}`,
-  sun: "Sun-facing slopes today",
-  shade: "Shaded slopes today",
-  concerns: "Model concerns today",
-  sunOn: (day) => `Sun-facing slopes on ${day}`,
-  shadeOn: (day) => `Shaded slopes on ${day}`,
-  concernsOn: (day) => `Model concerns on ${day}`,
-  names: (aspects) => `${and(aspects)}.`,
-  on: (state, n, m) => `${SURFACE[state]} on ${n} of ${m} aspects`,
-  onAll: (state, m) => `${SURFACE[state]} on all ${m} aspects`,
-  also: (state, aspects) => `${SURFACE[state]} on ${and(aspects)}.`,
-  noSteepOn: (aspects) => `No steep ground on ${and(aspects)}.`,
-  noSteep: "No steep ground on these aspects",
-  thaws: (n, m) => `Soft or wet on ${n} of ${m} aspects`,
+  at: (time) => `The snow surface at ${time}`,
+  sun: "Slopes the sun reaches, today",
+  shade: "Slopes in shade, today",
+  concerns: "What the model flags today",
+  sunOn: (day) => `Slopes the sun reaches, on ${day}`,
+  shadeOn: (day) => `Slopes in shade, on ${day}`,
+  concernsOn: (day) => `What the model flagged on ${day}`,
+  names: (aspects) => `Slopes facing ${facing(aspects)}.`,
+  what: (state) => `${SURFACE[state]}: ${lower(short.words[state])}`,
+  on: (state, n, m) => `${SURFACE[state]} on ${n} of ${m} slope directions`,
+  onAll: (state, m) => `${SURFACE[state]} on all ${m} slope directions`,
+  also: (state, aspects) => `${SURFACE[state]} on slopes facing ${facing(aspects)}.`,
+  noSteepOn: (aspects) => `No steep ground facing ${facing(aspects)}.`,
+  noSteep: "No steep ground facing these directions",
+  thaws: (n, m) => `Soft or wet on ${n} of ${m} slope directions`,
   noThaw: (part) => ["No soft or wet hours", part].filter(Boolean).join(" "),
   upTo: (time) => `up to ${time}`,
   since: (time) => `from ${time}`,
   between: (from, to) => `from ${from} to ${to}`,
-  already: (list, time, aspects) => `Already ${states(list)} at ${time}${aspects ? ` on ${and(aspects)}` : ""}.`,
+  already: (list, time, aspects) => `Already ${states(list)} at ${time}${aspects ? ` on slopes facing ${facing(aspects)}` : ""}.`,
   noneRaised: "Concerns: none noted",
   allDay: (list, part = "all day") => `${upper(states(list))} ${part}.`,
-  about: (time) => `About ${time}`,
-  span: (from, to) => `${upper(from)} to ${to}`,
-  before: (time, list) => `Before ${time}: ${states(list)}.`,
-  turns: (when, list) => `${when}: turns ${states(list)}.`,
-  refreezes: (when, aspects) => `${when}: refreezes${aspects ? ` on ${and(aspects)}` : ""}.`,
-  becomes: (aspects, state, time) => `${and(aspects)}: ${lower(SURFACE[state])} from ${time}.`,
-  becomesBetween: (aspects, state, from, to) => `${and(aspects)}: ${lower(SURFACE[state])} from between ${from} and ${to}.`,
-  still: (list, aspects) => `Still ${states(list)} at midnight on ${and(aspects)}.`,
-  stays: (aspects, list, part = "all day") => `${and(aspects)}: ${states(list)} ${part}.`,
+  about: (time) => `about ${time}`,
+  span: (from, to) => `between ${from} and ${to}`,
+  before: (time, list) => `${upper(states(list))} until about ${time}.`,
+  turns: (when, list) => `${upper(states(list))} from ${when}.`,
+  refreezes: (when, aspects) => `Freezes again from ${when}${aspects ? ` on slopes facing ${facing(aspects)}` : ""}.`,
+  becomes: (aspects, state, time) => `Slopes facing ${facing(aspects)}: ${lower(SURFACE[state])} from ${time}.`,
+  becomesBetween: (aspects, state, from, to) => `Slopes facing ${facing(aspects)}: ${lower(SURFACE[state])} from between ${from} and ${to}.`,
+  still: (list, aspects) => `Still ${states(list)} at midnight on slopes facing ${facing(aspects)}.`,
+  stays: (aspects, list, part = "all day") => `Slopes facing ${facing(aspects)}: ${states(list)} ${part}.`,
+  onSlopes: (aspects) => `on slopes facing ${facing(aspects)}`,
   raised: (name, word) => `${name}: ${word}`,
   where: (where, sure) => [upper(where), sure].filter(Boolean).map((said) => `${said}.`).join(" "),
   other: (name, word, where, sure) => [`${name}: ${word} ${where}`, sure].filter(Boolean).map((said) => `${said}.`).join(" "),
