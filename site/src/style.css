@@ -486,6 +486,8 @@ h1 {
 }
 
 /* cards */
+main:focus { outline: none; }
+
 main.wrap {
   display: flex;
   flex-direction: column;

@@ -76,10 +76,11 @@ function notice() {
       type: "button", class: "plain",
       onclick() {
         keep("notice", true);
-        const next = box.nextElementSibling;
         app.append(notice());
         box.remove();
-        next?.querySelector("h1, h2, a, button")?.focus();
+        const main = app.querySelector("main");
+        main.tabIndex = -1;
+        main.focus({ preventScroll: true });
       },
     }, copy.page.gotIt)));
   return box;

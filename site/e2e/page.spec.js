@@ -350,7 +350,8 @@ test("Plan with this sits under the short version, open on a first visit, and de
   ]);
   const first = await plan.locator(".planblock").first().locator("li").first().textContent();
   await expect(plan.locator(".take")).toHaveText(first);
-  await expect(plan.locator(".planblock").first()).toContainText("where the sun reaches");
+  await expect(plan.locator(".planblock").first()).toContainText(
+    "8 am to 5 pm: wet on slopes facing east, southeast, south, southwest and west (E, SE, S, SW, W), ice, firm or wind-affected on the other steep slopes.");
   await expect(plan.locator(".planblock").first()).toContainText("Air at this height:");
   await expect(plan).toContainText("Ice. A slip on ice is hard to stop.");
   await expect(plan).toContainText("Wet snow: watch on slopes facing east, southeast, south, southwest and west (E, SE, S, SW, W).");

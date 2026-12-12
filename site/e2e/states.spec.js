@@ -255,6 +255,10 @@ test("an archive hour's short version speaks of that day and stops at its last h
   await expect(plan.locator("h3")).toHaveText(["What to expect, by time of day", "What that means"]);
   await expect(plan).toContainText("No model hours after 7 am.");
   await expect(plan).not.toContainText("today");
+  // no kept outlook for this hour: the gap is said plainly, and the whole day's weather is not shown under a part day
+  await expect(plan).toContainText("Levels for the whole day were not kept for this hour.");
+  await expect(plan).not.toContainText("undefined");
+  await expect(plan).not.toContainText("Air at this height");
 });
 
 test("with no file for today the short version says so and guesses nothing", async ({ page }) => {
@@ -267,7 +271,7 @@ test("with no file for today the short version says so and guesses nothing", asy
   await expect(cards.nth(1).locator(".steps")).toHaveCount(0);
   const plan = page.locator("#plan");
   await expect(plan.locator(".take")).toHaveText("The newest run does not reach today.");
-  await expect(plan.locator("h3")).toHaveText(["Check before you leave", "On the trail, the model is wrong for today if"]);
+  await expect(plan.locator("h3")).toHaveText(["Check before you leave"]);
   await expect(plan).toContainText("This page's newest hour ended 3 days ago. Read all of it as old.");
 });
 
@@ -288,6 +292,8 @@ test("Got it moves the notice from the top to the foot of the page, where it sta
   await expect(notice.getByRole("button")).toHaveCount(0);
   await expect(notice).toHaveClass(/read/);
   expect(await notice.evaluate((node) => node.nextElementSibling)).toBe(null);
+  // the keyboard is left on the page, not dropped with the button
+  expect(await page.evaluate(() => document.activeElement.id)).toBe("main");
   await expect(page.getByText(NOTICE)).toBeVisible();
   await expect(notice.getByRole("link", { name: "So Cal Snow Avalanche Center" })).toBeVisible();
   await expect(page.getByRole("note").getByText(CANNOT_SEE)).toBeVisible();
@@ -296,4 +302,12 @@ test("Got it moves the notice from the top to the foot of the page, where it sta
   expect(await page.locator(".notice").evaluate((node) => node.nextElementSibling)).toBe(null);
   await page.goto("/");
   await expect(page.locator(".notice.read")).toContainText(NOTICE);
+});
+
+test("the minute tick leaves the keyboard on the plan's forecast link", async ({ page }) => {
+  await open(page, { ticking: true });
+  const link = page.locator("#plan").getByRole("link", { name: "So Cal Snow Avalanche Center" });
+  await link.focus();
+  await page.clock.runFor("01:01");
+  await expect(link).toBeFocused();
 });

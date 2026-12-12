@@ -325,21 +325,28 @@ function drawPlan() {
     const means = meanings(day, state.band, view.head.aspects, view.dayWhole ? dayEntries(view.day, day) : null);
     blocks.push(
       block(copy.plan.expect, list(lines.map((line) => h("span", {}, line))),
-        h("p", { class: "what" }, copy.plan.weather(w.coldest, w.warmest, w.top, w.snow, w.rain))),
-      block(copy.plan.means, list(means.map(({ state: surface, text, level }) => [
-        dot(surface), h("span", {}, h("strong", {}, level ?? `${copy.SURFACE[surface]}.`), " ", text)]))));
+        // an archive hour with no kept outlook has the day file's whole-day figures, which reach past that hour
+        view.at && !view.dayWhole ? null : h("p", { class: "what" }, copy.plan.weather(w.coldest, w.warmest, w.top, w.snow, w.rain))),
+      block(copy.plan.means, list(means.map(({ state: surface, text, level }) => {
+        const label = level ?? (surface == null ? null : copy.plan.named(surface));
+        return [dot(surface), h("span", {}, label ? [h("strong", {}, label), " "] : null, text)];
+      }))));
   }
   if (!view.at) {
     const ago = copy.ago(ageHours(view.hour.valid, view.now));
     const [before, after] = copy.plan.forecast;
     blocks.push(
       block(copy.plan.check, list([
-        h("span", {}, before, h("a", { href: copy.CENTER_URL }, copy.CENTER_LINK), after),
+        h("span", {}, before, h("a", { href: copy.CENTER_URL, "data-key": "plan:center" }, copy.CENTER_LINK), after),
         h("span", {}, copy.plan.summit),
         h("span", {}, isStale(view.hour.valid, view.now) ? copy.plan.old(ago) : copy.plan.age(clock(view.hour.valid), ago)),
         h("span", {}, copy.CANNOT_SEE),
-      ])),
-      block(copy.plan.trail, list(copy.plan.signs.map((sign) => h("span", {}, sign))), h("p", { class: "what" }, copy.plan.estimate)));
+      ])));
+    // with no hours for today there is nothing on the page to hold the mountain against
+    if (day) {
+      blocks.push(block(copy.plan.trail, list(copy.plan.signs.map((sign) => h("span", {}, sign))),
+        h("p", { class: "what" }, copy.plan.estimate)));
+    }
   }
   fill("plan", copy.plan.heading, lines[0], h("p", { class: "call" }, copy.plan.lead), blocks);
 }

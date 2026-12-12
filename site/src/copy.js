@@ -213,21 +213,28 @@ export const plan = {
   from: (time) => `From ${time}`,
   whole: "All day",
   known: "In the hours the model has",
-  sun: (kinds, shade) => `${states(kinds)} where the sun reaches${shade.length ? `, ${states(shade)} in shade` : ""}`,
-  shade: (kinds, sun) => `${states(kinds)} in shade${sun.length ? `, ${states(sun)} where the sun reaches` : ""}`,
-  both: (kinds) => `${states(kinds)} on every steep slope`,
-  shadePart: (kinds, from, to) => `${states(kinds)} where the sun reaches, and in shade from ${from} to ${to}`,
-  onOff: (held) => `${held}, on and off`,
+  held: (kinds, stops, where, rest, starts, ends) => {
+    const differ = [starts && `starts ${starts}`, ends && `ends ${ends}`].filter(Boolean).join(" and ");
+    return `${states(kinds)}${stops ? " on and off" : ""} ${where}${rest ? `, ${rest}` : ""}${differ ? `. Slopes differ: it ${differ}` : ""}`;
+  },
+  everywhere: "on every steep slope",
+  sunny: "where the sun reaches",
+  shady: "in shade",
+  facing: (aspects) => `on slopes facing ${facing(aspects)}`,
+  inShade: (list) => `${states(list)} in shade`,
+  inSun: (list) => `${states(list)} where the sun reaches`,
+  others: (list) => `${states(list)} on the other steep slopes`,
+  named: (state) => `${SURFACE[state]}.`,
   weather: (cold, warm, wind, snow, rain) => `Air at this height: ${cold} to ${warm}. Strongest ridge wind: ${wind}. New snow: ${snow}. Rain: ${rain}.`,
   // indexed by the surface class
   surface: [
     "Bare ground or rock, or almost no snow, in the model.",
-    "New dry snow. It can break away where it sits on the old surface.",
-    "Wind-packed snow can be soft or hard, and scoured in places. A wind slab can sit on a weaker layer.",
+    "New dry snow. The model does not say how well it has stuck to the snow under it.",
+    "Wind-packed snow can be soft or hard, and scoured in places.",
     "Older dry snow that is not new, wind-packed or a refrozen crust. The model does not say how hard it is.",
     "A slip on ice is hard to stop.",
     "Soft snow has meltwater at the surface. Steps sink in.",
-    "Wet snow is heavy. On very steep slopes it can slide.",
+    "Wet snow is heavy. It is wet through from melt or rain.",
   ],
   problem: {
     storm: "New snow can break away where it sits on the old surface.",
