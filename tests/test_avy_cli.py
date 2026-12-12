@@ -2,8 +2,8 @@ import json
 
 import numpy as np
 
-from socal_snow import cli, points
-from socal_snow.avy import trainzones
+from socal_snow import cli, config, points
+from socal_snow.avy import trainzones, treeline
 
 RANGE = ["--from", "2017-01-20T00:00Z", "--to", "2017-01-20T05:00Z"]
 
@@ -172,7 +172,56 @@ def test_avy_treeline_writes_heights_for_every_training_zone_and_area(tmp_path, 
     assert list(doc) == sorted(names)
     assert asked[:3] == [8, 6, 4]
     assert doc["shasta"]["treeline_m"] == 1900.0
-    assert doc["shasta"]["top_m"] == 2100.0
-    assert doc["shasta"]["bands_m"] == {"below": 1500.0, "near": 1900.0, "above": 2050.0}
+    assert doc["shasta"]["top_m"] == 2050.0
+    assert doc["shasta"]["bands_m"] == {"below": 1500.0, "near": 1900.0, "above": 2025.0}
     assert doc["baldy"]["profile"]["tree_share"] == [1.0, 1.0, 1.0, 1.0, 0.0, 0.0]
     assert "shasta: treeline 1900 m" in capsys.readouterr().out
+
+
+def tree_cells(shares, cells=999):
+    elev, cover = [], []
+    for k, share in enumerate(shares):
+        trees = round(share * cells)
+        elev += [1550.0 + 100 * k] * cells
+        cover += [10] * trees + [60] * (cells - trees)
+    return np.array(elev), np.array(cover, np.uint8)
+
+
+def run_treeline(tmp_path, monkeypatch, fake):
+    out = tmp_path / "treeline.json"
+    monkeypatch.setattr(cli, "AVY_TREELINE", str(out))
+    monkeypatch.setattr(treeline, "zone_cells", fake)
+    assert cli.main(["avy-treeline", "--cache", str(tmp_path / "tiles")]) == 0
+    return json.loads(out.read_text(encoding="utf-8"))
+
+
+def test_each_group_is_asked_with_its_own_points_cache_folder_and_client(tmp_path, monkeypatch):
+    calls = []
+
+    def fake(pts, cache_dir, http, cfg):
+        calls.append((list(pts), cache_dir, http))
+        return tree_cells([0.9, 0.6, 0.2, 0.0])
+
+    run_treeline(tmp_path, monkeypatch, fake)
+    pts, cache_dir, http = calls[0]
+    assert pts[0] == (39.5948, -120.6451)                        # sac-central's Sierra Buttes, latitude first
+    assert cache_dir == str(tmp_path / "tiles")
+    assert (http.timeout_s, http.retries) == (30, 3)
+    assert config.area_names(config.load_config())[0] == "baldy" and calls[3][0][:2] == [(34.2889, -117.6464), (34.2871, -117.6343)]
+
+
+def test_heights_and_shares_are_rounded_in_the_file(tmp_path, monkeypatch):
+    # 899, 609, 200 and 0 trees in 999 cells: shares 0.8999, 0.6096, 0.2002, 0
+    doc = run_treeline(tmp_path, monkeypatch, lambda *a: tree_cells([0.9, 0.61, 0.2, 0.0]))
+    d = doc["baldy"]
+    assert d["treeline_m"] == 1689 and isinstance(d["treeline_m"], int)
+    assert d["bands_m"] == {"below": 1289, "near": 1689, "above": 1819}
+    assert d["profile"]["centres_m"] == [1550.0, 1650.0, 1750.0, 1850.0]
+    assert d["profile"]["tree_share"] == [0.9, 0.61, 0.2, 0.0]
+
+
+def test_forest_to_the_top_is_said_and_stored_without_a_treeline(tmp_path, monkeypatch, capsys):
+    doc = run_treeline(tmp_path, monkeypatch, lambda *a: tree_cells([0.9, 0.9, 0.8]))
+    assert doc["baldy"]["treeline_m"] is None
+    assert doc["baldy"]["bands_m"] == {"below": 1350, "near": None, "above": None}
+    assert "baldy: forest to the top, terrain to 1750 m" in capsys.readouterr().out

@@ -234,9 +234,10 @@ def cmd_avy_treeline(args, cfg):
     http = hrrr.Http(cfg.hrrr.timeout_s, cfg.hrrr.retries)
     doc = {}
     for name, where in groups.items():
-        centres, share = treeline.tree_profile(*treeline.zone_cells(where, args.cache, http, cfg), cfg)
+        elev, cover = treeline.zone_cells(where, args.cache, http, cfg)
+        centres, share = treeline.tree_profile(elev, cover, cfg)
         line = treeline.treeline_m(centres, share, cfg)
-        top = float(centres[-1] + cfg.treeline.bin_m / 2)
+        top = float(elev.max())
         doc[name] = {
             "treeline_m": None if line is None else round(line),
             "top_m": top,

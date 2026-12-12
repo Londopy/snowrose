@@ -16,7 +16,7 @@ TREE = 10
 NOT_LAND = (0, 50, 80)  # no data, built-up, open water
 TILE_DEG = 3
 PIXELS_PER_DEG = 12000
-M_PER_DEG = 111320.0
+EQUATOR_M_PER_PIXEL = 156543.03392  # one 256-pixel tile spanning the globe
 
 
 def tree_profile(elev_m, cover, cfg):
@@ -80,15 +80,38 @@ def cover_at(lat, lon, http, cfg):
     return out
 
 
-def zone_cells(points, cache_dir, http, cfg, build=terrain.build):
-    """Elevation and land cover of every terrain cell around a zone's (lat, lon) points."""
+def _window(lat0, lon0, t):
+    """Keys of the terrain cells around a point: row * n + column on the whole-globe pixel grid."""
+    n = 256 * 2**t.zoom
+    x, y = terrain.tile_xy(lat0, lon0, t.zoom)
+    half = int(t.half_width_m / (EQUATOR_M_PER_PIXEL * math.cos(math.radians(lat0)) / 2**t.zoom))
+    rows = int(y * 256) + np.arange(-half, half + 1)
+    cols = int(x * 256) + np.arange(-half, half + 1)
+    return (rows[:, None] * n + cols[None, :]).ravel()
+
+
+def _elevation(rows, cols, zoom, cache_dir):
+    elev = np.empty(rows.shape)
+    tiles = np.stack([cols // 256, rows // 256], axis=1)
+    for tx, ty in np.unique(tiles, axis=0).tolist():
+        here = (tiles[:, 0] == tx) & (tiles[:, 1] == ty)
+        elev[here] = terrain.fetch_tile(tx, ty, zoom, cache_dir)[rows[here] % 256, cols[here] % 256]
+    return elev
+
+
+def zone_cells(points, cache_dir, http, cfg):
+    """Elevation and land cover of every terrain cell around a zone's (lat, lon) points, each
+    cell once however many points it is near."""
     t = cfg.treeline
+    n = 256 * 2**t.zoom
+    seen = np.array([], dtype=np.int64)
     elev, cover = [], []
     for lat0, lon0 in points:
-        dem, _, _, res, rc = build(lat0, lon0, cache_dir, zoom=t.zoom, half_width_m=t.half_width_m)
-        r, c = np.mgrid[0 : dem.shape[0], 0 : dem.shape[1]]
-        lat = lat0 + (rc[0] - r) * res / M_PER_DEG
-        lon = lon0 + (c - rc[1]) * res / (M_PER_DEG * math.cos(math.radians(lat0)))
-        elev.append(dem.ravel())
-        cover.append(cover_at(lat, lon, http, cfg).ravel())
+        keys = np.setdiff1d(_window(lat0, lon0, t), seen)
+        seen = np.concatenate([seen, keys])
+        rows, cols = np.divmod(keys, n)
+        lat = np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * (rows + 0.5) / n))))
+        lon = (cols + 0.5) / n * 360 - 180
+        elev.append(_elevation(rows, cols, t.zoom, cache_dir))
+        cover.append(cover_at(lat, lon, http, cfg))
     return np.concatenate(elev), np.concatenate(cover)
