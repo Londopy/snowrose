@@ -77,8 +77,9 @@ export const short = {
   patterns: "Patterns",
   // indexed by the surface class
   words: [
-    "Bare ground in the model.", "Dry new snow.", "Dry snow the wind has packed or stripped.", "Frozen and holds your weight.",
-    "Frozen hard and slick.", "Starting to thaw.", "Melting and soaked.",
+    "No snow, or almost none, in the model.", "Dry new snow from a recent snowfall.", "Dry snow the wind has packed or scoured.",
+    "Dry older snow that is none of the other kinds.", "A refrozen melt crust with little or no new snow on it.",
+    "Some meltwater at the surface.", "Wet through from melt or rain.",
   ],
 };
 

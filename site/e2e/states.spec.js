@@ -239,8 +239,8 @@ test("an archive hour that arrives after Back does not replace the newest run", 
   await page.clock.runFor(61_000);
   await expect(page.locator(".head .sub")).toContainText("21 minutes ago");
   await expect(page.locator("#app")).not.toHaveAttribute("data-stale");
-  // the archive hour's other files are still on their way when the test ends
-  expect(problems.filter((problem) => !problem.startsWith("failed: "))).toEqual([]);
+  // the archive hour's other files are cut off when the test ends, or have just come back; the fixture has none before 24 November
+  expect(problems.filter((problem) => !problem.startsWith("failed: ") && !problem.includes("404"))).toEqual([]);
 });
 
 test("an archive hour's short version speaks of that day and stops at its last hour", async ({ page }) => {
