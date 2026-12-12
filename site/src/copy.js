@@ -222,18 +222,18 @@ export const plan = {
   // indexed by the surface class
   surface: [
     "Bare ground or rock, or almost no snow, in the model.",
-    "New dry snow hides what is under it and takes time to bond to the old surface.",
-    "Wind-packed snow is stiff in places and scoured in others. A stiff layer can sit on weaker snow.",
+    "New dry snow. It can break away where it sits on the old surface.",
+    "Wind-packed snow can be soft or hard, and scoured in places. A wind slab can sit on a weaker layer.",
     "Older dry snow that is not new, wind-packed or a refrozen crust. The model does not say how hard it is.",
     "A slip on ice is hard to stop.",
     "Soft snow has meltwater at the surface. Steps sink in.",
-    "Wet snow is soaked through and heavy. On steep slopes it can slide.",
+    "Wet snow is heavy. On very steep slopes it can slide.",
   ],
   problem: {
-    storm: "A lot of new snow can slide on the old surface until it bonds.",
-    wind: "Wind has moved snow onto some slopes. Drifted snow forms slabs that can break under a person.",
-    wet: "Meltwater or rain is weakening the snow. Wet slides are most likely in the warmest hours.",
-    persistent: "A weak layer is buried in the snow. It can break under a person long after the storm that buried it.",
+    storm: "New snow can break away where it sits on the old surface.",
+    wind: "Wind has moved snow onto some slopes. Drifted snow forms slabs that can break away.",
+    wet: "Meltwater or rain is weakening the snow. Wet slides are most common in long or strong warm spells and when rain falls on snow.",
+    persistent: "A weak layer is buried in the snow. It can be triggered long after the storm that buried it.",
   },
   level: (name, word, where) => `${name}: ${word}${where ? ` ${where}` : ""}.`,
   forecast: ["Read today's forecast from the ", ". This page is not one."],
@@ -243,7 +243,7 @@ export const plan = {
   signs: [
     "the snow underfoot is harder or softer than this page shows for the hour",
     "there is new snow it does not show, or wind is moving snow",
-    "cracks shoot out from your steps, the snow settles with a whumpf, or there are fresh slides",
+    "cracks shoot out from your steps, the snow settles with a whumpf, or there are recent avalanches",
     "cloud, rain or warmth arrives that it does not show",
   ],
 };
