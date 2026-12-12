@@ -53,7 +53,7 @@ test("on a phone the peak tabs keep to one row with the chosen one in view", asy
   const chosen = await page.locator("#peaks a[aria-current]").boundingBox();
   expect(chosen.x).toBeGreaterThanOrEqual(0);
   expect(chosen.x + chosen.width).toBeLessThanOrEqual(390);
-  const sections = await page.locator(".top nav a").evaluateAll((list) => list.map((a) => a.offsetTop));
+  const sections = await page.locator(".masthead nav a").evaluateAll((list) => list.map((a) => a.offsetTop));
   expect(new Set(sections).size).toBe(1);
 });
 

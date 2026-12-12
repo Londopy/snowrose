@@ -3,6 +3,7 @@ import { confidence, weakest } from "./confidence.js";
 import { picker } from "./archive.js";
 import * as copy from "./copy.js";
 import { h } from "./dom.js";
+import { windArrow } from "./icons.js";
 import { levelList } from "./levels.js";
 import { chart, hours } from "./outlook.js";
 import { pastTable } from "./past.js";
@@ -109,11 +110,21 @@ function bandButton(band) {
     h("span", {}, lo), h("span", { class: "to" }, copy.page.to), h("span", {}, copy.page.feet(hi)));
 }
 
-function drawHead() {
-  const peak = view.head.peaks[state.peak];
+function weatherFacts() {
   const { valid, peaks } = view.hour;
   const w = peaks[state.peak].weather;
-  const fact = (label, value) => h("div", {}, h("dt", {}, label), h("dd", {}, value));
+  const fact = (label, ...value) => h("div", {}, h("dt", {}, label), h("dd", {}, value));
+  return h("dl", { class: "weather", "aria-label": copy.weather.label(clock(valid)) },
+    fact(copy.weather.air, copy.fmt.temp(fahrenheit(w.t_c[state.band]))),
+    fact(copy.weather.wind, copy.weather.windFrom(copy.fmt.speed(mph(w.wind_ms)), compass(w.wind_from_deg)), windArrow(w.wind_from_deg)),
+    fact(copy.weather.cloud, copy.fmt.percent(w.cloud_pct)),
+    w.snow_level_m == null ? null
+      : fact(copy.weather.snowLevel, copy.page.feet(copy.fmt.feet(Math.round(feet(w.snow_level_m) / 100) * 100))));
+}
+
+function drawHead() {
+  const peak = view.head.peaks[state.peak];
+  const { valid } = view.hour;
   part("head").replaceChildren(
     h("div", { class: "title" },
       h("h1", {}, peak.name),
@@ -122,14 +133,11 @@ function drawHead() {
         : copy.page.newest(clock(valid), dateLabel(valid), copy.ago(ageHours(valid, view.now))))),
     h("div", { class: "bands", role: "group", "aria-label": copy.page.bands },
       h("span", { class: "label", "aria-hidden": "true" }, copy.page.bands),
-      steepBands(peak.cells).map(bandButton)),
-    h("dl", { class: "weather", "aria-label": copy.weather.label(clock(valid)) },
-      fact(copy.weather.air, copy.fmt.temp(fahrenheit(w.t_c[state.band]))),
-      fact(copy.weather.wind, copy.weather.windFrom(copy.fmt.speed(mph(w.wind_ms)), compass(w.wind_from_deg))),
-      fact(copy.weather.cloud, copy.fmt.percent(w.cloud_pct)),
-      w.snow_level_m == null ? null
-        : fact(copy.weather.snowLevel, copy.page.feet(copy.fmt.feet(Math.round(feet(w.snow_level_m) / 100) * 100)))),
+      h("div", { class: "seg" }, steepBands(peak.cells).map(bandButton))),
+    weatherFacts(),
   );
+  // on a phone the weather comes after the short version, so the notice and the words start higher up
+  part("weather-low").replaceChildren(weatherFacts());
 }
 
 // a rose's zones from a reading per zone; ground that is not steep is drawn and named as such
@@ -473,25 +481,30 @@ export function drawClock(next) {
   refocus(was);
 }
 
-/** The peak page's empty parts, for show to fill. */
+/** The peak page's empty parts, for show to fill: top goes in the header, body under the notice. */
 export function parts() {
-  return [
-    h("div", { id: "banners" }),
-    h("main", { id: "main", class: "wrap" },
+  return {
+    top: [
       h("nav", { id: "peaks", class: "peaks", "aria-label": copy.page.peaks }),
       h("div", { id: "head", class: "head" }),
-      h("div", { class: "cols" },
-        h("section", { id: "surface", class: "plate" }),
-        h("section", { id: "today", class: "plate" })),
-      h("section", { id: "concerns", class: "plate" },
-        h("div", { id: "concerns-body" }),
-        h("div", { id: "zone", class: "zone-read", "aria-live": "polite" })),
-      h("section", { id: "next", class: "plate" }),
-      h("section", { id: "past", class: "plate" }),
-      h("section", { id: "map", class: "plate" }, h("h2", {}, copy.map.heading), h("div", { id: "map-box" })),
-      h("div", { class: "cols" },
-        h("section", { id: "steep", class: "plate" }),
-        h("section", { id: "record", class: "plate" })),
-      h("section", { id: "archive", class: "plate" })),
-  ];
+    ],
+    body: [
+      h("div", { id: "banners" }),
+      h("main", { id: "main", class: "wrap" },
+        h("div", { id: "weather-low", class: "low" }),
+        h("div", { class: "cols" },
+          h("section", { id: "surface", class: "plate" }),
+          h("section", { id: "today", class: "plate" })),
+        h("section", { id: "concerns", class: "plate" },
+          h("div", { id: "concerns-body" }),
+          h("div", { id: "zone", class: "zone-read", "aria-live": "polite" })),
+        h("section", { id: "next", class: "plate" }),
+        h("section", { id: "past", class: "plate" }),
+        h("section", { id: "map", class: "plate" }, h("h2", {}, copy.map.heading), h("div", { id: "map-box" })),
+        h("div", { class: "cols" },
+          h("section", { id: "steep", class: "plate" }),
+          h("section", { id: "record", class: "plate" })),
+        h("section", { id: "archive", class: "plate" })),
+    ],
+  };
 }

@@ -119,7 +119,7 @@ test("the slider runs under the hours the chart draws", async ({ page }) => {
     const plot = await page.locator(".chart .plot").first().boundingBox();
     const slider = await page.locator(".chart input").boundingBox();
     const at = (i) => plot.x + ((i + 0.5) / 48) * plot.width;
-    const half = 9;
+    const half = 12;
     expect(Math.abs(slider.x + half - at(0)), `${hours} hours, first`).toBeLessThan(3);
     expect(Math.abs(slider.x + slider.width - half - at(hours - 1)), `${hours} hours, last`).toBeLessThan(3);
     await page.unrouteAll();

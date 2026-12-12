@@ -140,9 +140,11 @@ test("a band in the address that is not a whole number falls back to the top ban
   }
 });
 
-test("one Tab from the band buttons reaches a zone of the surface rose", async ({ page }) => {
+test("from the band buttons, Tab passes the avalanche center's link and reaches a zone of the surface rose", async ({ page }) => {
   await open(page);
   await page.locator(".bands button").last().focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "So Cal Snow Avalanche Center" })).toBeFocused();
   await page.keyboard.press("Tab");
   expect(await page.evaluate(() => document.activeElement.dataset.key)).toBe("surface:24");
 });

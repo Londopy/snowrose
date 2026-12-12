@@ -13,17 +13,17 @@ export function clear() {
   onMap = null;
 }
 
-/** The overview's empty parts, for draw to fill. */
+/** The overview's empty parts, for draw to fill: top goes in the header, body under the notice. */
 export function parts() {
-  return [
-    h("main", { id: "main", class: "wrap" },
-      h("div", { class: "head" }, h("div", { class: "title" },
-        h("h1", {}, copy.home.heading),
-        h("p", { class: "sub" }, copy.home.intro(areas.reduce((n, area) => n + area.peaks.length, 0))))),
+  return {
+    top: [h("div", { class: "head" }, h("div", { class: "title" },
+      h("h1", {}, copy.home.heading),
+      h("p", { class: "sub" }, copy.home.intro(areas.reduce((n, area) => n + area.peaks.length, 0)))))],
+    body: [h("main", { id: "main", class: "wrap" },
       h("div", { id: "home-state" }),
       h("ol", { id: "areas", class: "plate areas" }),
-      h("section", { id: "map", class: "plate" }, h("h2", {}, copy.map.heading), h("div", { id: "map-box" }))),
-  ];
+      h("section", { id: "map", class: "plate" }, h("h2", {}, copy.map.heading), h("div", { id: "map-box" })))],
+  };
 }
 
 // the map's code is asked for only when the reader nears it, after the list is drawn

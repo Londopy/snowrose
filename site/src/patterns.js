@@ -10,28 +10,28 @@ const dots = (size, r, back, ink) => ({ kind: "dots", size, r, back, ink });
  * slope classes, p-flat for ground that is not steep, p-fc over forecast hours.
  */
 export const FILLS = {
-  "p-s0": lines(7, 45, 1, "--bare", "--thawed"),
-  "p-s1": flat("--snow"),
-  "p-s2": lines(6, 60, 1.2, "--snow", "--frozen"),
-  "p-s3": lines(8, 0, 1, "--firm", "--frozen"),
-  "p-s4": flat("--frozen"),
-  "p-s5": dots(6, 1.3, "--softened", "--thawed"),
-  "p-s6": lines(5, 90, 1.2, "--thawed", "--snow"),
-  "p-flat": dots(5, 0.7, "--no-face", "--share-3"),
-  "p-fc": lines(5, -45, 1, "--forecast-wash", "--forecast-ink"),
-  "p-l0": flat("--snow"),
-  "p-l1": dots(6, 1.3, "--snow", "--level"),
-  "p-l2": lines(4, 45, 1.7, "--snow", "--level"),
-  "p-l3": flat("--level"),
-  "p-w0": lines(7, 45, 1, "--bare", "--thawed"),
-  "p-w1": flat("--water-1"),
-  "p-w2": flat("--water-2"),
-  "p-w3": flat("--water-3"),
-  "p-w4": flat("--frozen"),
-  "p-t1": flat("--share-1"),
-  "p-t2": flat("--share-2"),
-  "p-t3": flat("--share-3"),
-  "p-t4": flat("--level"),
+  "p-s0": lines(8, 45, 1.2, "--sr-none", "--sr-none-ink"),
+  "p-s1": flat("--sr-powder"),
+  "p-s2": lines(7, 135, 1.2, "--sr-wind", "--sr-wind-ink"),
+  "p-s3": lines(8, 0, 1, "--sr-firm", "--sr-ice"),
+  "p-s4": flat("--sr-ice"),
+  "p-s5": dots(6, 1.3, "--sr-soft", "--sr-wet"),
+  "p-s6": lines(5, 90, 1.2, "--sr-wet", "--sr-powder"),
+  "p-flat": dots(5, 0.7, "--sr-flat", "--sr-share-3"),
+  "p-fc": lines(6, -45, 1.4, "--forecast-wash", "--forecast-ink"),
+  "p-l0": flat("--sr-powder"),
+  "p-l1": dots(6, 1.3, "--sr-watch", "--sr-wet"),
+  "p-l2": lines(4, 45, 1.4, "--sr-raised", "--sr-on-raised"),
+  "p-l3": flat("--sr-wet"),
+  "p-w0": lines(8, 45, 1.2, "--sr-none", "--sr-none-ink"),
+  "p-w1": flat("--sr-swe-1"),
+  "p-w2": flat("--sr-swe-2"),
+  "p-w3": flat("--sr-swe-3"),
+  "p-w4": flat("--sr-swe-4"),
+  "p-t1": flat("--sr-share-1"),
+  "p-t2": flat("--sr-share-2"),
+  "p-t3": flat("--sr-share-3"),
+  "p-t4": flat("--sr-share-4"),
   "p-g1": flat("--slope-1"),
   "p-g2": flat("--slope-2"),
   "p-g3": flat("--slope-3"),
@@ -57,7 +57,7 @@ export function patterns() {
 
 function swatch(fill, label) {
   return h("li", {}, s("svg", { width: 26, height: 16, "aria-hidden": "true" },
-    s("rect", { width: 26, height: 16, fill: `url(#${fill})` }), s("rect", { class: "edge", width: 26, height: 16 })), label);
+    s("rect", { width: 26, height: 16, fill: `url(#${fill})` }), s("rect", { class: "edge", width: 26, height: 16, rx: 4 })), label);
 }
 
 /** A key to fills: entries are [fill id, label]. */
