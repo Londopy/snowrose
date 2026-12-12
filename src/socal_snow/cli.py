@@ -12,7 +12,7 @@ import numpy as np
 from socal_snowpack.params import load_params
 
 from . import config, ensemble, fieldobs, hrrr, overview, points, run, store, terrainmap, zones
-from .avy import trainzones
+from .avy import trainzones, treeline
 from .feed import Feed
 from .hindcast import archive, coverreport, events, indexreport, report, snowcover, zonecells
 from .files import write_atomic
@@ -22,6 +22,7 @@ from .times import parse_time
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 CELLS = os.path.join(DATA, "hrrr_cells.json")
 AVY_CELLS = os.path.join(os.path.dirname(DATA), "avy", "data", "hrrr_cells.json")
+AVY_TREELINE = os.path.join(os.path.dirname(DATA), "avy", "data", "treeline.json")
 
 
 Tables = namedtuple("Tables", "zones cells ground_m grid_north")
@@ -226,6 +227,26 @@ def cmd_avy_archive(args, cfg):
     _archive(args, slugs, cells, north, cfg)
 
 
+def cmd_avy_treeline(args, cfg):
+    groups = {z.slug: [(p.lat, p.lon) for p in z.points] for z in trainzones.load_zones().values()}
+    for area in config.area_names(cfg):
+        groups[area] = [(p[3], p[4]) for p in config.area_peaks(cfg, area)]
+    http = hrrr.Http(cfg.hrrr.timeout_s, cfg.hrrr.retries)
+    doc = {}
+    for name, where in groups.items():
+        centres, share = treeline.tree_profile(*treeline.zone_cells(where, args.cache, http, cfg), cfg)
+        line = treeline.treeline_m(centres, share, cfg)
+        top = float(centres[-1] + cfg.treeline.bin_m / 2)
+        doc[name] = {
+            "treeline_m": None if line is None else round(line),
+            "top_m": top,
+            "bands_m": {b: None if h is None else round(h) for b, h in treeline.band_heights(line, top, cfg).items()},
+            "profile": {"centres_m": centres.tolist(), "tree_share": [round(float(v), 3) for v in share]},
+        }
+        print(f"{name}: " + ("forest to the top" if line is None else f"treeline {line:.0f} m") + f", terrain to {top:.0f} m")
+    write_atomic(AVY_TREELINE, json.dumps(doc, indent=1, sort_keys=True) + "\n")
+
+
 def cmd_snowcover(args, cfg):
     settings = snowcover.load_settings()
     http = hrrr.Http(cfg.hrrr.timeout_s, cfg.hrrr.retries)
@@ -327,6 +348,9 @@ def main(argv=None):
     p.add_argument("--to", dest="end", required=True, help="last hour, inclusive")
     p.add_argument("--zone", action="append", help="a zone to archive; repeat for more (default: all)")
     p.set_defaults(run=cmd_avy_archive)
+    p = sub.add_parser("avy-treeline", help="work out where treeline is in each training zone and area")
+    p.add_argument("--cache", default=os.path.join("data-local", "tiles"), help="where to keep downloaded tiles")
+    p.set_defaults(run=cmd_avy_treeline)
     p = sub.add_parser("snowcover", help="archive what Sentinel-2 saw on each zone, for whole winters")
     p.add_argument("--data", required=True, help="folder holding snowcover/")
     p.add_argument("--terrain", default=os.path.join("data-local", "tiles"), help="where to keep downloaded tiles")

@@ -149,3 +149,30 @@ def test_cells_saves_only_the_area_asked_for(tmp_path, monkeypatch):
     doc = json.loads(cells_file.read_text(encoding="utf-8"))
     assert doc["baldy"] == {"kept": 1}
     assert len(doc["jacinto"]) == 3
+
+
+def test_avy_treeline_writes_heights_for_every_training_zone_and_area(tmp_path, capsys, monkeypatch):
+    from socal_snow import config
+    from socal_snow.avy import treeline
+
+    out = tmp_path / "treeline.json"
+    monkeypatch.setattr(cli, "AVY_TREELINE", str(out))
+    asked = []
+
+    def fake_cells(pts, cache_dir, http, cfg):
+        asked.append(len(pts))
+        elev = np.repeat(np.arange(1550.0, 2150.0, 100.0), 1000)
+        cover = np.repeat(np.array([10, 10, 10, 10, 60, 60], np.uint8), 1000)
+        return elev, cover
+
+    monkeypatch.setattr(treeline, "zone_cells", fake_cells)
+    assert cli.main(["avy-treeline", "--cache", str(tmp_path)]) == 0
+    doc = json.loads(out.read_text(encoding="utf-8"))
+    names = list(trainzones.load_zones()) + config.area_names(config.load_config())
+    assert list(doc) == sorted(names)
+    assert asked[:3] == [8, 6, 4]
+    assert doc["shasta"]["treeline_m"] == 1900.0
+    assert doc["shasta"]["top_m"] == 2100.0
+    assert doc["shasta"]["bands_m"] == {"below": 1500.0, "near": 1900.0, "above": 2050.0}
+    assert doc["baldy"]["profile"]["tree_share"] == [1.0, 1.0, 1.0, 1.0, 0.0, 0.0]
+    assert "shasta: treeline 1900 m" in capsys.readouterr().out
