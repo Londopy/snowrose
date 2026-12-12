@@ -1,6 +1,6 @@
 import { LEVELS, short as text, timeline } from "./copy.js";
 import { clock, slotStart } from "./time.js";
-import { course } from "./timeline.js";
+import { course, frozenSince } from "./timeline.js";
 
 export const SUN = ["E", "SE", "S", "SW"];
 export const SHADE = ["W", "NW", "N", "NE"];
@@ -40,9 +40,10 @@ function when(slots, at) {
 
 // what follows each aspect's last thaw: a refreeze, another state, or the end of the day
 function after(goes) {
-  const ends = goes.map(({ name, runs }) => {
+  const ends = goes.map(({ name, hours, runs }) => {
     const last = runs.findLastIndex((run) => thawed(run.state));
-    return { name, state: runs[last].state, to: runs[last].to, next: runs[last + 1] };
+    const next = runs[last + 1];
+    return { name, state: runs[last].state, to: runs[last].to, next, since: next && frozenSince(hours, next.from) };
   });
   return {
     back: ends.filter(({ next }) => next && frozen(next.state)),
@@ -51,18 +52,30 @@ function after(goes) {
   };
 }
 
-function thawLines(goes, at) {
-  const starts = goes.map(({ runs }) => runs.find((run) => thawed(run.state)).from);
-  const first = Math.min(...starts);
-  const before = ordered(goes.flatMap(({ runs }) => runs.filter((run) => run.from < first).map((run) => run.state)));
-  const kinds = ordered(goes.flatMap(({ runs }) => runs.filter((run) => thawed(run.state)).map((run) => run.state)));
-  const { back, other, open } = after(goes);
+// a thaw starts where a soft or wet run follows a known run that was neither; a day that begins thawed has none
+function thawLines(goes, at, total) {
   const names = (list) => list.map(({ name }) => name);
+  const early = goes.filter(({ runs }) => thawed(runs[0].state));
+  const turning = goes.map(({ runs }) => runs.filter((run, i) => i > 0 && thawed(run.state) && !thawed(runs[i - 1].state)))
+    .filter((turns) => turns.length);
   const lines = [];
-  if (before.length) lines.push({ state: before[0], text: text.before(at(first), before) });
-  lines.push({ state: kinds.at(-1), text: text.turns(when(starts, at), kinds) });
+  if (early.length) {
+    const kinds = ordered(early.map(({ runs }) => runs[0].state));
+    const first = Math.min(...early.map(({ runs }) => runs[0].from));
+    lines.push({ state: kinds.at(-1), text: text.already(kinds, at(first), early.length < goes.length ? names(early) : null) });
+  }
+  if (turning.length) {
+    const starts = turning.map((turns) => turns[0].from);
+    const first = Math.min(...starts);
+    const before = ordered(goes.flatMap(({ runs }) => runs.filter((run) => run.from < first && !thawed(run.state)).map((run) => run.state)));
+    const kinds = ordered(goes.flatMap(({ runs }) => runs.filter((run, i) => i > 0 && thawed(run.state)).map((run) => run.state)));
+    if (before.length) lines.push({ state: before[0], text: text.before(at(first), before) });
+    lines.push({ state: kinds.at(-1), text: text.turns(when(starts, at), kinds) });
+  }
+  const { back, other, open } = after(goes);
   if (back.length) {
-    lines.push({ state: 4, text: text.refreezes(when(back.map(({ next }) => next.from), at), back.length < goes.length ? names(back) : null) });
+    const state = ordered(back.map(({ next }) => next.state))[0];
+    lines.push({ state, text: text.refreezes(when(back.map(({ since }) => since), at), back.length < total ? names(back) : null) });
   }
   for (const state of ordered(other.map(({ next }) => next.state))) {
     const same = other.filter(({ next }) => next.state === state);
@@ -71,6 +84,13 @@ function thawLines(goes, at) {
   }
   if (open.length) lines.push({ state: open[0].state, text: text.still(ordered(open.map(({ state }) => state)), names(open)) });
   return lines;
+}
+
+// the part of the day the rows cover, when it is not all of it: nothing is said about hours with no file
+function covered(leading, trailing, at) {
+  if (leading > 0 && trailing > 0) return text.between(at(leading), at(SLOTS - trailing));
+  if (leading > 0) return text.since(at(leading));
+  return trailing > 0 ? text.upTo(at(SLOTS - trailing)) : undefined;
 }
 
 /**
@@ -84,24 +104,29 @@ export function slopeCard(day, band, aspects, group, firstValid) {
   const rows = steep.map((name) => ({ name, hours: day.surface[zone(name)], runs: course(day.surface[zone(name)]) }));
   if (rows.every(({ runs }) => !runs.length)) return { head: timeline.noHours, names: null, lines: [] };
   const at = (k) => clock(slotStart(k, firstValid));
-  const goes = rows.filter(({ runs }) => runs.some((run) => thawed(run.state)));
-  const stays = rows.filter((row) => !goes.includes(row));
-  const all = (list) => ordered(list.flatMap(({ runs }) => runs.map((run) => run.state)));
-  const lines = [];
-  if (goes.length) {
-    lines.push(...thawLines(goes, at));
-    if (stays.length) lines.push({ state: all(stays)[0], text: text.stays(stays.map(({ name }) => name), all(stays)) });
-  } else {
-    const list = all(rows);
-    lines.push({ state: list[0], text: list.length === 1 ? timeline.stays(list[0]) : text.allDay(list) });
-  }
   const unknown = (edge) => Math.max(...rows.map(({ hours }) => edge(hours)));
   const leading = unknown((hours) => hours.search(/[^-]/));
   const trailing = unknown((hours) => SLOTS - hours.replace(/-+$/, "").length);
+  const part = covered(leading, trailing, at);
+  const goes = rows.filter(({ runs }) => runs.some((run) => thawed(run.state)));
+  const whole = goes.filter(({ runs }) => runs.every((run) => thawed(run.state)));
+  const turns = goes.filter((row) => !whole.includes(row));
+  const stays = rows.filter((row) => !goes.includes(row));
+  const all = (list) => ordered(list.flatMap(({ runs }) => runs.map((run) => run.state)));
+  const named = (list) => ({ state: all(list).at(-1), text: text.stays(list.map(({ name }) => name), all(list), part) });
+  const lines = [];
+  if (goes.length) {
+    if (turns.length) lines.push(...thawLines(turns, at, goes.length));
+    if (whole.length) lines.push(named(whole));
+    if (stays.length) lines.push({ ...named(stays), state: all(stays)[0] });
+  } else {
+    const list = all(rows);
+    lines.push({ state: list[0], text: list.length === 1 && !part ? timeline.stays(list[0]) : text.allDay(list, part) });
+  }
   if (leading > 0) lines.unshift({ state: null, text: timeline.noHoursBefore(at(leading)) });
   if (trailing > 0) lines.push({ state: null, text: timeline.noHoursAfter(at(SLOTS - trailing)) });
   return {
-    head: goes.length ? text.thaws(goes.length, rows.length) : text.noThaw,
+    head: goes.length ? text.thaws(goes.length, rows.length) : text.noThaw(part),
     names: goes.length ? text.names(goes.map(({ name }) => name)) : null,
     lines,
   };

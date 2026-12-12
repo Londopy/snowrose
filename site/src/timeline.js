@@ -34,7 +34,8 @@ function spoken(known) {
 /** A day's runs as the sentence speaks them: the hours with no file left out, and one-hour blips skipped. */
 export const course = (surface) => spoken(segments(surface).filter((run) => run.state !== "unknown"));
 
-function frozenSince(surface, k) {
+/** The first hour of the frozen stretch that slot k is in. */
+export function frozenSince(surface, k) {
   let start = k;
   while (start > 0 && frozen(Number(surface[start - 1]))) start -= 1;
   return start;

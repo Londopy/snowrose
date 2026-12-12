@@ -106,6 +106,51 @@ test("hours not yet published are said in the timeline's words", () => {
   assert.deepEqual(none.lines, []);
 });
 
+test("a day cut short never says all day or no thaw for the hours it has not got", () => {
+  const cut = (hours, from, to) => "-".repeat(from) + hours.slice(from, to) + "-".repeat(24 - to);
+  const firm = (from, to) => Object.fromEntries(SHADE.map((name) => [name, cut("3".repeat(24), from, to)]));
+  const late = slopeCard(dayOf(firm(0, 7)), BAND, ASPECTS, SHADE, FIRST);
+  assert.equal(late.head, "No soft or wet hours up to 7 am");
+  assert.deepEqual(texts(late), ["Firm up to 7 am.", "No model hours after 7 am."]);
+  const early = slopeCard(dayOf(firm(10, 24)), BAND, ASPECTS, SHADE, FIRST);
+  assert.equal(early.head, "No soft or wet hours from 10 am");
+  assert.deepEqual(texts(early), ["No model hours before 10 am.", "Firm from 10 am."]);
+  const both = slopeCard(dayOf({ ...firm(10, 16), N: cut("4".repeat(24), 10, 16) }), BAND, ASPECTS, SHADE, FIRST);
+  assert.equal(both.head, "No soft or wet hours from 10 am to 4 pm");
+  assert.equal(texts(both)[1], "Ice or firm from 10 am to 4 pm.");
+  const some = slopeCard(dayOf({ ...firm(0, 14), W: cut(thaw(8, 16), 0, 14) }), BAND, ASPECTS, SHADE, FIRST);
+  assert.equal(texts(some).at(-2), "NW, N and NE: firm up to 2 pm.");
+});
+
+test("the refreeze is timed from the first frozen hour, as on the timeline", () => {
+  const hours = "3".repeat(9) + "6".repeat(7) + "3" + "4".repeat(7);
+  const card = slopeCard(dayOf(Object.fromEntries(SUN.map((name) => [name, hours]))), BAND, ASPECTS, SUN, FIRST);
+  assert.equal(texts(card).at(-1), "About 4 pm: refreezes.");
+});
+
+test("a refreeze to firm is not drawn as ice", () => {
+  const hours = "3".repeat(9) + "6".repeat(7) + "3".repeat(8);
+  const card = slopeCard(dayOf(Object.fromEntries(SUN.map((name) => [name, hours]))), BAND, ASPECTS, SUN, FIRST);
+  assert.deepEqual(card.lines.at(-1), { state: 3, text: "About 4 pm: refreezes." });
+});
+
+test("a slope wet all day is said so, not given a turn at midnight", () => {
+  const card = slopeCard(dayOf({ E: thaw(8, 16), SE: thaw(8, 16), S: "6".repeat(24), SW: thaw(8, 16) }), BAND, ASPECTS, SUN, FIRST);
+  assert.equal(card.head, "Soft or wet on 4 of 4 aspects");
+  assert.deepEqual(texts(card), ["Before 8 am: ice.", "About 8 am: turns wet.", "About 4 pm: refreezes on E, SE and SW.", "S: wet all day."]);
+});
+
+test("a day that starts thawed says already, and has no turn the model never showed", () => {
+  const hours = "6".repeat(5) + "4".repeat(19);
+  const card = slopeCard(dayOf(Object.fromEntries(SUN.map((name) => [name, hours]))), BAND, ASPECTS, SUN, FIRST);
+  assert.deepEqual(texts(card), ["Already wet at midnight.", "About 5 am: refreezes."]);
+  const mixed = slopeCard(dayOf({ E: thaw(9, 16), SE: thaw(9, 16), S: hours, SW: thaw(9, 16) }), BAND, ASPECTS, SUN, FIRST);
+  assert.deepEqual(texts(mixed), ["Already wet at midnight on S.", "Before 9 am: ice.", "About 9 am: turns wet.", "5 am to 4 pm: refreezes."]);
+  const unknown = "-".repeat(10) + "6".repeat(6) + "4".repeat(8);
+  const later = slopeCard(dayOf(Object.fromEntries(SUN.map((name) => [name, unknown]))), BAND, ASPECTS, SUN, FIRST);
+  assert.deepEqual(texts(later), ["No model hours before 10 am.", "Already wet at 10 am.", "About 4 pm: refreezes."]);
+});
+
 test("a group with no steep ground says so", () => {
   const flat = ALL.map((_, z) => (Math.floor(z / 8) === BAND && [2, 3, 4, 5].includes(z % 8) ? 0 : 1));
   const card = slopeCard(dayOf({}, flat), BAND, ASPECTS, SUN, FIRST);
