@@ -12,7 +12,7 @@ import numpy as np
 from socal_snowpack.params import load_params
 
 from . import config, ensemble, fieldobs, hrrr, overview, points, run, store, terrainmap, zones
-from .avy import trainzones, treeline
+from .avy import daytable, trainzones, treeline
 from .feed import Feed
 from .hindcast import archive, coverreport, events, indexreport, report, snowcover, zonecells
 from .files import write_atomic
@@ -214,17 +214,37 @@ def cmd_archive(args, cfg):
 
 
 def cmd_avy_archive(args, cfg):
-    known = trainzones.load_zones()
-    unknown = [z for z in args.zone or [] if z not in known]
-    if unknown:
-        raise ValueError(f"no training zone named {unknown[0]!r}; known zones: {sorted(known)}")
+    slugs = _known_zones(args.zone)
     if not os.path.exists(AVY_CELLS):
         raise ValueError(f"{AVY_CELLS} is missing; run: socal-snow avy-cells")
-    slugs = {z: [p.slug for p in known[z].points] for z in args.zone or known}
     cells, north = {}, {}
     for zone, names in slugs.items():
         cells[zone], _, north[zone] = points.load_cells(AVY_CELLS, zone, names)
     _archive(args, slugs, cells, north, cfg)
+
+
+def _known_zones(asked):
+    known = trainzones.load_zones()
+    unknown = [z for z in asked or [] if z not in known]
+    if unknown:
+        raise ValueError(f"no training zone named {unknown[0]!r}; known zones: {sorted(known)}")
+    return {z: [p.slug for p in known[z].points] for z in asked or known}
+
+
+def cmd_avy_days(args, cfg):
+    slugs = _known_zones(args.zone)
+    with open(AVY_TREELINE, encoding="utf-8") as f:
+        heights = json.load(f)
+    missing = [z for z in slugs if z not in heights]
+    if missing:
+        raise ValueError(f"{AVY_TREELINE} has no heights for {missing[0]}; run: socal-snow avy-treeline")
+    params = load_params()
+    for zone, names in slugs.items():
+        _, ground, _ = points.load_cells(AVY_CELLS, zone, names)
+        text = daytable.table(args.data, zone, ground, heights[zone], cfg, params)
+        write_atomic(os.path.join(args.out, f"{zone}.csv"), text)
+        hours = {line.split(",")[0]: int(line.split(",")[3]) for line in text.splitlines()[1:]}
+        print(f"{zone}: {len(hours)} days, {sum(h < 24 for h in hours.values())} of them short of 24 hours")
 
 
 def cmd_avy_treeline(args, cfg):
@@ -349,6 +369,11 @@ def main(argv=None):
     p.add_argument("--to", dest="end", required=True, help="last hour, inclusive")
     p.add_argument("--zone", action="append", help="a zone to archive; repeat for more (default: all)")
     p.set_defaults(run=cmd_avy_archive)
+    p = sub.add_parser("avy-days", help="write each training zone's archived weather as a daily table per band")
+    p.add_argument("--data", required=True, help="folder holding points/")
+    p.add_argument("--out", required=True, help="folder to write <zone>.csv into")
+    p.add_argument("--zone", action="append", help="a zone to write; repeat for more (default: all)")
+    p.set_defaults(run=cmd_avy_days)
     p = sub.add_parser("avy-treeline", help="work out where treeline is in each training zone and area")
     p.add_argument("--cache", default=os.path.join("data-local", "tiles"), help="where to keep downloaded tiles")
     p.set_defaults(run=cmd_avy_treeline)
