@@ -411,3 +411,8 @@ test("the last 14 days are bars first, with the table behind a button the browse
   await page.reload();
   await expect(page.locator("#past table")).toBeVisible();
 });
+
+test("each glossary word is set off from its meaning by a space", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("#short .gloss dl")).toContainText("Powder. Dry new snow from a recent snowfall.");
+});

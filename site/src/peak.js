@@ -355,7 +355,7 @@ function glossary() {
   return h("details", { class: "sec gloss" },
     h("summary", {}, copy.short.glossary, h("span", { class: "chev", "aria-hidden": "true" }, chevron())),
     h("dl", {}, [1, 2, 3, 4, 5, 6, 0].map((c) => h("div", {},
-      h("dt", {}, h("i", { class: `chip f${c}`, "aria-hidden": "true" }), `${copy.SURFACE[c]}.`), h("dd", {}, copy.short.words[c])))));
+      h("dt", {}, h("i", { class: `chip f${c}`, "aria-hidden": "true" }), `${copy.SURFACE[c]}.`), " ", h("dd", {}, copy.short.words[c])))));
 }
 
 function drawToday() {
