@@ -1,0 +1,81 @@
+from datetime import date
+
+import pytest
+
+from socal_snow.avy.labels import LabelError, read_labels
+
+HEADER = "center,zone,date,band,level,problems\n"
+ROWS = (
+    "TEST,north-range,2020-01-15,above,3,storm_slab;wind_slab\n"
+    "TEST,north-range,2020-01-15,near,3,storm_slab\n"
+    "TEST,north-range,2020-01-15,below,2,\n"
+)
+
+
+def write(tmp_path, text):
+    path = tmp_path / "labels.csv"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_reads_rows_by_column_name(tmp_path):
+    labels = read_labels(write(tmp_path, HEADER + ROWS))
+    assert len(labels) == 3
+    first = labels[0]
+    assert (first.center, first.zone, first.band, first.level) == ("TEST", "north-range", "above", 3)
+    assert first.day == date(2020, 1, 15)
+    assert first.problems == ("storm_slab", "wind_slab")
+
+
+def test_columns_in_another_order(tmp_path):
+    text = "level,band,problems,date,zone,center\n3,above,storm_slab;wind_slab,2020-01-15,north-range,TEST\n"
+    assert read_labels(write(tmp_path, text)) == read_labels(write(tmp_path, HEADER + ROWS))[:1]
+
+
+def test_no_rating_day_is_level_zero(tmp_path):
+    labels = read_labels(write(tmp_path, HEADER + "TEST,z,2020-05-01,above,0,\n"))
+    assert len(labels) == 1
+    assert labels[0].level == 0
+
+
+def test_empty_problems_is_empty_tuple(tmp_path):
+    assert read_labels(write(tmp_path, HEADER + ROWS))[2].problems == ()
+
+
+def test_problems_sorted_and_deduplicated(tmp_path):
+    labels = read_labels(write(tmp_path, HEADER + "TEST,z,2020-01-15,above,3,wind_slab;storm_slab;wind_slab\n"))
+    assert labels[0].problems == ("storm_slab", "wind_slab")
+
+
+@pytest.mark.parametrize(
+    "row, needle",
+    [
+        ("TEST,z,2020-01-15,above,6,", "level"),
+        ("TEST,z,2020-01-15,above,x,", "level"),
+        ("TEST,z,2020-01-15,upper,3,", "upper"),
+        ("TEST,z,2020-01-15,above,3,slush", "slush"),
+        ("TEST,z,01/15/2020,above,3,", "01/15/2020"),
+        ("TEST,z,20200115,above,3,", "20200115"),
+        (",z,2020-01-15,above,3,", "center"),
+        ("TEST,,2020-01-15,above,3,", "zone"),
+    ],
+)
+def test_bad_row_names_line_and_value(tmp_path, row, needle):
+    with pytest.raises(LabelError) as err:
+        read_labels(write(tmp_path, HEADER + row + "\n"))
+    assert "line 2" in str(err.value)
+    assert needle in str(err.value)
+
+
+def test_duplicate_key_names_both_lines(tmp_path):
+    row = "TEST,z,2020-01-15,above,3,\n"
+    with pytest.raises(LabelError) as err:
+        read_labels(write(tmp_path, HEADER + row + "TEST,z,2020-01-15,above,2,\n"))
+    assert "line 2" in str(err.value)
+    assert "line 3" in str(err.value)
+
+
+def test_missing_column_is_named(tmp_path):
+    with pytest.raises(LabelError) as err:
+        read_labels(write(tmp_path, "center,zone,date,level,problems\nTEST,z,2020-01-15,3,\n"))
+    assert "band" in str(err.value)
