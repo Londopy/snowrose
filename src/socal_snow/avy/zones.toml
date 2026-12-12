@@ -1,0 +1,39 @@
+# Forecast zones whose published danger ratings the model learns from, and the points whose
+# HRRR weather stands for each. A point is a summit or pass inside the zone: slug, name,
+# latitude, longitude. HRRR's cells are 3 km across, so a point only has to be near.
+
+[sac-central]
+center = "SAC"
+name = "Central Sierra Nevada"
+points = [
+    ["sierra-buttes", "Sierra Buttes", 39.5948, -120.6451],
+    ["castle-peak", "Castle Peak", 39.3660, -120.3493],
+    ["mt-judah", "Mount Judah", 39.2970, -120.3160],
+    ["mt-rose", "Mount Rose", 39.3438, -119.9177],
+    ["granite-chief", "Granite Chief", 39.1985, -120.2857],
+    ["mt-tallac", "Mount Tallac", 38.9060, -120.0988],
+    ["round-top", "Round Top", 38.6632, -119.9985],
+    ["ebbetts-pass", "Ebbetts Pass", 38.5446, -119.8118],
+]
+
+[esac]
+center = "ESAC"
+name = "Eastern Sierra"
+points = [
+    ["dunderberg", "Dunderberg Peak", 38.0620, -119.2740],
+    ["san-joaquin-mtn", "San Joaquin Mountain", 37.7193, -119.1068],
+    ["mammoth-mtn", "Mammoth Mountain", 37.6308, -119.0326],
+    ["mt-morrison", "Mount Morrison", 37.5547, -118.8544],
+    ["mt-starr", "Mount Starr", 37.4270, -118.7670],
+    ["mt-tom", "Mount Tom", 37.3385, -118.6580],
+]
+
+[shasta]
+center = "MSAC"
+name = "Mount Shasta"
+points = [
+    ["shasta", "Mount Shasta", 41.4092, -122.1949],
+    ["gray-butte", "Gray Butte", 41.3530, -122.1960],
+    ["mt-eddy", "Mount Eddy", 41.3196, -122.4790],
+    ["ash-creek-butte", "Ash Creek Butte", 41.4460, -122.0472],
+]
