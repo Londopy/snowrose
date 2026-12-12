@@ -20,7 +20,11 @@ def join(labels, tables, zone_of_center):
     rows, used = [], set()
     for lab in labels:
         zone = zone_of_center.get(lab.center)
-        line = weather.get(zone, {}).get((lab.day.isoformat(), lab.band))
+        key = (zone, lab.day.isoformat(), lab.band)
+        if zone is not None and key in used:
+            raise ValueError(f"{lab.center} has two ratings for {lab.day} {lab.band}; ratings are matched by center")
+        used.add(key)
+        line = weather.get(zone, {}).get(key[1:])
         if zone is None:
             counts["other_center"] += 1
         elif lab.level == 0:
@@ -32,7 +36,6 @@ def join(labels, tables, zone_of_center):
         else:
             counts["joined"] += 1
             rows.append({"zone": zone, **line, "level": str(lab.level), "problems": ";".join(lab.problems)})
-        used.add((zone, lab.day.isoformat(), lab.band))
     counts["unrated_weather"] = sum(
         int(line["hours"]) >= FULL_DAY_H and (zone, *key) not in used
         for zone, lines in weather.items()
@@ -43,8 +46,7 @@ def join(labels, tables, zone_of_center):
 
 def to_csv(rows):
     out = io.StringIO()
-    if rows:
-        writer = csv.DictWriter(out, list(rows[0]), lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(rows)
+    writer = csv.DictWriter(out, list(rows[0]), lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
     return out.getvalue()

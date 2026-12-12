@@ -248,22 +248,28 @@ def cmd_avy_days(args, cfg):
 
 
 def cmd_avy_join(args, cfg):
-    zones = trainzones.load_zones()
+    known = trainzones.load_zones()
+    by_center = {}
+    for z in known.values():
+        if by_center.setdefault(z.center, z.slug) != z.slug:
+            raise ValueError(f"zones {by_center[z.center]} and {z.slug} both use center {z.center}")
     tables = {}
-    for slug in zones:
+    for slug in known:
         path = os.path.join(args.days, f"{slug}.csv")
         if os.path.exists(path):
             with open(path, encoding="utf-8") as f:
                 tables[slug] = f.read()
     if not tables:
         raise ValueError(f"{args.days} holds no daily tables; run: socal-snow avy-days")
-    rows, c = join.join(labels.read_labels(args.labels), tables, {z.center: z.slug for z in zones.values()})
-    write_atomic(args.out, join.to_csv(rows))
+    rows, c = join.join(labels.read_labels(args.labels), tables, by_center)
     print(
         f"{c['joined']} joined, {c['no_weather']} with no weather, {c['short_day']} on a short weather day, "
         f"{c['no_rating']} with no rating given, {c['other_center']} from other centers, "
         f"{c['unrated_weather']} full weather lines with no rating"
     )
+    if not rows:
+        raise ValueError(f"no rating lined up with weather, so {args.out} was not written")
+    write_atomic(args.out, join.to_csv(rows))
 
 
 def cmd_avy_treeline(args, cfg):
