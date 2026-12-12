@@ -14,7 +14,8 @@
     "e2e": "playwright test"
   },
   "devDependencies": {
-    "@fontsource/overpass": "^5.3.1",
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
+    "@fontsource/national-park": "^5.3.1",
     "@playwright/test": "^1.65.2",
     "vite": "^8.4.2"
   },

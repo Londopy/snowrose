@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const FIXTURES = fileURLToPath(new URL("../fixtures/", import.meta.url));
 const DATA = "https://raw.githubusercontent.com/Londopy/snowrose/data/";
+const PANELS = ["surface", "today", "concerns", "next", "past", "map", "steep", "archive"];
 const CORS = { "access-control-allow-origin": "*" };
 
 export const fixture = (file) => JSON.parse(readFileSync(FIXTURES + file, "utf8"));
@@ -12,9 +13,10 @@ export const fixture = (file) => JSON.parse(readFileSync(FIXTURES + file, "utf8"
  * Open the page with the data branch answered from site/fixtures and the clock fixed.
  * `replace` maps a file to a status code or to the JSON to answer with instead; with `ticking` the clock runs on from `now`,
  * and no file is answered until `hold` resolves.
+ * Every panel starts open and the 14-day table is shown, as a reader who opened them all would find it, unless `panels` is "default".
  * Returns the list of console errors and failed requests seen.
  */
-export async function open(page, { query = "?peak=baldy", now = "2026-12-09T05:20:00Z", replace = {}, ticking = false, hold = null, relief = 200, terrain = null } = {}) {
+export async function open(page, { query = "?peak=baldy", now = "2026-12-09T05:20:00Z", replace = {}, ticking = false, hold = null, relief = 200, terrain = null, panels = "open" } = {}) {
   const problems = [];
   page.on("console", (message) => {
     if (message.type() === "error") problems.push(message.text());
@@ -45,6 +47,12 @@ export async function open(page, { query = "?peak=baldy", now = "2026-12-09T05:2
       const slug = route.request().url().match(/terrain\/(.+)\.png/)[1];
       return route.fulfill({ body: typeof terrain === "function" ? terrain(slug) : terrain, contentType: "image/png" });
     });
+  }
+  if (panels === "open") {
+    await page.addInitScript((ids) => {
+      if (!localStorage.getItem("snowrose:panels")) localStorage.setItem("snowrose:panels", JSON.stringify(Object.fromEntries(ids.map((id) => [id, true]))));
+      if (!localStorage.getItem("snowrose:table")) localStorage.setItem("snowrose:table", "true");
+    }, PANELS);
   }
   if (ticking) await page.clock.install({ time: new Date(now) });
   else await page.clock.setFixedTime(new Date(now));

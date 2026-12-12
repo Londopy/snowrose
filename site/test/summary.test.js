@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { summary } from "../src/summary.js";
+import { card } from "../src/summary.js";
 
 const NAMES = { throop: "Throop Peak", islip: "Mt. Islip" };
 const ENTRY = {
@@ -16,41 +16,48 @@ const ENTRY = {
 };
 const QUIET = { ...ENTRY, new_snow_mm: 0, storm: null, low: null, concerns: [] };
 
-test("an area's numbers are said in fixed sentences", () => {
-  assert.deepEqual(summary(ENTRY, NAMES), [
-    "1.6 in (4 mm of water) of new snow in the last 3 days.",
-    "The last storm's snow level was about 6,000 ft.",
-    "Last night's low at 9,000 ft was 25°F.",
-    "Ridge wind 25 mph from W.",
-    "Ice on 12 of 160 steep zones.",
-    "Wind-drifted snow: elevated on Throop Peak.",
+test("an area's numbers are named and given, each on its own", () => {
+  const made = card(ENTRY, NAMES);
+  assert.deepEqual(made.stats, [
+    ["New snow, last 3 days", "1.6 in (4 mm of water)"],
+    ["Last storm snow level", "about 6,000 ft"],
+    ["Coldest last night, 9,000 ft", "25\u00b0F"],
+    ["Ridge wind", "25 mph from W"],
   ]);
+  assert.equal(made.ice.text, "Ice on 12 of 160 steep zones");
+  assert.equal(made.ice.share, 12 / 160);
+  assert.deepEqual(made.tags, [{ level: 2, text: "Wind-drifted snow: elevated on Throop Peak" }]);
 });
 
 test("nothing to report is said too, and a night with no hours is left out", () => {
-  assert.deepEqual(summary(QUIET, NAMES), [
-    "No new snow in the last 3 days.",
-    "No storm in the last 14 days.",
-    "Ridge wind 25 mph from W.",
-    "Ice on 12 of 160 steep zones.",
-    "Concerns: none noted.",
+  const made = card(QUIET, NAMES);
+  assert.deepEqual(made.stats, [
+    ["New snow, last 3 days", "None"],
+    ["Last storm snow level", "No storm in 14 days"],
+    ["Ridge wind", "25 mph from W"],
   ]);
+  assert.deepEqual(made.tags, [{ level: 0, text: "Concerns: none noted" }]);
 });
 
-test("each concern has its own sentence, in the order given", () => {
+test("each concern has its own tag, in the order given", () => {
   const concerns = [{ problem: "storm", level: 3, peak: "islip" }, { problem: "persistent", level: 1, peak: "throop" }];
-  assert.deepEqual(summary({ ...ENTRY, concerns }, NAMES).slice(5), [
-    "New snow: strong signal on Mt. Islip.",
-    "Buried weak layer: watch on Throop Peak.",
+  assert.deepEqual(card({ ...ENTRY, concerns }, NAMES).tags, [
+    { level: 3, text: "New snow: strong signal on Mt. Islip" },
+    { level: 1, text: "Buried weak layer: watch on Throop Peak" },
   ]);
 });
 
 test("a dusting is a trace, not no snow", () => {
-  assert.equal(summary({ ...ENTRY, new_snow_mm: 0.1 }, NAMES)[0], "A trace (0.1 mm of water) of new snow in the last 3 days.");
+  assert.equal(card({ ...ENTRY, new_snow_mm: 0.1 }, NAMES).stats[0][1], "A trace (0.1 mm of water)");
 });
 
-test("no sentence calls anything safe, stable or good to go", () => {
+test("an area with no steep zones has an empty ice bar, not a broken one", () => {
+  assert.equal(card({ ...ENTRY, ice: [0, 0] }, NAMES).ice.share, 0);
+});
+
+test("nothing on a card calls anything safe, stable or good to go", () => {
   for (const entry of [ENTRY, QUIET]) {
-    for (const line of summary(entry, NAMES)) assert.doesNotMatch(line, /safe|stable|good to go/i);
+    const made = card(entry, NAMES);
+    for (const line of [...made.stats.flat(), made.ice.text, ...made.tags.map((tag) => tag.text)]) assert.doesNotMatch(line, /safe|stable|good to go/i);
   }
 });

@@ -33,6 +33,9 @@ All notable changes to socal-snow are listed here. The format follows
 - Snowrose says how far the runs agree, in words, beside each concern level and each day ahead.
 - A model index from the ensemble, logged each hour on the `data` branch for the record and shown
   on no page, and a report that sets it beside ten winters of documented avalanches.
+- Each peak's page opens on a short version: the surface now, when sun-facing and shaded slopes
+  soften and refreeze, and the model's concerns. The full output sits in panels below it, the
+  last 14 days are drawn as bars with the table on request, and the overview lists areas as cards.
 - A map on the overview and on each peak's page: USGS shaded relief, a link at every peak, and
   the ground near each summit shaded by slope, surface or concern. Tapping the ground reads it.
 - Each peak's page says how much of the ground near its summit is 30 to 45 degrees and how much

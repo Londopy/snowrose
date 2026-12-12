@@ -27,6 +27,8 @@ const frame = (page) => page.locator("#map .map-frame");
 const drawn = (page) => expect(frame(page)).toHaveAttribute("data-pictures", /[1-9]/);
 
 async function tapMiddle(page) {
+  // a pointer position is within the window, so the map has to be in it
+  await frame(page).scrollIntoViewIfNeeded();
   const box = await frame(page).boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2 + 30);
 }
@@ -39,7 +41,7 @@ test("the overview's areas are on the page before the map's code is asked for", 
   });
   const asked = watchCode(page);
   const problems = await open(page, { query: "", terrain: judged });
-  await expect(page.locator("#areas .said").first()).toBeVisible();
+  await expect(page.locator("#areas .stats").first()).toBeVisible();
   await page.locator("#map").scrollIntoViewIfNeeded();
   await expect(page.locator("#map canvas")).toBeVisible();
   expect(listed).toBe(7);

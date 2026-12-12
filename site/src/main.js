@@ -1,7 +1,8 @@
-import "@fontsource/overpass/latin-400.css";
-import "@fontsource/overpass/latin-600.css";
-import "@fontsource/overpass/latin-700.css";
-import "@fontsource/overpass/latin-800.css";
+import "@fontsource/atkinson-hyperlegible-next/latin-400.css";
+import "@fontsource/atkinson-hyperlegible-next/latin-600.css";
+import "@fontsource/atkinson-hyperlegible-next/latin-700.css";
+import "@fontsource/national-park/latin-700.css";
+import "@fontsource/national-park/latin-800.css";
 import "./style.css";
 
 import areas from "./areas.json" with { type: "json" };
@@ -9,13 +10,15 @@ import * as copy from "./copy.js";
 import { DataError, load, loadAt, loadOverview } from "./data.js";
 import { h } from "./dom.js";
 import * as home from "./home.js";
-import { patterns } from "./patterns.js";
+import { roseMark } from "./icons.js";
+import { applyPatterns, patterns } from "./patterns.js";
 import * as peakPage from "./peak.js";
 import { parse } from "./route.js";
 import { clock, dateLabel } from "./time.js";
 import { archiveView, liveView } from "./view.js";
 
 const MINUTE_MS = 60e3;
+const FRESH_MS = 1600;
 // the data branch is cached for five minutes, so asking more often than this gains nothing
 const REFRESH_MS = 10 * MINUTE_MS;
 const AREA_NAMES = Object.fromEntries(areas.map(({ area, name }) => [area, name]));
@@ -30,6 +33,9 @@ let loaded;
 let loadedTime;
 let loads = 0;
 let timer;
+let settled;
+
+applyPatterns();
 
 function show() {
   shown = location.search;
@@ -37,26 +43,33 @@ function show() {
 }
 
 // the header and the notice are on every view, whatever else could be loaded
-function frame(sections, area, ...content) {
+function frame(sections, area, top, ...content) {
   const links = sections ? Object.entries(copy.page.nav).map(([id, label]) => h("a", { href: `#${id}` }, label)) : [];
+  // what is drawn in the first moments arrives with a little motion; later redraws do not repeat it
+  app.setAttribute("data-fresh", "");
+  clearTimeout(settled);
+  settled = setTimeout(() => app.removeAttribute("data-fresh"), FRESH_MS);
   app.replaceChildren(
     h("a", { class: "skip", href: "#main" }, copy.page.skip),
     patterns(),
-    h("header", { class: "top" }, h("div", { class: "wrap" },
-      h("a", { class: "brand", href: "./" }, copy.page.brand, area ? [" ", h("small", {}, AREA_NAMES[area])] : null),
-      area ? h("a", { class: "all", href: "./" }, copy.page.allAreas) : null,
-      sections ? h("nav", { "aria-label": copy.page.sections }, links) : null)),
-    h("div", { class: "notice" }, h("div", { class: "wrap" },
+    h("header", { class: "top" }, roseMark({ class: "watermark" }, [11, 8, 5, 2]), h("i", { class: "flakes", "aria-hidden": "true" }), h("div", { class: "wrap" },
+      h("div", { class: "masthead" },
+        h("a", { class: "brand", href: "./" }, roseMark({ class: "logo", width: 30, height: 30 }, [10, 5.5]),
+          h("span", {}, copy.page.brand, area ? [" ", h("small", {}, AREA_NAMES[area])] : null)),
+        area ? h("a", { class: "all", href: "./" }, copy.page.allAreas) : null,
+        sections ? h("nav", { "aria-label": copy.page.sections }, links) : null),
+      top)),
+    h("div", { class: "notice", role: "note" }, h("div", { class: "wrap" },
       h("p", {}, h("strong", {}, copy.NOTICE), " ", copy.page.centerBefore,
         h("a", { href: copy.CENTER_URL }, copy.CENTER_LINK), copy.page.centerAfter),
-      h("p", {}, copy.CANNOT_SEE))),
+      " ", h("p", {}, copy.CANNOT_SEE))),
     ...content,
   );
 }
 
 function plate(attrs, ...kids) {
   app.removeAttribute("data-stale");
-  frame(false, asked.area, h("main", { id: "main", class: "wrap" }, h("section", { class: "plate state", ...attrs }, kids)));
+  frame(false, asked.area, null, h("main", { id: "main", class: "wrap" }, h("section", { class: "plate state", ...attrs }, kids)));
 }
 
 function fail(err, at) {
@@ -107,7 +120,8 @@ async function homeTick() {
 }
 
 async function openHome(mine) {
-  frame(false, null, ...home.parts());
+  const made = home.parts();
+  frame(false, null, made.top, ...made.body);
   home.draw({ loading: true }, new Date());
   let got;
   try {
@@ -153,7 +167,8 @@ async function start() {
   loaded = { area, at };
   loadedTime = Date.now();
   view = at ? archiveView(files, at) : liveView(files, new Date());
-  frame(true, area, ...peakPage.parts());
+  const made = peakPage.parts();
+  frame(true, area, made.top, ...made.body);
   show();
   if (!at) timer = setInterval(tick, MINUTE_MS);
 }

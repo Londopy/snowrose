@@ -239,6 +239,33 @@ test("an archive hour that arrives after Back does not replace the newest run", 
   await page.clock.runFor(61_000);
   await expect(page.locator(".head .sub")).toContainText("21 minutes ago");
   await expect(page.locator("#app")).not.toHaveAttribute("data-stale");
-  // the archive hour's other files are still on their way when the test ends
-  expect(problems.filter((problem) => !problem.startsWith("failed: "))).toEqual([]);
+  // the archive hour's other files are cut off when the test ends, or have just come back; the fixture has none before 24 November
+  expect(problems.filter((problem) => !problem.startsWith("failed: ") && !problem.includes("404"))).toEqual([]);
+});
+
+test("an archive hour's short version speaks of that day and stops at its last hour", async ({ page }) => {
+  await open(page, { query: "?at=2026-12-05T15:00Z" });
+  const cards = page.locator("#short .card");
+  await expect(cards.nth(0)).toContainText("At 7 am");
+  await expect(cards.nth(1)).toContainText("Sun-facing slopes on Sat 5 Dec");
+  await expect(cards.nth(1)).toContainText("No model hours after 7 am.");
+  await expect(page.locator("#short")).not.toContainText("today");
+});
+
+test("with no file for today the short version says so and guesses nothing", async ({ page }) => {
+  await open(page, { now: "2026-12-12T05:20:00Z" });
+  const cards = page.locator("#short .card");
+  await expect(cards.nth(0)).toContainText("Newest model hour, 9 pm on Tue 8 Dec");
+  await expect(cards.nth(0)).not.toContainText("Right now");
+  await expect(cards.nth(1)).toContainText("The newest run does not reach today.");
+  await expect(cards.nth(3)).toContainText("The newest run does not reach today.");
+  await expect(cards.nth(1).locator(".steps")).toHaveCount(0);
+});
+
+test("a hash the browser cannot decode does not stop the clock", async ({ page }) => {
+  const problems = await open(page, { query: "?peak=baldy#%E0%A4%A", ticking: true });
+  await expect(page.locator(".sub")).toContainText("20 minutes ago");
+  await page.clock.runFor("01:00");
+  await expect(page.locator(".sub")).toContainText("21 minutes ago");
+  expect(problems).toEqual([]);
 });

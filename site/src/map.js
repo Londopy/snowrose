@@ -6,7 +6,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import * as copy from "./copy.js";
 import { h } from "./dom.js";
 import { paint, pixelAt, readPixel } from "./overlay.js";
-import { FILLS, legend } from "./patterns.js";
+import { FILLS, faced, legend, patternsOn } from "./patterns.js";
 import terrain from "./terrain.json" with { type: "json" };
 
 setWorkerUrl(workerUrl);
@@ -28,6 +28,7 @@ function palette() {
   const color = (name) => rgb(style.getPropertyValue(name));
   const fills = Object.fromEntries(Object.entries(FILLS)
     .filter(([id]) => /^p-[slg]/.test(id))
+    .map(([id, fill]) => [id, faced(id, fill, patternsOn())])
     .map(([id, fill]) => [id, { ...fill, back: color(fill.back), ink: fill.ink && color(fill.ink) }]));
   return { fills, slope: [null, ...[1, 2, 3, 4].map((n) => fills[`p-g${n}`].back)] };
 }
@@ -64,7 +65,7 @@ function pin(peak, current) {
  * null for all of them. modes are the shadings offered and mode the first one. fills(slug, mode)
  * gives a peak's 40 zone fills or null when there are none to show; read(slug, at, mode) the
  * sentence for a tapped pixel; key(mode) the legend's entries; onMode(mode) hears each change of shading.
- * Returns { update(next), focus(), remove() }; update repaints after the page's numbers or peak changed,
+ * Returns { update(next), restyle(), focus(), remove() }; update repaints after the page's numbers or peak changed,
  * focus puts the keyboard in the map for a reader who asked for it by hand.
  */
 export function showMap(box, options) {
@@ -105,13 +106,13 @@ export function showMap(box, options) {
   } catch {
     const sorry = h("p", { tabindex: "-1" }, copy.map.noWebgl);
     box.replaceChildren(sorry);
-    return { update() {}, focus: () => sorry.focus(), remove() {} };
+    return { update() {}, restyle() {}, focus: () => sorry.focus(), remove() {} };
   }
   map.touchZoomRotate.disableRotation();
   map.addControl(new NavigationControl({ showCompass: false }), "top-right");
   map.getCanvas().setAttribute("aria-label", options.label);
 
-  const colors = palette();
+  let colors = palette();
   const pictures = {};
   const missing = [];
   const pins = options.peaks.map((peak) => new Marker({ element: pin(peak, current), anchor: "bottom" })
@@ -226,6 +227,10 @@ export function showMap(box, options) {
   key();
 
   return {
+    restyle() {
+      colors = palette();
+      for (const slug of Object.keys(pictures)) if (pictures[slug]) repaint(slug);
+    },
     update(next) {
       Object.assign(options, next);
       map.getCanvas().setAttribute("aria-label", options.label);

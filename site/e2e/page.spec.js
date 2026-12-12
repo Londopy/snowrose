@@ -140,9 +140,9 @@ test("a band in the address that is not a whole number falls back to the top ban
   }
 });
 
-test("one Tab from the band buttons reaches a zone of the surface rose", async ({ page }) => {
+test("one Tab from the surface panel's heading reaches a zone of the surface rose", async ({ page }) => {
   await open(page);
-  await page.locator(".bands button").last().focus();
+  await page.locator("#surface summary").focus();
   await page.keyboard.press("Tab");
   expect(await page.evaluate(() => document.activeElement.dataset.key)).toBe("surface:24");
 });
@@ -225,4 +225,155 @@ test("the steep-ground plate says how much of the ground is 30 to 45 degrees", a
   await expect(page.locator("#steep")).toContainText("60% of the ground near this summit is 30 to 45 degrees; 2% is steeper.");
   await open(page, { query: "?peak=harwood" });
   await expect(page.locator("#steep")).toContainText("67% of the ground near this summit is 30 to 45 degrees; 4% is steeper.");
+});
+
+test("the short version reads the picked band from the same files as the timeline", async ({ page }) => {
+  await open(page);
+  const cards = page.locator("#short .card");
+  await expect(cards).toHaveCount(4);
+  await expect(cards.nth(0)).toContainText("Right now, 9 pm");
+  await expect(cards.nth(0)).toContainText("Ice on 6 of 8 aspects");
+  await expect(cards.nth(0)).toContainText("E, SE, S, SW, W and NW.");
+  await expect(cards.nth(1)).toContainText("Soft or wet on 4 of 4 aspects");
+  await expect(cards.nth(3)).toContainText("Wet snow: watch");
+  await expect(cards.nth(3)).toContainText("On E, SE, S, SW, W.");
+  await expect(cards.nth(3)).toContainText("New snow, wind-drifted snow and buried weak layer: none noted.");
+  const sunny = await cards.nth(1).textContent();
+  await page.locator(".bands button").first().click();
+  await expect(page.locator("#short")).toContainText("For 7,500 to 8,500 ft.");
+  await expect(cards.nth(1)).not.toHaveText(sunny);
+});
+
+test("the short version's thaw hours are the timeline's own", async ({ page }) => {
+  await open(page);
+  // every sun-facing row says wet from 8 am or 9 am, and the card gives that span
+  for (const name of ["E", "SE", "S"]) await expect(page.locator("#today .row", { has: page.locator(`[data-key="today:${name}"]`) })).toContainText("Wet from 8 am.");
+  await expect(page.locator("#today .row", { has: page.locator('[data-key="today:SW"]') })).toContainText("Wet from 9 am.");
+  await expect(page.locator("#short .card").nth(1)).toContainText("8 am to 9 am: turns wet.");
+});
+
+test("the glossary is closed until asked for and defines each surface word", async ({ page }) => {
+  await open(page);
+  const glossary = page.locator(".gloss");
+  await expect(glossary.locator("dl")).toBeHidden();
+  await glossary.locator("summary").click();
+  await expect(glossary.locator("dt")).toHaveText(["Powder.", "Wind-affected.", "Firm.", "Ice.", "Soft.", "Wet.", "No snow."]);
+});
+
+const OPEN = ["surface", "today"];
+const SHUT = ["concerns", "next", "past", "map", "steep", "archive"];
+
+test("a first visit finds the surface and today open and the rest closed, each with its line", async ({ page }) => {
+  await open(page, { panels: "default" });
+  for (const id of OPEN) await expect(page.locator(`#${id}`)).toHaveAttribute("open", "");
+  for (const id of SHUT) await expect(page.locator(`#${id}`)).not.toHaveAttribute("open");
+  await expect(page.locator("#concerns .take")).toHaveText("New snow, wind-drifted snow, wet snow and buried weak layer: none noted.");
+  await expect(page.locator("#next .take")).toHaveText("Wed 9 Dec: Wet snow: watch. Thu 10 Dec to 4 pm: Wet snow: watch.");
+  await expect(page.locator("#past .take")).toContainText("of new snow on Tue 1 Dec. Coldest 15°F on");
+  await expect(page.locator("#steep .take")).toHaveText("The largest share faces NE, 8,500 to 9,500 ft.");
+  await expect(page.locator("#next .rows").first()).toBeHidden();
+  await expect(page.locator("#record")).toBeVisible();
+  await expect(page.locator("#record")).toContainText("How it has done");
+});
+
+test("a panel opens from the keyboard and the browser remembers it", async ({ page }) => {
+  await open(page, { panels: "default" });
+  await page.locator("#next summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#next .rows").first()).toBeVisible();
+  await page.locator("#today summary").click();
+  await expect(page.locator("#today .rows")).toBeHidden();
+  await page.reload();
+  await expect(page.locator("#next .rows").first()).toBeVisible();
+  await expect(page.locator("#today")).not.toHaveAttribute("open");
+  // a redraw for another band leaves the panels as they are
+  await page.locator(".bands button").first().click();
+  await expect(page.locator("#next")).toHaveAttribute("open", "");
+  await expect(page.locator("#today")).not.toHaveAttribute("open");
+});
+
+test("Open all and Close all do what they say", async ({ page }) => {
+  await open(page, { panels: "default" });
+  await page.getByRole("button", { name: "Open all" }).click();
+  for (const id of [...OPEN, ...SHUT]) await expect(page.locator(`#${id}`)).toHaveAttribute("open", "");
+  await page.getByRole("button", { name: "Close all" }).click();
+  for (const id of [...OPEN, ...SHUT]) await expect(page.locator(`#${id}`)).not.toHaveAttribute("open");
+  await expect(page.locator("#short .card")).toHaveCount(4);
+  await page.reload();
+  await expect(page.locator("#surface")).not.toHaveAttribute("open");
+});
+
+test("a link to a closed panel opens it", async ({ page }) => {
+  await open(page, { query: "?peak=baldy#next", panels: "default" });
+  await expect(page.locator("#next .rows").first()).toBeVisible();
+  await page.locator(".masthead nav").getByRole("link", { name: "Last 14 days" }).click();
+  await expect(page.locator("#past .days")).toBeVisible();
+  await page.locator("#past summary").click();
+  await expect(page.locator("#past .days")).toBeHidden();
+  // the same link again: the hash does not change, the panel still opens
+  await page.locator(".masthead nav").getByRole("link", { name: "Last 14 days" }).click();
+  await expect(page.locator("#past .days")).toBeVisible();
+});
+
+test("a zone picked on the surface rose is read beside it, with a way to its levels", async ({ page }) => {
+  await open(page, { panels: "default" });
+  await expect(page.locator("#zone-brief")).toContainText("Pick a zone on any rose");
+  await page.locator('#surface [data-zone="27"]').click();
+  const zone = hour.peaks.baldy;
+  await expect(page.locator("#zone-brief")).toContainText(`SE, 9,500 to 10,500 ft. Surface: ${["No snow", "Powder", "Wind-affected", "Firm", "Ice", "Soft", "Wet"][zone.surface[27]]}. Snow on the ground: ${(zone.swe_mm[27] / 25.4).toFixed(1)} in of water.`);
+  await expect(page.locator("#zone-brief")).toHaveAttribute("aria-live", "polite");
+  // a live region speaks only when it is the same node whose words changed
+  await page.locator("#zone-brief").evaluate((node) => {
+    window.brief = node;
+  });
+  await page.locator('#surface [data-zone="28"]').click();
+  await expect(page.locator("#zone-brief")).toContainText("S, 9,500 to 10,500 ft.");
+  expect(await page.evaluate(() => window.brief === document.getElementById("zone-brief"))).toBe(true);
+  await page.locator('#surface [data-zone="27"]').click();
+  await page.locator("#zone-brief a").click();
+  await expect(page.locator("#zone h3")).toBeVisible();
+  await expect(page.locator("#zone h3")).toHaveText("SE, 9,500 to 10,500 ft");
+});
+
+test("a panel closed by hand stays closed when the page is drawn again", async ({ page }) => {
+  await open(page, { panels: "default", ticking: true });
+  await page.locator(".masthead nav").getByRole("link", { name: "Next days" }).click();
+  await expect(page.locator("#next")).toHaveAttribute("open", "");
+  await page.locator("#next > summary").click();
+  await expect(page.locator("#next")).not.toHaveAttribute("open");
+  // the ten-minute refresh draws everything again, with the hash still in the address
+  const again = page.waitForResponse((response) => response.url().endsWith("out/baldy/latest.json"));
+  await page.clock.runFor("10:00");
+  await again;
+  await expect(page.locator(".sub")).toContainText("30 minutes ago");
+  await expect(page.locator("#next")).not.toHaveAttribute("open");
+});
+
+test("with motion on, each day's snow stays inside its own column", async ({ page }) => {
+  await open(page);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const col = page.locator("#past li.dcol").first();
+  const [outer, inner] = [await col.boundingBox(), await col.locator(".snow").boundingBox()];
+  expect(inner.y).toBeGreaterThanOrEqual(outer.y);
+  expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height + 1);
+});
+
+test("the last 14 days are bars first, with the table behind a button the browser remembers", async ({ page }) => {
+  await open(page, { panels: "default" });
+  await page.locator("#past summary").click();
+  const strip = page.getByRole("region", { name: "Last 14 days at this band, as bars" });
+  await expect(strip.locator("li.dcol")).toHaveCount(14);
+  const storm = strip.locator("li[data-day='2026-12-01']");
+  await expect(storm).toContainText("New snow: 51.4 in");
+  await expect(storm).toContainText("Warmest / coldest, \u00b0F: 32\u00b0 / 22\u00b0");
+  await expect(storm).toContainText("Strongest ridge wind, mph from: 50 S");
+  await expect(page.locator("#past table")).toBeHidden();
+  const button = page.getByRole("button", { name: "Show as table" });
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#past td[data-day='2026-12-01'][data-row='rain']")).toBeVisible();
+  // the open panel and the shown table both come back
+  await page.reload();
+  await expect(page.locator("#past table")).toBeVisible();
 });

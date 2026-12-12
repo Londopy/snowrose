@@ -1,7 +1,7 @@
 import areas from "./areas.json" with { type: "json" };
 import * as copy from "./copy.js";
 import { h } from "./dom.js";
-import { summary } from "./summary.js";
+import { card } from "./summary.js";
 import { ageHours, clock, dateLabel, isStale } from "./time.js";
 
 const part = (id) => document.getElementById(id);
@@ -13,17 +13,18 @@ export function clear() {
   onMap = null;
 }
 
-/** The overview's empty parts, for draw to fill. */
+/** The overview's empty parts, for draw to fill: top goes in the header, body under the notice. */
 export function parts() {
-  return [
-    h("main", { id: "main", class: "wrap" },
-      h("div", { class: "head" }, h("div", { class: "title" },
-        h("h1", {}, copy.home.heading),
-        h("p", { class: "sub" }, copy.home.intro(areas.reduce((n, area) => n + area.peaks.length, 0))))),
+  return {
+    top: [h("div", { class: "head" }, h("div", { class: "title" },
+      h("p", { id: "home-newest", class: "newest" }),
+      h("h1", {}, copy.home.heading),
+      h("p", { class: "sub" }, copy.home.intro(areas.reduce((n, area) => n + area.peaks.length, 0)))))],
+    body: [h("main", { id: "main", class: "wrap" },
       h("div", { id: "home-state" }),
-      h("ol", { id: "areas", class: "plate areas" }),
-      h("section", { id: "map", class: "plate" }, h("h2", {}, copy.map.heading), h("div", { id: "map-box" }))),
-  ];
+      h("ol", { id: "areas", class: "areas" }),
+      h("section", { id: "map", class: "plate" }, h("h2", {}, copy.map.heading), h("div", { id: "map-box" })))],
+  };
 }
 
 // the map's code is asked for only when the reader nears it, after the list is drawn
@@ -73,19 +74,35 @@ function readable(entry) {
   return !Number.isNaN(Date.parse(entry.valid)) && Boolean(entry.wind) && Array.isArray(entry.ice) && Array.isArray(entry.concerns);
 }
 
+function numbers(entry, names) {
+  const made = card(entry, names);
+  return [
+    h("dl", { class: "stats" }, made.stats.map(([name, value]) => h("div", {}, h("dt", {}, name), h("dd", {}, value)))),
+    h("div", { class: "ice" }, h("p", {}, made.ice.text),
+      h("div", { class: "meter", "aria-hidden": "true" }, h("i", { style: `width:${(made.ice.share * 100).toFixed(1)}%` }))),
+  ];
+}
+
+// the newest hour is said once in the header; a card says its own only when it differs or there is none
+function aside(entry, ok, newest, now) {
+  if (!ok) return copy.home.unreadable;
+  return entry.valid && entry.valid === newest && !isStale(entry.valid, now) ? null : age(entry, now);
+}
+
 // the peaks are links whatever could be loaded; entry is the area's part of overview.json once that is in
-function row({ name, peaks }, entry, loaded, now) {
+function row({ name, peaks }, entry, loaded, newest, now) {
   const names = Object.fromEntries(peaks.map((peak) => [peak.slug, peak.name]));
   const ok = readable(entry);
   const ran = ok && entry.valid;
+  const note = loaded ? aside(entry, ok, newest, now) : null;
   return h("li", { "data-old": Boolean(ran) && isStale(entry.valid, now) },
     h("div", { class: "where" },
       h("h2", {}, h("a", { href: `?peak=${peaks[0].slug}` }, name)),
-      loaded ? h("p", { class: "sub" }, ok ? age(entry, now) : copy.home.unreadable) : null),
-    h("div", { class: "what" },
-      ran ? h("ul", { class: "said" }, summary(entry, names).map((line) => h("li", {}, line))) : null,
-      h("ul", { class: "peaklist", "aria-label": copy.home.peaksOf(name) },
-        peaks.map((peak) => h("li", {}, h("a", { href: `?peak=${peak.slug}` }, peak.name))))));
+      ran ? h("ul", { class: "tags" }, card(entry, names).tags.map((tag) => h("li", { class: `tag l${tag.level}` }, tag.text))) : null),
+    note ? h("p", { class: "sub" }, note) : null,
+    ran ? numbers(entry, names) : null,
+    h("ul", { class: "peaklist", "aria-label": copy.home.peaksOf(name) },
+      peaks.map((peak) => h("li", {}, h("a", { href: `?peak=${peak.slug}` }, peak.name)))));
 }
 
 function state({ error, loading }, retry) {
@@ -104,7 +121,11 @@ export function draw({ overview, error, loading }, now, retry) {
   const links = () => [...list.querySelectorAll("a")];
   // every link is redrawn each minute; the one in use keeps the focus
   const held = links().indexOf(document.activeElement);
-  list.replaceChildren(...areas.map((area) => row(area, overview?.areas?.[area.area], Boolean(overview), now)));
+  const entries = areas.map((area) => overview?.areas?.[area.area]);
+  // ISO times in one form sort as text
+  const newest = entries.filter((entry) => readable(entry) && entry.valid).map((entry) => entry.valid).sort().at(-1) ?? null;
+  part("home-newest").replaceChildren(...(newest ? [age({ valid: newest }, now)].flat() : []));
+  list.replaceChildren(...areas.map((area, i) => row(area, entries[i], Boolean(overview), newest, now)));
   if (held >= 0) links()[held].focus({ preventScroll: true });
   if (!loading) watchMap();
 }

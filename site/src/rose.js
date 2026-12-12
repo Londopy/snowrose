@@ -47,6 +47,8 @@ export function rose({ id, label, zones, aspects, band, picked, onPick, small })
     "aria-disabled": zone.off ? "true" : null,
     "data-zone": z,
     "data-key": `${id}:${z}`,
+    // rings count out from the middle, for the order they are drawn in
+    style: `--r:${BANDS - 1 - Math.floor(z / ASPECTS)}`,
   }, s("title", {}, zone.name)));
   const cursor = s("path", { class: "cursor" });
   // a focus listener on the svg itself would make Chromium give the svg a Tab stop of its own

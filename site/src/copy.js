@@ -26,6 +26,67 @@ export const timeline = {
   noHoursAfter: (time) => `No model hours after ${time}.`,
 };
 
+const lower = (words) => words[0].toLowerCase() + words.slice(1);
+const upper = (words) => words[0].toUpperCase() + words.slice(1);
+const joined = (items, last) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} ${last} ${items.at(-1)}`);
+const and = (items) => joined(items, "and");
+const states = (list) => joined(list.map((state) => lower(SURFACE[state])), "or");
+
+// the short version: what the timeline and the levels say, a band at a time
+export const short = {
+  heading: "The short version",
+  sub: (band) => `For ${band}. Change the band above.`,
+  now: (time) => `Right now, ${time}`,
+  old: (time, day) => `Newest model hour, ${time} on ${day}`,
+  at: (time) => `At ${time}`,
+  sun: "Sun-facing slopes today",
+  shade: "Shaded slopes today",
+  concerns: "Model concerns today",
+  sunOn: (day) => `Sun-facing slopes on ${day}`,
+  shadeOn: (day) => `Shaded slopes on ${day}`,
+  concernsOn: (day) => `Model concerns on ${day}`,
+  names: (aspects) => `${and(aspects)}.`,
+  on: (state, n, m) => `${SURFACE[state]} on ${n} of ${m} aspects`,
+  onAll: (state, m) => `${SURFACE[state]} on all ${m} aspects`,
+  also: (state, aspects) => `${SURFACE[state]} on ${and(aspects)}.`,
+  noSteepOn: (aspects) => `No steep ground on ${and(aspects)}.`,
+  noSteep: "No steep ground on these aspects",
+  thaws: (n, m) => `Soft or wet on ${n} of ${m} aspects`,
+  noThaw: (part) => ["No soft or wet hours", part].filter(Boolean).join(" "),
+  upTo: (time) => `up to ${time}`,
+  since: (time) => `from ${time}`,
+  between: (from, to) => `from ${from} to ${to}`,
+  already: (list, time, aspects) => `Already ${states(list)} at ${time}${aspects ? ` on ${and(aspects)}` : ""}.`,
+  noneRaised: "Concerns: none noted",
+  allDay: (list, part = "all day") => `${upper(states(list))} ${part}.`,
+  about: (time) => `About ${time}`,
+  span: (from, to) => `${upper(from)} to ${to}`,
+  before: (time, list) => `Before ${time}: ${states(list)}.`,
+  turns: (when, list) => `${when}: turns ${states(list)}.`,
+  refreezes: (when, aspects) => `${when}: refreezes${aspects ? ` on ${and(aspects)}` : ""}.`,
+  becomes: (aspects, state, time) => `${and(aspects)}: ${lower(SURFACE[state])} from ${time}.`,
+  becomesBetween: (aspects, state, from, to) => `${and(aspects)}: ${lower(SURFACE[state])} from between ${from} and ${to}.`,
+  still: (list, aspects) => `Still ${states(list)} at midnight on ${and(aspects)}.`,
+  stays: (aspects, list, part = "all day") => `${and(aspects)}: ${states(list)} ${part}.`,
+  raised: (name, word) => `${name}: ${word}`,
+  where: (where, sure) => [upper(where), sure].filter(Boolean).map((said) => `${said}.`).join(" "),
+  other: (name, word, where, sure) => [`${name}: ${word} ${where}`, sure].filter(Boolean).map((said) => `${said}.`).join(" "),
+  quiet: (names) => `${upper(and(names.map(lower)))}: ${LEVELS[0]}.`,
+  noDay: "Levels for the whole day were not kept for this hour.",
+  glossary: "What the surface words mean",
+  full: "Full model output",
+  fullSub: "Open a section for the detail behind the short version.",
+  openAll: "Open all",
+  closeAll: "Close all",
+  patterns: "Patterns",
+  // indexed by the surface class
+  words: [
+    "No snow, or almost none, in the model.", "Dry new snow from a recent snowfall.", "Dry snow the wind has packed or scoured.",
+    "Dry older snow that is none of the other kinds.", "A refrozen melt crust with little or no new snow on it.",
+    "Some meltwater at the surface.", "Wet through from melt or rain.",
+  ],
+};
+
 // amounts as the page writes them; the arguments are already in the page's units
 export const fmt = {
   snow: (inches, mmWater) => {
@@ -44,15 +105,15 @@ export const PROBLEMS = { storm: "New snow", wind: "Wind-drifted snow", wet: "We
 
 // the overview's sentences for one area
 export const home = {
-  newSnow: (amount) => `${amount[0].toUpperCase()}${amount.slice(1)} of new snow in the last 3 days.`,
-  noNewSnow: "No new snow in the last 3 days.",
-  storm: (ft) => `The last storm's snow level was about ${ft} ft.`,
-  noStorm: "No storm in the last 14 days.",
-  low: (temp) => `Last night's low at 9,000 ft was ${temp}.`,
-  wind: (speed, from) => `Ridge wind ${speed} from ${from}.`,
-  ice: (count, of) => `Ice on ${count} of ${of} steep zones.`,
-  concern: (name, word, peak) => `${name}: ${word} on ${peak}.`,
-  noConcerns: "Concerns: none noted.",
+  stats: { snow: "New snow, last 3 days", storm: "Last storm snow level", low: "Coldest last night, 9,000 ft", wind: "Ridge wind" },
+  amount: (amount) => `${amount[0].toUpperCase()}${amount.slice(1)}`,
+  none: "None",
+  feet: (ft) => `about ${ft} ft`,
+  noStorm: "No storm in 14 days",
+  wind: (speed, from) => `${speed} from ${from}`,
+  ice: (count, of) => `Ice on ${count} of ${of} steep zones`,
+  concern: (name, word, peak) => `${name}: ${word} on ${peak}`,
+  noConcerns: "Concerns: none noted",
   heading: "Model runs by area",
   intro: (peaks) => `Hourly model output for ${peaks} Southern California peaks. Pick a peak for its snow surface by aspect and elevation.`,
   old: "Read these as old.",
@@ -65,7 +126,7 @@ export const page = {
   allAreas: "All areas",
   skip: "Skip to the model output",
   sections: "Sections",
-  nav: { surface: "Surface", today: "Today", concerns: "Concerns", next: "Next days", past: "Last 14 days", map: "Map", record: "Record", archive: "Archive" },
+  nav: { short: "Short version", surface: "Surface", today: "Today", concerns: "Concerns", next: "Next days", past: "Last 14 days", map: "Map", record: "Record", archive: "Archive" },
   hourEnded: (time, date) => `Model hour ended ${time} on ${date}.`,
   centerBefore: "For avalanche forecasts see the ",
   centerAfter: ".",
@@ -107,6 +168,8 @@ export const surface = {
   count: (n, m) => `${SURFACE[4]} on ${n} of ${m} zones with steep ground.`,
   hint: "The middle is the highest band. Each ring out is about 1,000 ft lower. The outlined ring is the band picked above.",
   flat: "No steep ground",
+  zone: (zone, surfaceState, onGround) => `${zone}. Surface: ${surfaceState}. Snow on the ground: ${onGround}.`,
+  levels: "Its levels are under Concerns.",
 };
 
 export const today = {
@@ -121,6 +184,7 @@ export const today = {
   keyArchive: "Hatched hours are forecast. The upright line is the archive hour.",
   made: (time, date) => `Forecast hours are from the outlook made at ${time} on ${date}.`,
   levels: "Highest concern of the day at this band",
+  take: "Hour by hour for each aspect.",
 };
 
 export const concerns = {
@@ -135,6 +199,7 @@ export const concerns = {
   clear: "Clear the zone",
   whyFor: (day, time) => `Numbers behind a raised level are for ${day}${time ? `, including its forecast hours after ${time}` : ""}.`,
   on: (aspects) => `on ${aspects}`,
+  take: (name, word) => `${name}: ${word}.`,
 };
 
 export const confidence = {
@@ -164,6 +229,7 @@ export const next = {
   heading: "Next days by aspect",
   none: "No outlook this far ahead.",
   notKept: "No outlook was kept for this hour.",
+  take: (day, said, until) => `${day}${until ? ` to ${until}` : ""}: ${said}.`,
   made: (time, date) => `From the outlook made at ${time} on ${date}.`,
   stops: (time, day) => `The outlook stops at ${time} on ${day}.`,
   chart: "Hour by hour at this band",
@@ -195,11 +261,23 @@ export const past = {
     wind: "Ridge wind, mean", top: "Ridge wind, strongest", turned: "Froze and thawed",
   },
   missing: "no file for this day",
+  mostSnow: (amount, day) => `${upper(amount)} of new snow on ${day}.`,
+  noSnow: "No new snow in these days.",
+  coldestOn: (temp, day) => `Coldest ${temp} on ${day}.`,
   dry: "dry",
   range: (lo, hi) => (lo === hi ? page.feet(lo) : `${lo}${page.to}${page.feet(hi)}`),
   windFrom: (speed, point) => `${speed} from ${point}`,
   turned: (n, m) => `${n} of ${m} aspects`,
   partForecast: "part forecast",
+  chart: {
+    region: "Last 14 days at this band, as bars",
+    rows: { snow: "New snow", air: "Air, freezing dashed", range: "Warmest / coldest, \u00b0F", wind: "Strongest ridge wind, mph from", turned: "Froze and thawed" },
+    snow: (inches) => (inches < 0.05 ? "a trace" : `${inches.toFixed(1)} in`),
+    range: (warm, cold) => `${Math.round(warm)}\u00b0 / ${Math.round(cold)}\u00b0`,
+    wind: (speed, point) => `${speed} ${point}`,
+    turned: (n, m) => `${n} of ${m}`,
+    table: "Show as table",
+  },
   earlier: "Earlier days are to the left.",
   hint: "New snow is its water times ten. Froze and thawed counts the band's steep aspects that were frozen at one hour and soft or wet at another.",
 };
@@ -207,6 +285,7 @@ export const past = {
 export const map = {
   heading: "Map",
   open: "Show the map",
+  take: "The ground around this peak, shaded by slope, surface or a concern.",
   loading: "Loading the map.",
   failed: "The map could not be loaded.",
   again: "Try again",
