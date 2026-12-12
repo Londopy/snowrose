@@ -193,6 +193,61 @@ export const surface = {
   levels: "Its levels are under Concerns.",
 };
 
+// what the day's model output means for someone planning a trip: facts and things to check, never what to do
+export const plan = {
+  heading: "Plan with this",
+  lead: "This page does not tell you whether to go. That call is yours.",
+  expect: "What to expect, by time of day",
+  means: "What that means",
+  check: "Check before you leave",
+  trail: "On the trail, the model is wrong for today if",
+  estimate: "The model is an estimate. What you see on the mountain outranks it.",
+  noSteep: "No steep ground in this band.",
+  before: (time, list) => `Before ${time}: ${states(list)} on every steep slope.`,
+  after: (time, list) => `After ${time}: ${states(list)} on every steep slope.`,
+  refrozen: (time) => `After ${time}: freezes again.`,
+  allDay: (list, part = "all day") => `${upper(states(list))} ${part} on every steep slope.`,
+  window: (span, held) => `${span}: ${held}.`,
+  between: (from, to) => `${upper(from)} to ${to}`,
+  until: (time) => `Until ${time}`,
+  from: (time) => `From ${time}`,
+  whole: "All day",
+  known: "In the hours the model has",
+  sun: (kinds, shade) => `${states(kinds)} where the sun reaches${shade.length ? `, ${states(shade)} in shade` : ""}`,
+  shade: (kinds, sun) => `${states(kinds)} in shade${sun.length ? `, ${states(sun)} where the sun reaches` : ""}`,
+  both: (kinds) => `${states(kinds)} on every steep slope`,
+  shadePart: (kinds, from, to) => `${states(kinds)} where the sun reaches, and in shade from ${from} to ${to}`,
+  onOff: (held) => `${held}, on and off`,
+  weather: (cold, warm, wind, snow, rain) => `Air at this height: ${cold} to ${warm}. Strongest ridge wind: ${wind}. New snow: ${snow}. Rain: ${rain}.`,
+  // indexed by the surface class
+  surface: [
+    "Bare ground or rock, or almost no snow, in the model.",
+    "New dry snow hides what is under it and takes time to bond to the old surface.",
+    "Wind-packed snow is stiff in places and scoured in others. A stiff layer can sit on weaker snow.",
+    "Older dry snow that is not new, wind-packed or a refrozen crust. The model does not say how hard it is.",
+    "A slip on ice is hard to stop.",
+    "Soft snow has meltwater at the surface. Steps sink in.",
+    "Wet snow is soaked through and heavy. On steep slopes it can slide.",
+  ],
+  problem: {
+    storm: "A lot of new snow can slide on the old surface until it bonds.",
+    wind: "Wind has moved snow onto some slopes. Drifted snow forms slabs that can break under a person.",
+    wet: "Meltwater or rain is weakening the snow. Wet slides are most likely in the warmest hours.",
+    persistent: "A weak layer is buried in the snow. It can break under a person long after the storm that buried it.",
+  },
+  level: (name, word, where) => `${name}: ${word}${where ? ` ${where}` : ""}.`,
+  forecast: ["Read today's forecast from the ", ". This page is not one."],
+  summit: "Check the mountain weather for the summit, not the trailhead.",
+  age: (time, ago) => `This page's newest hour ended ${time}, ${ago}.`,
+  old: (ago) => `This page's newest hour ended ${ago}. Read all of it as old.`,
+  signs: [
+    "the snow underfoot is harder or softer than this page shows for the hour",
+    "there is new snow it does not show, or wind is moving snow",
+    "cracks shoot out from your steps, the snow settles with a whumpf, or there are fresh slides",
+    "cloud, rain or warmth arrives that it does not show",
+  ],
+};
+
 export const today = {
   heading: "Today by aspect",
   sub: (day, band) => `${day}, ${band}`,

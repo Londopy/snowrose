@@ -8,9 +8,9 @@ export const SHADE = ["W", "NW", "N", "NE"];
 const SLOTS = 24;
 // how states are listed: the frozen ones first, bare ground last
 const ORDER = [4, 3, 2, 1, 5, 6, 0];
-const thawed = (state) => state === 5 || state === 6;
-const frozen = (state) => state === 3 || state === 4;
-const ordered = (list) => [...new Set(list)].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+export const thawed = (state) => state === 5 || state === 6;
+export const frozen = (state) => state === 3 || state === 4;
+export const ordered = (list) => [...new Set(list)].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
 
 /** The newest hour on one band: the commonest surface and its aspects, then the others. */
 export function nowCard(surface, hasTerrain, band, aspects) {
@@ -88,7 +88,7 @@ function thawLines(goes, at, total) {
 }
 
 // the part of the day the rows cover, when it is not all of it: nothing is said about hours with no file
-function covered(leading, trailing, at) {
+export function covered(leading, trailing, at) {
   if (leading > 0 && trailing > 0) return text.between(at(leading), at(SLOTS - trailing));
   if (leading > 0) return text.since(at(leading));
   return trailing > 0 ? text.upTo(at(SLOTS - trailing)) : undefined;
