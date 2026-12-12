@@ -79,3 +79,75 @@ def test_missing_column_is_named(tmp_path):
     with pytest.raises(LabelError) as err:
         read_labels(write(tmp_path, "center,zone,date,level,problems\nTEST,z,2020-01-15,3,\n"))
     assert "band" in str(err.value)
+
+
+@pytest.mark.parametrize("level", [1, 2, 3, 4, 5])
+def test_every_level_reads(tmp_path, level):
+    assert read_labels(write(tmp_path, HEADER + f"TEST,z,2020-01-15,above,{level},\n"))[0].level == level
+
+
+def test_minus_one_is_not_a_level(tmp_path):
+    with pytest.raises(LabelError) as err:
+        read_labels(write(tmp_path, HEADER + "TEST,z,2020-01-15,above,-1,\n"))
+    assert "'-1'" in str(err.value)
+
+
+def test_all_nine_problems_read(tmp_path):
+    names = "storm_slab;wind_slab;persistent_slab;deep_slab;wet_slab;wet_loose;dry_loose;cornice;glide"
+    labels = read_labels(write(tmp_path, HEADER + f"TEST,z,2020-01-15,above,3,{names}\n"))
+    assert labels[0].problems == tuple(sorted(names.split(";")))
+
+
+def test_spaces_around_values_are_dropped(tmp_path):
+    labels = read_labels(write(tmp_path, HEADER + " TEST , z , 2020-01-15 , above , 3 , wind_slab ; cornice \n"))
+    assert labels[0] == read_labels(write(tmp_path, HEADER + "TEST,z,2020-01-15,above,3,cornice;wind_slab\n"))[0]
+
+
+def test_same_band_on_another_center_zone_or_day_is_not_a_duplicate(tmp_path):
+    rows = (
+        "TEST,z,2020-01-15,above,3,\n"
+        "OTHER,z,2020-01-15,above,3,\n"
+        "TEST,y,2020-01-15,above,3,\n"
+        "TEST,z,2020-01-16,above,3,\n"
+    )
+    assert len(read_labels(write(tmp_path, HEADER + rows))) == 4
+
+
+def test_duplicate_with_other_problems_is_still_a_duplicate(tmp_path):
+    with pytest.raises(LabelError):
+        read_labels(write(tmp_path, HEADER + "TEST,z,2020-01-15,above,3,\nTEST,z,2020-01-15,above,3,cornice\n"))
+
+
+def test_comma_between_problems_is_an_error(tmp_path):
+    with pytest.raises(LabelError) as err:
+        read_labels(write(tmp_path, HEADER + "TEST,z,2020-01-15,above,3,storm_slab,wind_slab\n"))
+    assert "line 2" in str(err.value)
+
+
+def test_short_row_is_an_error(tmp_path):
+    with pytest.raises(LabelError) as err:
+        read_labels(write(tmp_path, HEADER + "TEST,z,2020-01-15,above,3\n"))
+    assert "line 2" in str(err.value)
+
+
+def test_line_numbers_count_blank_lines(tmp_path):
+    with pytest.raises(LabelError) as err:
+        read_labels(write(tmp_path, HEADER + "TEST,z,2020-01-15,above,3,\n\n\nTEST,z,2020-01-15,above,9,\n"))
+    assert "line 5" in str(err.value)
+
+
+def test_byte_order_mark_is_ignored(tmp_path):
+    path = tmp_path / "labels.csv"
+    path.write_bytes(b"\xef\xbb\xbf" + (HEADER + ROWS).encode())
+    assert len(read_labels(path)) == 3
+
+
+def test_week_date_is_refused(tmp_path):
+    with pytest.raises(LabelError):
+        read_labels(write(tmp_path, HEADER + "TEST,z,2020-W03-3,above,3,\n"))
+
+
+def test_empty_file_names_the_missing_columns(tmp_path):
+    with pytest.raises(LabelError) as err:
+        read_labels(write(tmp_path, ""))
+    assert "center" in str(err.value)

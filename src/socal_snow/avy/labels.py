@@ -35,14 +35,15 @@ class Label:
 
 
 def read_labels(path: Path) -> list[Label]:
-    with open(path, newline="", encoding="utf-8") as f:
+    with open(path, newline="", encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
         missing = [c for c in COLUMNS if c not in (reader.fieldnames or [])]
         if missing:
             raise LabelError(f"{path}: no column named {', '.join(missing)}")
         labels = []
         seen = {}
-        for line, row in enumerate(reader, start=2):
+        for row in reader:
+            line = reader.line_num
             label = _label(row, line)
             key = (label.center, label.zone, label.day, label.band)
             if key in seen:
@@ -56,7 +57,11 @@ def read_labels(path: Path) -> list[Label]:
 
 
 def _label(row: dict, line: int) -> Label:
-    values = {c: (row[c] or "").strip() for c in COLUMNS}
+    if None in row:
+        raise LabelError(f"line {line}: more fields than the header has")
+    if None in row.values():
+        raise LabelError(f"line {line}: fewer fields than the header has")
+    values = {c: row[c].strip() for c in COLUMNS}
     for column in ("center", "zone"):
         if not values[column]:
             raise LabelError(f"line {line}: {column} is empty")
@@ -78,8 +83,8 @@ def _label(row: dict, line: int) -> Label:
 
 
 def _day(text: str, line: int) -> date:
-    # fromisoformat also takes 20200115, which could as easily be a typing slip
-    if len(text) == 10:
+    # fromisoformat also takes 20200115 and week dates like 2020-W03-3
+    if len(text) == 10 and text[4] == text[7] == "-":
         try:
             return date.fromisoformat(text)
         except ValueError:
