@@ -14,31 +14,39 @@ test("the seven areas are listed in order under the notice", async ({ page }) =>
   await expect(page.getByText(overview.notice)).toBeVisible();
   await expect(page.getByRole("link", { name: "So Cal Snow Avalanche Center" })).toHaveAttribute("href", "https://socalsnow.org");
   await expect(page.getByText("The model cannot see cornices, gully cross-loading, rockfall or when cloud arrives.")).toBeVisible();
-  await expect(page.locator("#areas .said").first()).toBeVisible();
+  await expect(page.locator("#areas .stats").first()).toBeVisible();
   expect(problems).toEqual([]);
 });
 
-test("an area says its numbers in sentences and how old they are", async ({ page }) => {
+test("an area gives its numbers by name, and the header says how old the newest hour is", async ({ page }) => {
   await home(page);
   const crest = area(page, "Angeles Crest");
-  await expect(crest.locator(".sub")).toHaveText("Newest model hour ended 9 pm on 8 December, 20 minutes ago.");
-  await expect(crest.locator(".said li")).toHaveText([
-    "No new snow in the last 3 days.",
-    "The last storm's snow level was about 8,200 ft.",
-    "Last night's low at 9,000 ft was 19°F.",
-    "Ridge wind 28 mph from N.",
-    "Ice on 92 of 160 steep zones.",
-    "Concerns: none noted.",
+  await expect(page.locator("#home-newest")).toHaveText("Newest model hour ended 9 pm on 8 December, 20 minutes ago.");
+  // an area on the newest hour does not repeat it
+  await expect(crest.locator(".sub")).toHaveCount(0);
+  await expect(crest.locator(".stats div")).toHaveText([
+    "New snow, last 3 daysNone",
+    "Last storm snow level8,200 ft",
+    "Coldest last night, 9,000 ft19°F",
+    "Ridge wind28 mph N",
   ]);
+  await expect(crest.locator(".ice p")).toHaveText("Ice on 92 of 160 steep zones");
+  await expect(crest.locator(".tag")).toHaveText(["Concerns: none noted"]);
   await expect(crest).not.toHaveAttribute("data-old");
+});
+
+test("the ice bar is as long as the share of steep zones with ice", async ({ page }) => {
+  await home(page);
+  const [bar, track] = await area(page, "Angeles Crest").locator(".meter").evaluate((el) => [el.firstElementChild.getBoundingClientRect().width, el.getBoundingClientRect().width]);
+  expect(bar / track).toBeCloseTo(92 / 160, 2);
 });
 
 test("a concern names its level and the peak it is highest on", async ({ page }) => {
   const crest = { ...overview.areas.crest, new_snow_mm: 4, concerns: [{ problem: "wind", level: 2, peak: "throop" }] };
   await home(page, { replace: { "overview.json": { ...overview, areas: { ...overview.areas, crest } } } });
-  const said = area(page, "Angeles Crest").locator(".said li");
-  await expect(said.first()).toHaveText("1.6 in (4 mm of water) of new snow in the last 3 days.");
-  await expect(said.last()).toHaveText("Wind-drifted snow: elevated on Throop Peak.");
+  const card = area(page, "Angeles Crest");
+  await expect(card.locator(".stats dd").first()).toHaveText("1.6 in (4 mm of water)");
+  await expect(card.locator(".tag")).toHaveText(["Wind-drifted snow: elevated on Throop Peak"]);
 });
 
 test("each area links to its first peak and lists every peak", async ({ page }) => {
@@ -64,7 +72,7 @@ test("an area with no hours says there is no run yet and keeps its peaks", async
   await home(page, { replace: { "overview.json": { ...overview, areas: { ...overview.areas, bigbear: { valid: null } } } } });
   const empty = area(page, "Big Bear");
   await expect(empty.locator(".sub")).toHaveText("No model run yet.");
-  await expect(empty.locator(".said")).toHaveCount(0);
+  await expect(empty.locator(".stats")).toHaveCount(0);
   await expect(empty.getByRole("link", { name: "Sugarloaf Mountain" })).toBeVisible();
 });
 
@@ -74,7 +82,7 @@ test("with no overview file the page says so and every peak is still a link", as
   await expect(page.getByRole("alert")).toContainText("overview.json has not been published.");
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   await expect(page.locator("#areas .peaklist a")).toHaveCount(34);
-  await expect(page.locator("#areas .said")).toHaveCount(0);
+  await expect(page.locator("#areas .stats")).toHaveCount(0);
   await expect(page.getByText(overview.notice)).toBeVisible();
 });
 
@@ -87,13 +95,13 @@ test("the peaks are there before the numbers arrive", async ({ page }) => {
   await expect(page.locator("#areas .peaklist a")).toHaveCount(34);
   await expect(page.getByRole("status")).toHaveText("Loading the newest model run.");
   release();
-  await expect(page.locator("#areas .said")).toHaveCount(7);
+  await expect(page.locator("#areas .stats")).toHaveCount(7);
   await expect(page.getByRole("status")).toHaveCount(0);
 });
 
 test("the overview fits every width", async ({ page }) => {
   await home(page);
-  await expect(page.locator("#areas .said")).toHaveCount(7);
+  await expect(page.locator("#areas .stats")).toHaveCount(7);
   for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
@@ -110,10 +118,10 @@ test("an area whose numbers cannot be read says so and the others keep theirs", 
   const { jacinto, ...rest } = overview.areas;
   const areas = { ...rest, crest: { valid: "2026-12-09T05:00Z" }, bigbear: { ...overview.areas.bigbear, valid: "soon" } };
   const problems = await home(page, { replace: { "overview.json": { ...overview, areas } } });
-  await expect(area(page, "Baldy area").locator(".said li")).toHaveCount(6);
+  await expect(area(page, "Baldy area").locator(".stats div")).toHaveCount(4);
   for (const name of ["Angeles Crest", "Big Bear", "San Jacinto"]) {
     await expect(area(page, name).locator(".sub")).toHaveText("This area's numbers could not be read.");
-    await expect(area(page, name).locator(".said")).toHaveCount(0);
+    await expect(area(page, name).locator(".stats")).toHaveCount(0);
   }
   await expect(page.locator("#areas .peaklist a")).toHaveCount(34);
   expect(problems).toEqual([]);
@@ -132,6 +140,6 @@ test("the ages count up and a focused peak link keeps focus", async ({ page }) =
   await expect(link).toBeVisible();
   await link.focus();
   await page.clock.runFor(61_000);
-  await expect(area(page, "Angeles Crest").locator(".sub")).toHaveText("Newest model hour ended 9 pm on 8 December, 21 minutes ago.");
+  await expect(page.locator("#home-newest")).toHaveText("Newest model hour ended 9 pm on 8 December, 21 minutes ago.");
   await expect(link).toBeFocused();
 });

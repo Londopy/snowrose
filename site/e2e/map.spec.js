@@ -41,7 +41,7 @@ test("the overview's areas are on the page before the map's code is asked for", 
   });
   const asked = watchCode(page);
   const problems = await open(page, { query: "", terrain: judged });
-  await expect(page.locator("#areas .said").first()).toBeVisible();
+  await expect(page.locator("#areas .stats").first()).toBeVisible();
   await page.locator("#map").scrollIntoViewIfNeeded();
   await expect(page.locator("#map canvas")).toBeVisible();
   expect(listed).toBe(7);
