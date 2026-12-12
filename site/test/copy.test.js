@@ -59,3 +59,16 @@ test("slope pictures that could not be loaded are named, one or several", () => 
   assert.equal(copy.map.noPicture(["Mt. Harwood", "Dawson Peak"]), "The slope pictures for Mt. Harwood and Dawson Peak could not be loaded.");
   assert.equal(copy.map.noPicture(["A", "B", "C"]), "The slope pictures for A, B and C could not be loaded.");
 });
+
+test("directions are said in words first, with the letters after", () => {
+  assert.equal(copy.facing(["NE", "SE", "S", "SW"]), "northeast, southeast, south and southwest (NE, SE, S, SW)");
+  assert.equal(copy.facing(["N"]), "north (N)");
+  assert.equal(copy.facing(["E", "SE", "S", "SW", "W", "NW"]), "every direction but north and northeast (all but N, NE)");
+  assert.equal(copy.facing(["N", "NE", "E", "SE", "S", "SW", "W", "NW"]), "every direction");
+});
+
+test("a band is placed on the mountain in words that are not a danger rating", () => {
+  assert.deepEqual([0, 1, 2].map((place) => copy.bandWord(place, 3)), ["Lower slopes", "Middle slopes", "Upper slopes"]);
+  assert.deepEqual([0, 1].map((place) => copy.bandWord(place, 2)), ["Lower slopes", "Upper slopes"]);
+  assert.equal(copy.bandWord(0, 1), null);
+});

@@ -32,6 +32,24 @@ const joined = (items, last) => (items.length < 2 ? items.join("") : `${items.sl
 const and = (items) => joined(items, "and");
 const states = (list) => joined(list.map((state) => lower(SURFACE[state])), "or");
 
+const COMPASS = { N: "north", NE: "northeast", E: "east", SE: "southeast", S: "south", SW: "southwest", W: "west", NW: "northwest" };
+const points = (aspects) => and(aspects.map((name) => COMPASS[name]));
+
+/** Aspects for someone who does not read compass letters: the words, then the letters. More than four are said by what is left out. */
+export function facing(aspects) {
+  const rest = Object.keys(COMPASS).filter((name) => !aspects.includes(name));
+  if (!rest.length) return "every direction";
+  if (aspects.length > 4) return `every direction but ${points(rest)} (all but ${rest.join(", ")})`;
+  return `${points(aspects)} (${aspects.join(", ")})`;
+}
+
+/** Where a band sits among a peak's steep bands, lowest first; a peak with one band has nothing to place. */
+export function bandWord(place, count) {
+  if (count < 2) return null;
+  if (place === 0) return "Lower slopes";
+  return place === count - 1 ? "Upper slopes" : "Middle slopes";
+}
+
 // the short version: what the timeline and the levels say, a band at a time
 export const short = {
   heading: "The short version",
