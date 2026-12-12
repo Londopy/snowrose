@@ -39,6 +39,7 @@ All notable changes to socal-snow are listed here. The format follows
   is steeper.
 - The hourly job sets field reports from Kickstep Community beside the model at the same peak,
   zone and time of day, and publishes counts of how often they agree as `observations/` on the
-  `data` branch. Only the tapped answers are read, and a report taken down there is dropped here.
+  `data` branch. Only the tapped answers are read, nothing about a single report is kept, and a
+  report taken down there is out of the next count.
 
 [Unreleased]: https://github.com/Londopy/snowrose/commits/main

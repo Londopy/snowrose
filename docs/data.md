@@ -207,12 +207,14 @@ ten past winters' documented avalanches.
 
 Counts only. The reports are the tapped answers of conditions reports on
 [Kickstep Community](https://community.kickstep.londo.me/): the day, time of day, route, snow
-line, surface, aspect, elevation and signs of instability. No name, note or photo is read. The
-row for each report is kept outside this branch, so a report taken down there leaves nothing
-behind here.
+line, surface, aspect, elevation and signs of instability. No name, note or photo is read, and
+nothing about a single report is written anywhere. Every hourly run counts afresh from the
+reports that are up, so one taken down there is out of the next count. Counts already published
+stay in this branch's history.
 
 A report belongs to the nearest peak within 2 km of its route's point, and is set beside the
-hours published for the time of day it gives.
+hours published for the time of day it gives. Snow on the ground is any surface class but
+`none`, on steep ground of the aspects the report gives.
 
 | Field | Meaning |
 | --- | --- |
@@ -220,7 +222,7 @@ hours published for the time of day it gives.
 | `unpaired` | reports not placed, by reason |
 | `by_peak` | paired reports per peak |
 | `surface` | reports naming a surface with an aspect and an elevation: how many, how many named a class the model showed in that zone, and the same per reported word |
-| `snow_line` | `model_minus_said_ft`: the lower edge of the model's lowest band with snow less the reported line, one number per report; `no_snow`: reports of no snow, and how many times the model had none |
+| `snow_line` | `by_1000_ft`: the lower edge of the model's lowest band with snow on the ground less the reported line, counted in steps of 1,000 ft (the key is the step's lower end); `scored` is their total. `model_at_or_below`: reports where the model had snow down to the lowest ground it judges. `model_no_snow`: a line was reported and the model had no snow. `no_snow`: reports of no snow that gave an elevation, how many times the model had none at or below it, and `no_elevation` for those that gave none |
 | `signs` | reports where a sign of instability was seen, and where none was, by the model's highest concern level in the zones named |
 | `unknown_words` | surface words the comparison has no class for |
 | `made` | when the counts last changed |

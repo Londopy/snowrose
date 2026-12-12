@@ -47,12 +47,6 @@ jobs:
           path: ensemble-cache
           key: ensemble-${{ github.run_id }}
           restore-keys: ensemble-
-      # field reports already set beside the model; they can be made again from the export, so this only saves work
-      - uses: actions/cache/restore@v6
-        with:
-          path: observations-cache
-          key: observations-${{ github.run_id }}
-          restore-keys: observations-
       - name: Run the model
         env:
           MAX_HOURS: ${{ inputs.max_hours || '72' }}
@@ -61,7 +55,8 @@ jobs:
       - name: Set field reports beside the model
         if: always()
         continue-on-error: true
-        run: socal-snow observations --data data --cache observations-cache
+        timeout-minutes: 5
+        run: socal-snow observations --data data
       # also after a failed run: hours it finished before failing are complete and worth keeping
       - name: Publish to the data branch
         id: publish
@@ -81,11 +76,6 @@ jobs:
         with:
           path: ensemble-cache
           key: ensemble-${{ github.run_id }}
-      - uses: actions/cache/save@v6
-        if: always() && hashFiles('observations-cache/rows.json') != ''
-        with:
-          path: observations-cache
-          key: observations-${{ github.run_id }}
       # GitHub switches off scheduled workflows in public repos after 60 days
       # without repository activity; enabling it again is harmless when it is on
       - name: Keep the schedule alive

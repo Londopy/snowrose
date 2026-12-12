@@ -301,7 +301,7 @@ def _observations(tmp_path, monkeypatch, body):
         return json.dumps(body).encode()
 
     monkeypatch.setattr(hrrr.Http, "get", get)
-    return cli.main(["observations", "--data", str(tmp_path / "data"), "--cache", str(tmp_path / "cache")])
+    return cli.main(["observations", "--data", str(tmp_path / "data")])
 
 
 def _field_report(**answers):
@@ -315,7 +315,7 @@ def _field_report(**answers):
 def _publish_hour(tmp_path):
     from socal_snow import store
 
-    peak = {"has_terrain": [1] * 40, "surface": [0] * 40, "snow_mm": [0.0] * 40,
+    peak = {"has_terrain": [1] * 40, "surface": [0] * 40, "swe_mm": [0.0] * 40, "snow_mm": [0.0] * 40,
             **{k: [0] * 40 for k in ("storm", "wind", "wet", "persistent")}}  # fmt: skip
     store.write_hour(str(tmp_path / "data"), "baldy", {
         "area": "baldy", "valid": "2026-12-14T17:00Z", "aspects": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"],
@@ -324,26 +324,34 @@ def _publish_hour(tmp_path):
     })  # fmt: skip
 
 
-def test_observations_publishes_counts_and_keeps_the_rows_out_of_the_data_folder(tmp_path, monkeypatch, capsys):
+def test_observations_publishes_counts_and_writes_nothing_else(tmp_path, monkeypatch, capsys):
     _publish_hour(tmp_path)
-    assert _observations(tmp_path, monkeypatch, {"schema": 1, "notice": "n", "reports": [_field_report()]}) == 0
+    before = {p for p in tmp_path.rglob("*") if p.is_file()}
+    assert _observations(tmp_path, monkeypatch, {"schema": 1, "notice": "n", "reports": [_field_report(surface_ft=8000)]}) == 0
     made = json.loads((tmp_path / "data" / "observations" / "summary.json").read_text())
     assert made["reports"] == 1 and made["paired"] == 1
-    assert made["snow_line"]["no_snow"] == {"scored": 1, "model_agrees": 1}
-    assert "1 reports so far" in (tmp_path / "data" / "observations" / "report.md").read_text()
-    published = "".join(p.read_text() for p in (tmp_path / "data" / "observations").iterdir())
-    assert "a1b2c3d4e5f60718" not in published
-    rows = json.loads((tmp_path / "cache" / "rows.json").read_text())
-    assert [row["id"] for row in rows] == ["a1b2c3d4e5f60718"]
-    assert capsys.readouterr().out.strip() == "observations: 1 reports, 1 paired"
+    assert made["snow_line"]["no_snow"] == {"scored": 1, "model_agrees": 1, "no_elevation": 0}
+    assert "1 report so far" in (tmp_path / "data" / "observations" / "report.md").read_text()
+    written = {p for p in tmp_path.rglob("*") if p.is_file()} - before
+    assert {p.name for p in written} == {"summary.json", "report.md"}
+    for path in written:
+        assert "a1b2c3d4e5f60718" not in path.read_text() and "2026-12-14" not in path.read_text()
+    assert capsys.readouterr().out.strip() == "observations: 1 in the export, 1 paired"
 
 
-def test_a_report_taken_down_is_gone_from_the_kept_rows_at_the_next_run(tmp_path, monkeypatch):
+def test_a_report_taken_down_is_out_of_the_counts_at_the_next_run(tmp_path, monkeypatch):
     _publish_hour(tmp_path)
     _observations(tmp_path, monkeypatch, {"schema": 1, "notice": "n", "reports": [_field_report()]})
     assert _observations(tmp_path, monkeypatch, {"schema": 1, "notice": "n", "reports": []}) == 0
-    assert json.loads((tmp_path / "cache" / "rows.json").read_text()) == []
     assert json.loads((tmp_path / "data" / "observations" / "summary.json").read_text())["reports"] == 0
+
+
+def test_one_odd_report_does_not_stop_the_count(tmp_path, monkeypatch):
+    _publish_hour(tmp_path)
+    assert _observations(tmp_path, monkeypatch, {"schema": 1, "notice": "n", "reports": [{"id": 7}, _field_report()]}) == 0
+    made = json.loads((tmp_path / "data" / "observations" / "summary.json").read_text())
+    assert made["reports"] == 2 and made["paired"] == 1
+    assert made["unpaired"] == {"report could not be read": 1}
 
 
 def test_the_summary_is_left_alone_when_nothing_in_it_changed(tmp_path, monkeypatch):
@@ -360,15 +368,16 @@ def test_the_summary_is_left_alone_when_nothing_in_it_changed(tmp_path, monkeypa
 def test_an_export_that_cannot_be_fetched_fails_and_touches_nothing(tmp_path, monkeypatch, capsys):
     _publish_hour(tmp_path)
     _observations(tmp_path, monkeypatch, {"schema": 1, "notice": "n", "reports": [_field_report()]})
-    before = (tmp_path / "cache" / "rows.json").read_text()
+    path = tmp_path / "data" / "observations" / "summary.json"
+    before = path.read_text()
     assert _observations(tmp_path, monkeypatch, OSError("community: HTTP 503, after 2 tries")) == 1
     assert "503" in capsys.readouterr().err
-    assert (tmp_path / "cache" / "rows.json").read_text() == before
+    assert path.read_text() == before
 
 
 def test_an_export_that_is_not_json_fails_in_words(tmp_path, monkeypatch, capsys):
     from socal_snow import hrrr
 
     monkeypatch.setattr(hrrr.Http, "get", lambda self, url, start=None, end=None: b"<html>check</html>")
-    assert cli.main(["observations", "--data", str(tmp_path / "data"), "--cache", str(tmp_path / "cache")]) == 1
+    assert cli.main(["observations", "--data", str(tmp_path / "data")]) == 1
     assert "not JSON" in capsys.readouterr().err
