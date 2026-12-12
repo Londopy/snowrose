@@ -34,14 +34,14 @@ function watchMap() {
   const seen = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
     seen.disconnect();
-    openMap();
+    openMap(false);
   }, { rootMargin: "400px" });
   seen.observe(box);
 }
 
 const read = (slug, { slope, zone }) => (zone == null ? copy.map.notJudged(copy.map.degrees(slope)) : `${copy.map.degrees(slope)}.`);
 
-async function openMap() {
+async function openMap(byHand) {
   const box = part("map-box");
   box.replaceChildren(h("p", { role: "status" }, copy.map.loading));
   let showMap;
@@ -49,7 +49,7 @@ async function openMap() {
     ({ showMap } = await import("./map.js"));
   } catch {
     box.replaceChildren(h("p", { role: "alert" }, copy.map.failed, " ",
-      h("button", { type: "button", class: "plain", onclick: openMap }, copy.map.again)));
+      h("button", { type: "button", class: "plain", onclick: () => openMap(true) }, copy.map.again)));
     return;
   }
   if (!box.isConnected) return;
@@ -57,7 +57,7 @@ async function openMap() {
     current: null, label: copy.map.labelAll, modes: ["slope"], mode: "slope", read,
     peaks: areas.flatMap((area) => area.peaks.map(({ slug, name }) => ({ slug, name, href: `?peak=${slug}` }))),
   });
-  box.append(h("p", { class: "hint" }, copy.map.far));
+  if (byHand) onMap.focus();
 }
 
 function age(entry, now) {

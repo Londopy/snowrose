@@ -321,6 +321,7 @@ function mapOptions() {
   const peaks = view.hour.peaks;
   return {
     current: state.peak,
+    label: copy.map.label(view.head.peaks[state.peak].name),
     onMode: (mode) => {
       mapMode = mode;
     },
@@ -352,13 +353,13 @@ async function openMap() {
   if (!box.isConnected || !view) return;
   onMap = showMap(box, {
     ...mapOptions(),
-    label: copy.map.label(view.head.peaks[state.peak].name),
     peaks: Object.entries(view.head.peaks).map(([slug, peak]) => ({
       slug, name: peak.name, href: `?peak=${slug}`, visit: () => go({ peak: slug, aspect: null }),
     })),
     modes: Object.keys(copy.map.modes),
     mode: mapMode,
   });
+  onMap.focus();
 }
 
 function drawMap() {

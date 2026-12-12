@@ -1415,6 +1415,10 @@ h3 {
   border-radius: 50%;
 }
 
+.pin[aria-current] {
+  z-index: 1;
+}
+
 .pin[aria-current] span {
   background: var(--frozen);
   border-color: var(--frozen);
