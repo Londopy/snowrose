@@ -57,6 +57,25 @@ export const short = {
   now: (time) => `The snow surface now, ${time}`,
   old: (time, day) => `Newest model hour, ${time} on ${day}`,
   at: (time) => `The snow surface at ${time}`,
+  depth: {
+    now: (time) => `How much snow now, ${time}`,
+    old: (time, day) => `How much snow at the newest model hour, ${time} on ${day}`,
+    at: (time) => `How much snow at ${time}`,
+    sun: "Slopes the sun reaches",
+    shade: "Slopes in shade",
+    amount(found) {
+      if (!found) return "no steep ground";
+      const { low, high, bare } = found;
+      if (high === 0) return "none";
+      if (high < 1) return "a trace at most";
+      const feet = high >= 24;
+      const far = feet ? `${Math.round(high / 6) / 2} ft` : `${Math.round(high)} in`;
+      if (bare) return `none to about ${far}`;
+      const near = feet && low >= 9 ? String(Math.max(0.5, Math.round(low / 6) / 2)) : `${Math.max(1, Math.round(low))}${feet ? " in" : ""}`;
+      return near === far.split(" ")[0] ? `about ${far}` : `about ${near} to ${far}`;
+    },
+    note: "A rough range worked out from the snow water in the model. Snow under about 4 in is often patchy on the ground. Drifts and gullies can hold more than this, and the model cannot see them.",
+  },
   sun: "Slopes the sun reaches, today",
   shade: "Slopes in shade, today",
   concerns: "What the model flags today",

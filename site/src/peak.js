@@ -10,6 +10,7 @@ import { column, pastChart, pastTable, pastTake } from "./past.js";
 import { legend, patternsOn, setPatterns } from "./patterns.js";
 import { rose } from "./rose.js";
 import { meanings, stretches } from "./plan.js";
+import { cover } from "./depth.js";
 import { concernCard, nowCard, SHADE, slopeCard, SUN } from "./short.js";
 import { keep, kept } from "./store.js";
 import terrain from "./terrain.json" with { type: "json" };
@@ -296,6 +297,11 @@ function drawShort() {
     h("div", { class: "lead" },
       h("h2", { id: "short-h" }, copy.short.heading),
       h("p", { class: "aside" }, copy.short.sub(bandPlace(), bandText(state.band)))),
+    h("section", { class: "depth" },
+      h("h3", { class: "kicker" }, nowLabel(copy.short.depth)),
+      h("dl", {}, [[copy.short.depth.sun, SUN], [copy.short.depth.shade, SHADE]].map(([name, group]) => h("div", {},
+        h("dt", {}, name), " ", h("dd", {}, copy.short.depth.amount(cover(now, state.band, view.head.aspects, group)))))),
+      h("p", { class: "what" }, copy.short.depth.note)),
     h("div", { class: "cards" },
       card(nowLabel(), nowCard(now.surface, now.has_terrain, state.band, view.head.aspects)),
       card(said ? copy.short.sunOn(said) : copy.short.sun, slopes(SUN)),
@@ -305,10 +311,10 @@ function drawShort() {
 }
 
 // a newest hour that is old is not "now"
-function nowLabel() {
+function nowLabel(text = copy.short) {
   const time = clock(view.hour.valid);
-  if (view.at) return copy.short.at(time);
-  return isStale(view.hour.valid, view.now) ? copy.short.old(time, dayAt(view.hour.valid)) : copy.short.now(time);
+  if (view.at) return text.at(time);
+  return isStale(view.hour.valid, view.now) ? text.old(time, dayAt(view.hour.valid)) : text.now(time);
 }
 
 // what the day means for someone planning on it; an archive day is over, so it gets nothing to check or watch for

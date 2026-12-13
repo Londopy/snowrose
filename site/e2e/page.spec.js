@@ -416,3 +416,15 @@ test("each glossary word is set off from its meaning by a space", async ({ page 
   await open(page);
   await expect(page.locator("#short .gloss dl")).toContainText("Powder. Dry new snow from a recent snowfall.");
 });
+
+test("the short version opens on how much snow there is, for sun and shade", async ({ page }) => {
+  await open(page);
+  const depth = page.locator("#short .depth");
+  await expect(depth.locator("h3")).toHaveText("How much snow now, 9 pm");
+  await expect(depth.locator("dt")).toHaveText(["Slopes the sun reaches", "Slopes in shade"]);
+  for (const amount of await depth.locator("dd").allTextContents()) expect(amount).toMatch(/^(none|a trace at most|none to about [\d.]+ (in|ft)|about [\d.]+( in)?( to [\d.]+)? (in|ft))$/);
+  await expect(depth).toContainText("A rough range worked out from the snow water in the model.");
+  const upper = await depth.locator("dl").textContent();
+  await page.locator(".bands button").first().click();
+  await expect(depth.locator("dl")).not.toHaveText(upper);
+});
