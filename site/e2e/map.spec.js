@@ -241,6 +241,8 @@ test("a slope picture that cannot be had is named and asked for once", async ({ 
   await page.waitForTimeout(800);
   await page.getByRole("button", { name: "Zoom out" }).click();
   await page.waitForTimeout(800);
+  // a point on the screen is asked about below, so the map has to be on it
+  await frame(page).evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
   expect(asked).toBe(1);
 });
 
@@ -301,6 +303,8 @@ test("a neighbour's sign with the keyboard on it is drawn on top", async ({ page
   await drawn(page);
   await page.getByRole("button", { name: "Zoom out" }).click();
   await page.waitForTimeout(800);
+  // a point on the screen is asked about below, so the map has to be on it
+  await frame(page).evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
   await page.locator('#map .pin[aria-current="page"]').focus();
   await page.keyboard.press("Tab");
   const harwood = page.locator('#map .pin[href="?peak=harwood"]');
@@ -318,6 +322,8 @@ test("the page's own peak keeps its name on top where the signs overlap", async 
   await drawn(page);
   await page.getByRole("button", { name: "Zoom out" }).click();
   await page.waitForTimeout(800);
+  // a point on the screen is asked about below, so the map has to be on it
+  await frame(page).evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
   const where = await page.evaluate(() => {
     const own = document.querySelector('#map .pin[aria-current="page"] span').getBoundingClientRect();
     const other = document.querySelector('#map .pin[href="?peak=harwood"] span').getBoundingClientRect();
@@ -349,4 +355,15 @@ test("a reader who moved on while the map's code came keeps their place", async 
   release();
   await drawn(page);
   await expect(elsewhere).toBeFocused();
+});
+
+test("the map can be shaded by estimated snow depth, and a tap reads the range", async ({ page }) => {
+  await showPeakMap(page);
+  await drawn(page);
+  await page.getByRole("button", { name: "Snow depth", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Snow depth", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#map")).toContainText("Under 6 in");
+  await expect(page.locator("#map")).toContainText("A rough range worked out from the snow water in the model.");
+  await tapMiddle(page);
+  await expect(page.locator("#map .map-read")).toHaveText(/^SE, 8,500 to 9,500 ft, 38 degrees: snow depth (none|a trace at most|about [\d.]+( in)?( to [\d.]+)? (in|ft))\.$/);
 });

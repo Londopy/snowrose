@@ -10,7 +10,7 @@ import { column, pastChart, pastTable, pastTake } from "./past.js";
 import { legend, patternsOn, setPatterns } from "./patterns.js";
 import { rose } from "./rose.js";
 import { meanings, stretches } from "./plan.js";
-import { cover } from "./depth.js";
+import { cover, zoneDepth } from "./depth.js";
 import { concernCard, nowCard, SHADE, slopeCard, SUN } from "./short.js";
 import { keep, kept } from "./store.js";
 import terrain from "./terrain.json" with { type: "json" };
@@ -22,6 +22,7 @@ import { bandFeet, countState, steepBands, topOfBand } from "./zones.js";
 
 const ICE = 4;
 const WATER_BINS_IN = [1, 4, 10];
+const DEPTH_BINS_IN = [6, 12, 24];
 const SHARE_BINS_PCT = [2, 5, 10];
 const STAMP = ["socal_snowpack", "socal_snow", "params", "ingest"];
 const PROBLEMS = Object.keys(copy.PROBLEMS);
@@ -535,14 +536,24 @@ function mapOptions() {
     onMode: (mode) => {
       mapMode = mode;
     },
-    fills: (slug, mode) => peaks[slug].has_terrain.map((_, z) => (mode === "surface"
-      ? `p-s${peaks[slug].surface[z]}` : `p-l${copy.LEVELS.indexOf(levelAt(slug, mode, z))}`)),
-    key: (mode) => (mode === "surface"
-      ? [1, 2, 3, 4, 5, 6, 0].map((c) => [`p-s${c}`, copy.SURFACE[c]]) : copy.LEVELS.map((word, i) => [`p-l${i}`, word])),
+    fills: (slug, mode) => peaks[slug].has_terrain.map((_, z) => {
+      if (mode === "surface") return `p-s${peaks[slug].surface[z]}`;
+      if (mode === "depth") return `p-w${bin(zoneDepth(peaks[slug], z).reduce((a, b) => a + b) / 2, DEPTH_BINS_IN)}`;
+      return `p-l${copy.LEVELS.indexOf(levelAt(slug, mode, z))}`;
+    }),
+    key(mode) {
+      if (mode === "surface") return [1, 2, 3, 4, 5, 6, 0].map((c) => [`p-s${c}`, copy.SURFACE[c]]);
+      if (mode === "depth") return copy.map.depthBins.map((label, i) => [`p-w${i}`, label]);
+      return copy.LEVELS.map((word, i) => [`p-l${i}`, word]);
+    },
     read(slug, { slope, zone: z }, mode) {
       const degrees = copy.map.degrees(slope);
       if (z == null) return copy.map.notJudged(degrees);
       if (mode === "slope") return copy.map.read(zoneText(z), degrees);
+      if (mode === "depth") {
+        const [low, high] = zoneDepth(peaks[slug], z);
+        return copy.map.read(zoneText(z), degrees, copy.map.depth(copy.short.depth.amount({ low, high, bare: false })));
+      }
       return copy.map.read(zoneText(z), degrees, mode === "surface" ? copy.SURFACE[peaks[slug].surface[z]] : levelAt(slug, mode, z));
     },
   };

@@ -386,14 +386,17 @@ export const past = {
 
 export const map = {
   heading: "Map",
-  take: "The ground around this peak, shaded by slope, surface or a concern.",
+  take: "The ground around this peak, shaded by slope, surface, snow depth or a concern.",
   loading: "Loading the map.",
   failed: "The map could not be loaded.",
   again: "Try again",
   label: (name) => `Map of the ground around ${name}`,
   labelAll: "Map of the seven areas",
   shade: "Shade by",
-  modes: { slope: "Slope", surface: "Surface", ...PROBLEMS },
+  modes: { slope: "Slope", surface: "Surface", depth: "Snow depth", ...PROBLEMS },
+  // by the middle of each zone's estimated range
+  depthBins: ["None", "Under 6 in", "6 to 12 in", "1 to 2 ft", "Over 2 ft"],
+  depth: (amount) => `snow depth ${amount}`,
   slopeBins: ["25 to 30 degrees", "30 to 35 degrees", "35 to 45 degrees", "Over 45 degrees"],
   gentle: "Only ground within 2 km of a summit is shaded. There, no shading means under 25 degrees.",
   of: (peak, said) => `${peak}: ${said}`,
