@@ -131,3 +131,31 @@ def test_table_days_run_from_the_issue_hour(tmp_path):
     archive(tmp_path, "shasta", ["a"], 32, start=MIDNIGHT, precip_mm=1.0)
     got = cells(daytable.table(tmp_path, "shasta", np.array([2000.0]), {"bands_m": {"below": 1500, "near": None, "above": None}}, CFG, PARAMS))
     assert [(r["date"], r["hours"]) for r in got] == [("2019-02-13", "7"), ("2019-02-14", "24")]
+
+
+def test_avy_days_writes_the_socal_areas_from_their_own_cells(tmp_path, monkeypatch, capsys):
+    cfg = config.load_config()
+    fake_cells, fake_heights = {}, {}
+    for i, area in enumerate(config.area_names(cfg)):
+        slugs = [p[0] for p in config.area_peaks(cfg, area)]
+        ground = 1000.0 + 100 * i
+        fake_cells[area] = {s: {"cell": 1, "lat": 34.0, "lon": -117.0, "ground_m": ground, "grid_north_deg": 0.0} for s in slugs}
+        fake_heights[area] = {"bands_m": {"below": ground + 200, "near": None, "above": None}}
+        archive(tmp_path / "data", area, slugs, 25, t2m_c=0.0)
+    (tmp_path / "cells.json").write_text(json.dumps(fake_cells), encoding="utf-8")
+    (tmp_path / "treeline.json").write_text(json.dumps(fake_heights), encoding="utf-8")
+    monkeypatch.setattr(cli, "CELLS", str(tmp_path / "cells.json"))
+    monkeypatch.setattr(cli, "AVY_TREELINE", str(tmp_path / "treeline.json"))
+    assert cli.main(["avy-days", "--set", "socal", "--data", str(tmp_path / "data"), "--out", str(tmp_path / "out")]) == 0
+    for i, area in enumerate(config.area_names(cfg)):
+        (got,) = cells((tmp_path / "out" / f"{area}.csv").read_text(encoding="utf-8"))
+        assert (got["date"], got["hours"], got["height_m"]) == ("2019-02-14", "24", str(1200 + 100 * i))
+        assert float(got["t_mean_c"]) == pytest.approx(-0.0065 * 200, abs=0.01)
+
+
+def test_avy_days_takes_only_names_from_the_chosen_set(tmp_path, capsys):
+    argv = ["avy-days", "--data", str(tmp_path), "--out", str(tmp_path)]
+    assert cli.main([*argv, "--set", "socal", "--zone", "shasta"]) != 0
+    assert "shasta" in capsys.readouterr().err
+    assert cli.main([*argv, "--zone", "baldy"]) != 0
+    assert "baldy" in capsys.readouterr().err
