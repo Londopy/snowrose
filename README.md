@@ -146,7 +146,10 @@ stopped. `--area baldy` keeps it to one area and can be repeated.
 Weather: [NOAA HRRR](https://registry.opendata.aws/noaa-hrrr-pds/) from the AWS Open Data program.
 NOAA does not endorse this project. Terrain: USGS 3DEP via AWS Terrain Tiles. Snow cover:
 contains modified Copernicus Sentinel data 2016-2026, processed by ESA, read from the
-[Sentinel-2 archive on AWS](https://registry.opendata.aws/sentinel-2-l2a-cogs/).
+[Sentinel-2 archive on AWS](https://registry.opendata.aws/sentinel-2-l2a-cogs/). Tree cover is
+[ESA WorldCover 2021 v200](https://doi.org/10.5281/zenodo.7254221) (CC BY 4.0): © ESA WorldCover
+project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover
+consortium.
 
 ## License
 

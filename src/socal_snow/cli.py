@@ -231,8 +231,13 @@ def _known_zones(asked):
     return {z: [p.slug for p in known[z].points] for z in asked or known}
 
 
+def _socal_areas(asked, cfg):
+    return {a: [p[0] for p in config.area_peaks(cfg, a)] for a in asked or config.area_names(cfg)}
+
+
 def cmd_avy_days(args, cfg):
-    slugs = _known_zones(args.zone)
+    socal = args.set == "socal"
+    slugs = _socal_areas(args.zone, cfg) if socal else _known_zones(args.zone)
     with open(AVY_TREELINE, encoding="utf-8") as f:
         heights = json.load(f)
     missing = [z for z in slugs if z not in heights]
@@ -240,7 +245,7 @@ def cmd_avy_days(args, cfg):
         raise ValueError(f"{AVY_TREELINE} has no heights for {missing[0]}; run: socal-snow avy-treeline")
     params = load_params()
     for zone, names in slugs.items():
-        _, ground, _ = points.load_cells(AVY_CELLS, zone, names)
+        _, ground, _ = points.load_cells(CELLS if socal else AVY_CELLS, zone, names)
         text = daytable.table(args.data, zone, ground, heights[zone], cfg, params)
         write_atomic(os.path.join(args.out, f"{zone}.csv"), text)
         hours = {line.split(",")[0]: int(line.split(",")[3]) for line in text.splitlines()[1:]}
@@ -394,10 +399,11 @@ def main(argv=None):
     p.add_argument("--to", dest="end", required=True, help="last hour, inclusive")
     p.add_argument("--zone", action="append", help="a zone to archive; repeat for more (default: all)")
     p.set_defaults(run=cmd_avy_archive)
-    p = sub.add_parser("avy-days", help="write each training zone's archived weather as a daily table per band")
+    p = sub.add_parser("avy-days", help="write each zone's archived weather as a daily table per band")
+    p.add_argument("--set", choices=("training", "socal"), default="training", help="the training zones or the SoCal areas")
     p.add_argument("--data", required=True, help="folder holding points/")
     p.add_argument("--out", required=True, help="folder to write <zone>.csv into")
-    p.add_argument("--zone", action="append", help="a zone to write; repeat for more (default: all)")
+    p.add_argument("--zone", action="append", help="a zone or area of the set; repeat for more (default: all)")
     p.set_defaults(run=cmd_avy_days)
     p = sub.add_parser("avy-join", help="line the forecasters' ratings up with the daily weather tables")
     p.add_argument("--labels", required=True, help="the ratings file; private, never commit it")
