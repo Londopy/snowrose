@@ -6,6 +6,7 @@ import hashlib
 import numpy as np
 
 from .. import config
+from .labels import BANDS
 from .score import CONSIDERABLE, LEVELS, kappa, summary
 from .train import GROUPS, new_range_folds, new_winter_folds, predict, predict_problems
 
@@ -35,8 +36,8 @@ def verdict(model, storm, zones):
     return "better" if _ahead(model, storm) and won >= AHEAD_IN * len(zones) else "no better"
 
 
-def _by(ex, shown, split):
-    return {str(v): summary(shown[split == v], ex.level[split == v]) for v in np.unique(split)}
+def _by(ex, shown, split, order):
+    return {str(v): summary(shown[split == v], ex.level[split == v]) for v in order if (split == v).any()}
 
 
 def _winters(ex, shown, use):
@@ -73,7 +74,7 @@ def build(ex, counts, cfg):
     ranges = new_range_folds(ex)
     shown = predict(ex, ranges, cfg)
     new_range = _split(ex, shown)
-    by_zone = {name: _by(ex, shown[name], ex.zone) for name in ("model", "storm")}
+    by_zone = {name: _by(ex, shown[name], ex.zone, np.unique(ex.zone)) for name in ("model", "storm")}
     other = predict(dataclasses.replace(ex, moved={}), new_winter_folds(ex), cfg)
     a, h = cfg.avy, cfg.hindcast
     pairs = [(by_zone["model"][z]["kappa"], by_zone["storm"][z]["kappa"]) for z in by_zone["model"]]
@@ -91,7 +92,7 @@ def build(ex, counts, cfg):
         "new_range": new_range,
         "new_winter": _split(ex, other),
         "by_zone": by_zone,
-        "by_band": {name: _by(ex, shown[name], ex.band) for name in ("model", "storm")},
+        "by_band": {name: _by(ex, shown[name], ex.band, BANDS) for name in ("model", "storm")},
         "moved": {name: summary(shown[name], ex.level) for name in ex.moved},
         "problems": _problems(ex, predict_problems(ex, ranges, cfg)),
         "unseen": float(ex.unseen.mean()),
@@ -103,7 +104,7 @@ def _pct(x):
 
 
 def _num(x):
-    return "-" if x is None else f"{x + 0.0:+.2f}"
+    return "-" if x is None else f"{round(x, 2) + 0.0:+.2f}"
 
 
 def _methods(split):

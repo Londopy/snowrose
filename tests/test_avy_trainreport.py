@@ -44,7 +44,7 @@ def test_the_text_leads_with_the_verdict_and_says_what_it_is_not():
     head = text.split("## ")[0]
     assert "Not an avalanche forecast" in head
     assert "better than the storm rule" in head
-    assert "None" not in text and "nan" not in text
+    assert "None" not in text and "nan" not in text and "-0.00" not in text
 
 
 def test_bands_moved_to_the_same_height_change_nothing():
@@ -86,3 +86,9 @@ def test_the_input_hash_follows_the_ratings_and_the_weather():
 def test_too_early_ratings_reach_the_report():
     r = trainreport.build(dataclasses.replace(EX, too_early=7), COUNTS, QUICK)
     assert r["left_out"]["too_early"] == 7 and "7 " in trainreport.markdown(r)
+
+
+def test_bands_are_listed_from_the_bottom_up():
+    band = np.array(["above", "below", "near"] * (len(EX.level) // 3 + 1))[: len(EX.level)]
+    r = trainreport.build(dataclasses.replace(EX, band=band), COUNTS, QUICK)
+    assert list(r["by_band"]["model"]) == ["below", "near", "above"]
