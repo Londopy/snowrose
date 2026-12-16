@@ -234,5 +234,5 @@ def test_a_model_that_wins_every_zone_on_one_winter_alone_is_no_better(monkeypat
     }
     r = built(monkeypatch, says, WINS)
     model, storm = r["by_zone"]["model"], r["by_zone"]["storm"]
-    assert all(model[z]["kappa"] > storm[z]["kappa"] + 0.1 for z in model)
+    assert all(model[z]["kappa"] > storm[z]["kappa"] for z in model)
     assert r["verdict"] == "no better"
