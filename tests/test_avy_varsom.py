@@ -58,6 +58,10 @@ def test_a_band_the_region_does_not_reach_is_left_out():
     assert rated(warning(3, problem(1, 0)), bands={"below": 700, "near": None, "above": None}) == [("below", 3, "wind_slab")]
 
 
+def test_a_problem_they_left_unnamed_still_says_where():
+    assert rated(warning(2, problem(1, 700, kind=0), problem(1, 400, kind=37, rank=2))) == [("above", 2, "deep_slab")]
+
+
 def test_a_problem_we_have_no_name_for_stops_it():
     with pytest.raises(ValueError, match="99"):
         rated(warning(3, problem(1, 0, kind=99)))

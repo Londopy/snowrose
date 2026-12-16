@@ -15,9 +15,11 @@ PROBLEMS = {
     7: "storm_slab",
     10: "wind_slab",
     30: "persistent_slab",
+    37: "deep_slab",
     45: "wet_slab",
     50: "glide",
 }
+NOT_GIVEN = 0
 KEPT = ("ValidFrom", "DangerLevel", "RegionId", "IsTendency")
 KEPT_OF_PROBLEM = ("AvalancheProblemId", "AvalancheProblemTypeId", "AvalancheProblemTypeName", "ExposedHeight1", "ExposedHeight2", "ExposedHeightFill")  # fmt: skip
 
@@ -69,7 +71,7 @@ def rows(slug, warnings, bands_m):
                 continue
             reached = covers(ranked[0], height) if ranked and level else None
             if reached or (reached is None and band == "above"):
-                named = {_name(p) for p in ranked if covers(p, height) is not False}
+                named = {_name(p) for p in ranked if p["AvalancheProblemTypeId"] != NOT_GIVEN and covers(p, height) is not False}
                 out.append([slug, str(w["RegionId"]), date.fromisoformat(w["ValidFrom"][:10]).isoformat(), band, level, ";".join(sorted(named))])
     return out
 
