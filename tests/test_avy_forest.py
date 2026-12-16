@@ -46,3 +46,28 @@ def test_the_wrong_number_of_columns_is_refused():
 def test_a_gap_in_the_weather_is_refused_not_guessed_at():
     with pytest.raises(ValueError, match="b"):
         TWO.shares(np.array([[1.0, np.nan]]))
+
+
+def test_a_model_file_holding_a_pickled_array_is_refused(tmp_path):
+    TWO.save(tmp_path / "good.npz")
+    with np.load(tmp_path / "good.npz") as data:
+        arrays = {k: data[k] for k in data.files}
+    arrays["names"] = np.array([object()], dtype=object)
+    np.savez(tmp_path / "bad.npz", **arrays)
+    with pytest.raises(ValueError):
+        Forest.load(tmp_path / "bad.npz")
+
+
+def test_a_save_that_fails_leaves_the_old_file(tmp_path, monkeypatch):
+    TWO.save(tmp_path / "m.npz")
+    before = (tmp_path / "m.npz").read_bytes()
+
+    def half(f, **arrays):
+        f.write(b"half")
+        raise OSError("disk full")
+
+    monkeypatch.setattr(np, "savez_compressed", half)
+    with pytest.raises(OSError):
+        TWO.save(tmp_path / "m.npz")
+    assert (tmp_path / "m.npz").read_bytes() == before
+    assert [p.name for p in tmp_path.iterdir()] == ["m.npz"]

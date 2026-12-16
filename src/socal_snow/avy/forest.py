@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ..files import replacing
+
 LEAF = -1
 
 
@@ -56,7 +58,7 @@ class Forest:
 
     def save(self, path):
         arrays = {k: getattr(self, k) for k in ("roots", "left", "right", "feature", "threshold", "share", "classes")}
-        with open(path, "wb") as f:
+        with replacing(path, "wb") as f:
             np.savez_compressed(f, names=np.array(self.names), **arrays)
 
     @classmethod
