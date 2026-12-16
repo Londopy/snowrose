@@ -94,3 +94,23 @@ def test_a_later_day_never_changes_an_earlier_row():
     whole, cut = rows(table("2018-11-01", days)), rows(table("2018-11-01", days[:25]))
     assert len(cut) == 22
     assert all(whole[key] == cut[key] for key in cut)
+
+
+def test_snow_from_three_days_back_is_new_snow_for_the_rain_and_from_four_is_not():
+    got = rows(table("2018-11-01", [*snow(0, 12, 0, 0), {"rain_mm": 5.0}]))
+    assert got[date(2018, 11, 5), "below"]["rain_on_new"] == 5.0
+    got = rows(table("2018-11-01", [*snow(12, 0, 0, 0), {"rain_mm": 5.0}]))
+    assert got[date(2018, 11, 5), "below"]["rain_on_new"] == 0.0
+
+
+def test_rain_3d_reaches_two_days_back_and_no_further():
+    got = rows(table("2018-11-01", [*snow(0, 0), {"rain_mm": 7.0}, *snow(0, 0, 0)]))
+    assert got[date(2018, 11, 5), "below"]["rain_3d"] == 7.0
+    assert got[date(2018, 11, 6), "below"]["rain_3d"] == 0.0
+
+
+def test_a_day_missing_any_one_value_makes_no_row():
+    days = snow(*[1] * 8)
+    days[5] = {"snow_mm": 1.0, "cloud": "nan"}
+    got = rows(table("2018-11-01", days))
+    assert (date(2018, 11, 6), "below") not in got and (date(2018, 11, 7), "below") in got

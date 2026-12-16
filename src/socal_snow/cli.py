@@ -311,17 +311,23 @@ def cmd_avy_train(args, cfg):
     _say_joined(c)
     ex = train.examples(rows, tables, cfg, moved={"lower": low, "higher": high})
     r = trainreport.build(ex, c, cfg)
-    models = {"level": train.fit(ex.x, ex.level, cfg)}
+    models = dict.fromkeys(("level", *train.GROUPS))
+    models["level"] = train.fit(ex.x, ex.level, cfg)
     models |= {g: train.fit(ex.x, named.astype(int), cfg) for g, named in ex.problems.items() if named.any()}
     with open(args.labels, "rb") as f:
-        made = trainreport.inputs_hash(f.read(), tables)
+        made = trainreport.inputs_hash(f.read(), tables, low, high)
     write_atomic(os.path.join(args.out, "report.json"), json.dumps(r, indent=1) + "\n")
     write_atomic(os.path.join(args.out, "report.md"), trainreport.markdown(r))
     for name, forest in models.items():
-        forest.save(os.path.join(args.out, f"{name}.npz"))
-    doc = {"notice": config.NOTICE, "models": list(models), "features": list(features.NAMES), "rows": len(ex.level),
+        path = os.path.join(args.models, f"{name}.npz")
+        if forest:
+            forest.save(path)
+        elif os.path.exists(path):
+            os.remove(path)
+    doc = {"notice": config.NOTICE, "models": [n for n, forest in models.items() if forest],
+           "learned_with": train.LIBRARY, "features": list(features.NAMES), "rows": len(ex.level),
            "inputs": made, "rules": r["rules"], "verdict": r["verdict"]}  # fmt: skip
-    write_atomic(os.path.join(args.out, "model.json"), json.dumps(doc, indent=1) + "\n")
+    write_atomic(os.path.join(args.models, "model.json"), json.dumps(doc, indent=1) + "\n")
     print(trainreport.opening(r))
 
 
@@ -467,7 +473,9 @@ def main(argv=None):
     p.add_argument("--days", required=True, help="folder of <zone>.csv from avy-days")
     p.add_argument("--low", required=True, help="the same from avy-days --shift-m -150")
     p.add_argument("--high", required=True, help="the same from avy-days --shift-m 150")
-    p.add_argument("--out", required=True, help="folder for the report and the models")
+    p.add_argument("--out", required=True, help="folder for the report")
+    p.add_argument("--models", default=os.path.join("data-local", "avy-models"),
+                   help="folder for the trained models; private until the center whose ratings they learned agrees")
     p.set_defaults(run=cmd_avy_train)
     p = sub.add_parser("avy-treeline", help="work out where treeline is in each training zone and area")
     p.add_argument("--cache", default=os.path.join("data-local", "tiles"), help="where to keep downloaded tiles")

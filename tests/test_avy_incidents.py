@@ -69,3 +69,23 @@ def test_avy_incidents_says_how_the_storm_rule_did(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "2017-01-26-baldy-bowl: hit" in out
     assert "storm rule: 1 of 1" in out
+
+
+def test_the_command_reads_every_area_it_has_a_table_for(tmp_path, capsys):
+    quiet = snow(*[0] * 400)
+    quiet[25] = {"snow_mm": 40.0}
+    (tmp_path / "baldy.csv").write_text(table("2017-01-01", quiet), encoding="utf-8")
+    later = snow(*[0] * 400)
+    later[56] = {"snow_mm": 40.0}
+    (tmp_path / "jacinto.csv").write_text(table("2023-01-01", later), encoding="utf-8")
+    assert cli.main(["avy-incidents", "--days", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert "2023-02-26-san-jacinto-north-face: hit" in out
+    assert "storm rule: 2 of 2" in out
+
+
+def test_without_snow_cover_in_the_tables_the_snowy_date_chance_is_the_any_date_chance():
+    quiet = snow(*[0] * 400)
+    quiet[25] = {"snow_mm": 40.0}
+    _, s = scored(quiet, [BOWL])
+    assert s.expected == pytest.approx(s.expected_any_date) and s.skill == pytest.approx(s.skill_any_date)

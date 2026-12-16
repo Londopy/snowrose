@@ -44,3 +44,9 @@ def test_a_flag_is_not_put_on_a_day_with_no_weather_or_carried_past_it_for_longe
     days = snow(0, 15, 15, 0, 0, 0)
     days[3] = None
     assert flagged(days) == [2, 4]
+
+
+def test_a_day_with_no_weather_inside_the_storm_window_counts_as_no_snow():
+    days = snow(0, 0, 30, 0, 0, 0)
+    days[1] = None
+    assert flagged(days) == [2, 3, 4, 5]

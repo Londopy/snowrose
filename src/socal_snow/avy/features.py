@@ -99,7 +99,7 @@ def build(text, cfg):
     for band, s in series(text).items():
         columns = _band_columns(band, s, cfg)
         x = np.column_stack([columns[name] for name in NAMES])
-        usable = np.isfinite(_total(s.values["snow_mm"], DAYS_BEHIND + 1))
+        usable = np.isfinite(_total(s.values["snow_mm"], DAYS_BEHIND + 1)) & np.isfinite(x).all(axis=1)
         keys += [(d, band) for d, ok in zip(s.days(), usable) if ok]
         rows.append(x[usable])
     return keys, np.concatenate(rows) if rows else np.zeros((0, len(NAMES)))

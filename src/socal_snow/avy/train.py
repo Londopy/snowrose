@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 import numpy as np
+import sklearn
 from sklearn.ensemble import RandomForestClassifier
 
 from . import features, stormrule
@@ -13,6 +14,7 @@ from .daytable import series, winter_of
 from .forest import Forest
 from .score import LEVELS, kappa, middle_level
 
+LIBRARY = f"scikit-learn {sklearn.__version__}"
 # what weather can speak to; the rest (persistent and deep slabs, cornices, glide) it cannot
 GROUPS = {
     "storm": ("storm_slab", "dry_loose"),
@@ -64,6 +66,9 @@ def examples(rated, tables, cfg, moved=None):
     others = {name: _lookup(t, cfg) for name, t in (moved or {}).items()}
     rows = {(r["zone"], date.fromisoformat(r["date"]), r["band"]): r for r in rated}
     keys = sorted(k for k in rows if k in weather)
+    for name, t in others.items():
+        for zone, day, band in (k for k in keys if k not in t):
+            raise ValueError(f"the {name} tables have no weather for {zone} on {day}, {band} treeline")
     levels = {k: int(r["level"]) for k, r in rows.items()}
     named = [set(filter(None, rows[k]["problems"].split(";"))) for k in keys]
     return Examples(
@@ -127,7 +132,19 @@ def storm_levels(flagged, level):
     pairs = [(quiet, on) for quiet in LEVELS for on in LEVELS if on >= quiet]
     scores = [kappa(np.where(flagged, on, quiet), level) or 0.0 for quiet, on in pairs]
     best = int(np.argmax(scores))
-    return pairs[best] if scores[best] > 0 else (common, common)
+    # a pair of equal levels scores 0 but for rounding
+    return pairs[best] if scores[best] > 1e-9 else (common, common)
+
+
+def _storm_shown(ex, learn, test):
+    """The storm rule's level for the rows to try, with a pair of levels for each band."""
+    shown = np.zeros(test.sum(), int)
+    for band in np.unique(ex.band[test]):
+        same = learn & (ex.band == band)
+        quiet, on = storm_levels(ex.storm[same], ex.level[same]) if same.any() else storm_levels(ex.storm[learn], ex.level[learn])
+        here = ex.band[test] == band
+        shown[here] = np.where(ex.storm[test][here], on, quiet)
+    return shown
 
 
 def predict(ex, folds, cfg):
@@ -138,8 +155,7 @@ def predict(ex, folds, cfg):
         for name, x in {"model": ex.x, **ex.moved}.items():
             out[name][test] = middle_level(forest.shares(x[test]), forest.classes)
         out["commonest"][test] = _commonest(ex.level[learn])
-        quiet, on = storm_levels(ex.storm[learn], ex.level[learn])
-        out["storm"][test] = np.where(ex.storm[test], on, quiet)
+        out["storm"][test] = _storm_shown(ex, learn, test)
     return out
 
 

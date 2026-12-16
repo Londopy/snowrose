@@ -16,13 +16,15 @@ NAMES = {
     "commonest": "commonest level",
     "yesterday": "yesterday's rating",
 }
-AHEAD_IN = 2 / 3  # of the zones, for the model to be called better
+AHEAD_IN = 2 / 3  # of the zones, and of the winters, for the model to be called better
+SOME_SKILL = 0.1  # the least kappa to call it better at all
 
 
-def inputs_hash(labels, tables):
+def inputs_hash(labels, *table_sets):
     h = hashlib.sha256(labels)
-    for zone in sorted(tables):
-        h.update(zone.encode() + b"\0" + tables[zone].encode())
+    for tables in table_sets:
+        for zone in sorted(tables):
+            h.update(zone.encode() + b"\0" + tables[zone].encode())
     return h.hexdigest()
 
 
@@ -30,14 +32,26 @@ def _ahead(a, b):
     return a is not None and b is not None and a > b
 
 
-def verdict(model, storm, zones):
-    """zones holds a (model, storm) pair of kappas for each zone."""
-    won = sum(_ahead(m, s) for m, s in zones)
-    return "better" if _ahead(model, storm) and won >= AHEAD_IN * len(zones) else "no better"
+def _in_most(pairs):
+    return sum(_ahead(m, s) for m, s in pairs) >= AHEAD_IN * len(pairs)
+
+
+def verdict(model, storm, zones, winters):
+    """zones and winters hold a (model, storm) pair of kappas for each."""
+    good = _ahead(model, storm) and model >= SOME_SKILL and _in_most(zones) and _in_most(winters)
+    return "better" if good else "no better"
 
 
 def _by(ex, shown, split, order):
     return {str(v): summary(shown[split == v], ex.level[split == v]) for v in order if (split == v).any()}
+
+
+def _both(ex, shown, split, order):
+    return {name: _by(ex, shown[name], split, order) for name in ("model", "storm")}
+
+
+def _kappas(both):
+    return [(both["model"][k]["kappa"], both["storm"][k]["kappa"]) for k in both["model"]]
 
 
 def _winters(ex, shown, use):
@@ -54,7 +68,7 @@ def _split(ex, shown):
         levels, use = (ex.yesterday, had_one) if name == "yesterday" else (shown[name], everyone)
         if use.any():
             methods[name] = {**summary(levels[use], ex.level[use]), "winters": _winters(ex, levels, use)}
-    return {"methods": methods}
+    return {"methods": methods, "by_band": _both(ex, shown, ex.band, BANDS)}
 
 
 def _problems(ex, shown):
@@ -74,25 +88,24 @@ def build(ex, counts, cfg):
     ranges = new_range_folds(ex)
     shown = predict(ex, ranges, cfg)
     new_range = _split(ex, shown)
-    by_zone = {name: _by(ex, shown[name], ex.zone, np.unique(ex.zone)) for name in ("model", "storm")}
+    by_zone, by_winter = (_both(ex, shown, split, np.unique(split)) for split in (ex.zone, ex.winter))
     other = predict(dataclasses.replace(ex, moved={}), new_winter_folds(ex), cfg)
     a, h = cfg.avy, cfg.hindcast
-    pairs = [(by_zone["model"][z]["kappa"], by_zone["storm"][z]["kappa"]) for z in by_zone["model"]]
     return {
         "notice": config.NOTICE,
-        "verdict": verdict(*(new_range["methods"][m]["kappa"] for m in ("model", "storm")), pairs),
+        "verdict": verdict(*(new_range["methods"][m]["kappa"] for m in ("model", "storm")), _kappas(by_zone), _kappas(by_winter)),
         "rows": len(ex.level),
         "days": len(set(zip(ex.zone.tolist(), ex.day.tolist()))),
         "winters": sorted(set(ex.winter.tolist())),
         "levels": {n: int((ex.level == n).sum()) for n in LEVELS},
-        "left_out": {"too_early": ex.too_early, **{k: counts[k] for k in ("no_rating", "no_weather", "short_day")}},
+        "left_out": {"too_early": ex.too_early, **{k: counts[k] for k in ("no_rating", "no_weather", "other_center", "short_day")}},
         "rules": {"trees": a.trees, "min_leaf_rows": a.min_leaf_rows, "max_leaves": a.max_leaves, "new_snow_mm": a.new_snow_mm,
                   "day_start_h": a.day_start_h, "storm_mm": h.baseline_storm_mm, "storm_window_days": h.baseline_window_days,
                   "storm_flag_days": h.baseline_flag_days},
         "new_range": new_range,
         "new_winter": _split(ex, other),
         "by_zone": by_zone,
-        "by_band": {name: _by(ex, shown[name], ex.band, BANDS) for name in ("model", "storm")},
+        "by_winter": by_winter,
         "moved": {name: summary(shown[name], ex.level) for name in ex.moved},
         "problems": _problems(ex, predict_problems(ex, ranges, cfg)),
         "unseen": float(ex.unseen.mean()),
@@ -130,11 +143,14 @@ def _pairs(title, by):
 
 def opening(r):
     m, s = (r["new_range"]["methods"][k] for k in ("model", "storm"))
-    return (
+    text = (
         f"In ranges and winters it never saw, the model is {r['verdict']} than the storm rule at giving the level "
         f"forecasters published: kappa {_num(m['kappa'])} against {_num(s['kappa'])}. It had the level exactly right "
         f"{_pct(m['exact'])} of the time and within one level {_pct(m['within_one'])}."
     )
+    if m["kappa"] is None or m["kappa"] < SOME_SKILL:
+        text += f" No skill: a kappa under {SOME_SKILL} is as good as none."
+    return text
 
 
 def markdown(r):
@@ -155,13 +171,13 @@ def markdown(r):
         f"- {r['rows']} published ratings on {r['days']} zone-days, winters {first}-{(first + 1) % 100:02d} to {last}-{(last + 1) % 100:02d}. Ratings by level: "
         + ", ".join(f"{n}: {c}" for n, c in r["levels"].items())
         + ".",
-        f"- Left out: {left['no_rating']} with no rating given, {left['no_weather']} with no weather, {left['short_day']} on a day short of 24 hours of weather and {left['too_early']} without three whole days of weather behind them.",
+        f"- Left out: {left['no_rating']} with no rating given, {left['no_weather']} with no weather, {left['other_center']} from other centers, {left['short_day']} on a day short of 24 hours of weather and {left['too_early']} without three whole days of weather behind them.",
         f"- The weather is HRRR's, an hour ahead, for the 24 hours from {rules['day_start_h']:02d}:00 that a rating covers. A forecast made that morning knows less, so a live level will do worse than this.",
-        f"- The model is a random forest: {rules['trees']} trees, at least {rules['min_leaf_rows']} ratings in a leaf, at most {rules['max_leaves']} leaves. It is not told the zone, the height or the date. The level is the lowest with half the chance at or below it. These settings were fixed before any rating was seen.",
-        f"- The storm rule: {rules['storm_mm']:.0f} mm of snow water in {rules['storm_window_days']} days flags that day and the next {rules['storm_flag_days']}. It is given the pair of levels that suits it best in the ratings the model learned from.",
+        f"- The model is a random forest: {rules['trees']} trees, at least {rules['min_leaf_rows']} ratings in a leaf, at most {rules['max_leaves']} leaves. It is told the band but not the zone, the height or the date, though the season's snow and the temperature give it a fair idea of the month. The level is the lowest with half the chance at or below it. These settings were fixed before any rating was seen.",
+        f"- The storm rule: {rules['storm_mm']:.0f} mm of snow water in {rules['storm_window_days']} days flags that day and the next {rules['storm_flag_days']}. For each band it is given the pair of levels, quiet and flagged, that suits it best in the ratings the model learned from.",
         "- Kappa is agreement beyond chance, with a miss counted by the square of how many levels off it is: 1 is perfect, 0 is no better than the same levels in a random order.",
         f"- Caught is the share of days published at {CONSIDERABLE} or more that were shown at {CONSIDERABLE} or more. False calls is the share of those shown that were published lower.",
-        "- The model is called better only if its kappa is ahead overall and in at least two thirds of the zones.",
+        f"- The model is called better only if its kappa is at least {SOME_SKILL}, and ahead of the storm rule's overall, in at least two thirds of the zones and in at least two thirds of the winters.",
         "",
         "## A range it never saw",
         "",
@@ -173,7 +189,9 @@ def markdown(r):
         "",
         *_pairs("zone", r["by_zone"]),
         "",
-        *_pairs("band", r["by_band"]),
+        *_pairs("winter", r["by_winter"]),
+        "",
+        *_pairs("band", r["new_range"]["by_band"]),
         "",
         "Published level down the side, the model's across:",
         "",
@@ -187,13 +205,15 @@ def markdown(r):
         "",
         *_methods(r["new_winter"]),
         "",
+        *_pairs("band", r["new_winter"]["by_band"]),
+        "",
     ]
     if r["moved"]:
         base = r["new_range"]["methods"]["model"]
         lines += [
             "## If treeline is in the wrong place",
             "",
-            "The same models, shown the unseen range's weather at other heights.",
+            "The same models, shown the unseen range's weather with each band 150 m lower and 150 m higher.",
             "",
             "| heights | exact | kappa |",
             "|---|---|---|",
@@ -204,7 +224,7 @@ def markdown(r):
     lines += [
         "## The problem",
         "",
-        "Whether the model names the kind of problem the forecasters did, in a range it never saw.",
+        "Whether the model names the kind of problem the forecasters did, in a range it never saw. Here caught is the share of ratings naming it on which the model did too, and false calls the share of the model's that the forecasters did not name.",
         "",
         "| problem | named by forecasters | caught | false calls |",
         "|---|---|---|---|",
