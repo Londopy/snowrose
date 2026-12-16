@@ -255,3 +255,8 @@ def test_a_cell_near_two_points_is_counted_once(monkeypatch):
     shifted, _ = treeline.zone_cells([(34.2889, -117.6464), (34.2889, ten_east)], "unused", None, CFG)
     assert same.size == one.size
     assert shifted.size == one.size + 10 * 291
+
+
+def test_a_band_under_the_sea_is_not_reached():
+    assert treeline.band_heights(315.0, 1831.0, CFG) == {"below": None, "near": 315.0, "above": 715.0}
+    assert treeline.band_heights(400.0, 1831.0, CFG)["below"] == 0.0

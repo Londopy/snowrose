@@ -225,3 +225,19 @@ def test_forest_to_the_top_is_said_and_stored_without_a_treeline(tmp_path, monke
     assert doc["baldy"]["treeline_m"] is None
     assert doc["baldy"]["bands_m"] == {"below": 1350, "near": None, "above": None}
     assert "baldy: forest to the top, terrain to 1750 m" in capsys.readouterr().out
+
+
+def test_norways_treelines_have_a_file_of_their_own_and_look_at_more_ground(tmp_path, monkeypatch):
+    ours, norways = tmp_path / "ours.json", tmp_path / "norway.json"
+    monkeypatch.setattr(cli, "AVY_TREELINE", str(ours))
+    monkeypatch.setattr(cli, "AVY_NORWAY_TREELINE", str(norways))
+    widths = []
+
+    def fake(pts, cache_dir, http, cfg):
+        widths.append((len(pts), cfg.treeline.half_width_m))
+        return tree_cells([0.9, 0.6, 0.2, 0.0])
+
+    monkeypatch.setattr(treeline, "zone_cells", fake)
+    assert cli.main(["avy-treeline", "--set", "norway"]) == 0
+    assert not ours.exists() and "jotunheimen" in json.loads(norways.read_text(encoding="utf-8"))
+    assert widths[0] == (6, config.load_config().norway.half_width_m)

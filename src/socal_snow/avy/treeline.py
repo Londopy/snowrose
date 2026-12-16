@@ -51,11 +51,13 @@ def treeline_m(centres, share, cfg):
 def band_heights(treeline, top_m, cfg):
     """The height that stands for each band; None for a band the terrain does not reach."""
     t = cfg.treeline
+    below = (top_m if treeline is None else treeline) - t.band_step_m
+    below = below if below >= 0 else None  # under the sea
     if treeline is None:
-        return {"below": top_m - t.band_step_m, "near": None, "above": None}
+        return {"below": below, "near": None, "above": None}
     near_top = treeline + t.near_half_m
     above = min(treeline + t.band_step_m, (near_top + top_m) / 2) if top_m > near_top else None
-    return {"below": treeline - t.band_step_m, "near": treeline, "above": above}
+    return {"below": below, "near": treeline, "above": above}
 
 
 def _tile_url(south, west, cfg):

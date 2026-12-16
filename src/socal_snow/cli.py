@@ -5,6 +5,7 @@ import dataclasses
 import json
 import os
 import sys
+import time
 from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 from functools import partial
@@ -13,7 +14,7 @@ import numpy as np
 from socal_snowpack.params import load_params
 
 from . import config, ensemble, fieldobs, hrrr, overview, points, run, store, terrainmap, zones
-from .avy import daytable, features, incidents, join, labels, nora, norway, trainzones, treeline
+from .avy import daytable, features, incidents, join, labels, nora, norway, trainzones, treeline, varsom
 from .feed import Feed
 from .hindcast import archive, coverreport, events, indexreport, report, snowcover, zonecells
 from .files import write_atomic
@@ -25,6 +26,7 @@ CELLS = os.path.join(DATA, "hrrr_cells.json")
 AVY_CELLS = os.path.join(os.path.dirname(DATA), "avy", "data", "hrrr_cells.json")
 AVY_TREELINE = os.path.join(os.path.dirname(DATA), "avy", "data", "treeline.json")
 AVY_NORWAY = os.path.join(os.path.dirname(DATA), "avy", "data", "norway.json")
+AVY_NORWAY_TREELINE = os.path.join(os.path.dirname(DATA), "avy", "data", "norway_treeline.json")
 
 
 Tables = namedtuple("Tables", "zones cells ground_m grid_north")
@@ -248,11 +250,17 @@ def cmd_avy_days(args, cfg):
     params = load_params()
     for zone, names in slugs.items():
         _, ground, _ = points.load_cells(CELLS if socal else AVY_CELLS, zone, names)
-        moved = {b: None if h is None else h + args.shift_m for b, h in heights[zone]["bands_m"].items()}
-        text = daytable.table(args.data, zone, ground, {"bands_m": moved}, cfg, params)
-        write_atomic(os.path.join(args.out, f"{zone}.csv"), text)
-        hours = {line.split(",")[0]: int(line.split(",")[3]) for line in text.splitlines()[1:]}
-        print(f"{zone}: {len(hours)} days, {sum(h < 24 for h in hours.values())} of them short of 24 hours")
+        _write_days(args.out, zone, daytable.table(args.data, zone, ground, _moved(heights[zone], args.shift_m), cfg, params))
+
+
+def _moved(entry, by_m):
+    return {"bands_m": {b: None if h is None else h + by_m for b, h in entry["bands_m"].items()}}
+
+
+def _write_days(folder, zone, text):
+    write_atomic(os.path.join(folder, f"{zone}.csv"), text)
+    hours = {line.split(",")[0]: int(line.split(",")[3]) for line in text.splitlines()[1:]}
+    print(f"{zone}: {len(hours)} days, {sum(h < 24 for h in hours.values())} of them short of 24 hours")
 
 
 def _zone_of_center():
@@ -365,14 +373,53 @@ def cmd_avy_norway_archive(args, cfg):
                     print(f"{year}-{month:02d} {slug}", flush=True)
 
 
+def cmd_avy_norway_ratings(args, cfg):
+    with open(AVY_NORWAY_TREELINE, encoding="utf-8") as f:
+        heights = json.load(f)
+    numbers, http, lines = dataclasses.asdict(cfg.norway_regions), _norway_http(cfg), []
+    for slug in _norway_cells(args.region):
+        for winter in range(args.first_winter, args.last_winter + 1):
+            path = os.path.join(args.raw, slug, f"{winter}.json")
+            if not os.path.exists(path):
+                got = varsom.fetch(http, numbers[slug], f"{winter}-11-01", f"{winter + 1}-04-30", cfg)
+                write_atomic(path, json.dumps(got) + "\n")
+                time.sleep(cfg.norway.pause_s)
+            with open(path, encoding="utf-8") as f:
+                lines += varsom.rows(slug, json.load(f), heights[slug]["bands_m"])
+    write_atomic(args.out, varsom.to_csv(lines))
+    print(f"{len(lines)} ratings, one per region, day and band, in {args.out}")
+
+
+def cmd_avy_norway_days(args, cfg):
+    with open(AVY_NORWAY, encoding="utf-8") as f:
+        places = json.load(f)
+    with open(AVY_NORWAY_TREELINE, encoding="utf-8") as f:
+        heights = json.load(f)
+    params = load_params()
+    for slug, cells in _norway_cells(args.region).items():
+        ground = np.array([p["ground_m"] for p in places[slug]["points"]])
+        reached = daytable.bands(_moved(heights[slug], args.shift_m))
+        days = nora.region_days(nora.load_all(args.data, slug, cells), ground, np.array([h for _, h in reached]), cfg, params)
+        _write_days(args.out, slug, daytable.text(days, reached))
+
+
 def cmd_avy_treeline(args, cfg):
+    if args.set == "norway":
+        with open(AVY_NORWAY, encoding="utf-8") as f:
+            groups = {slug: [(p["lat"], p["lon"]) for p in r["points"]] for slug, r in json.load(f).items()}
+        cfg = dataclasses.replace(cfg, treeline=dataclasses.replace(cfg.treeline, half_width_m=cfg.norway.half_width_m))
+        return _write_treelines(AVY_NORWAY_TREELINE, groups, args.cache, cfg)
     groups = {z.slug: [(p.lat, p.lon) for p in z.points] for z in trainzones.load_zones().values()}
     for area in config.area_names(cfg):
         groups[area] = [(p[3], p[4]) for p in config.area_peaks(cfg, area)]
+    _write_treelines(AVY_TREELINE, groups, args.cache, cfg)
+
+
+def _write_treelines(path, groups, cache, cfg):
     http = hrrr.Http(cfg.hrrr.timeout_s, cfg.hrrr.retries)
     doc = {}
     for name, where in groups.items():
-        elev, cover = treeline.zone_cells(where, args.cache, http, cfg)
+        elev, cover = treeline.zone_cells(where, cache, http, cfg)
         centres, share = treeline.tree_profile(elev, cover, cfg)
         line = treeline.treeline_m(centres, share, cfg)
         top = float(elev.max())
@@ -383,7 +430,7 @@ def cmd_avy_treeline(args, cfg):
             "profile": {"centres_m": centres.tolist(), "tree_share": [round(float(v), 3) for v in share]},
         }
         print(f"{name}: " + ("forest to the top" if line is None else f"treeline {line:.0f} m") + f", terrain to {top:.0f} m")
-    write_atomic(AVY_TREELINE, json.dumps(doc, indent=1, sort_keys=True) + "\n")
+    write_atomic(path, json.dumps(doc, indent=1, sort_keys=True) + "\n")
 
 
 def cmd_snowcover(args, cfg):
@@ -519,7 +566,21 @@ def main(argv=None):
     p.add_argument("--last-winter", type=int, required=True)
     p.add_argument("--region", action="append", help="a region to archive; repeat for more (default: all)")
     p.set_defaults(run=cmd_avy_norway_archive)
+    p = sub.add_parser("avy-norway-ratings", help="fetch Norway's published danger ratings (NLOD) as a ratings file")
+    p.add_argument("--raw", required=True, help="folder to keep the answers in; keep it out of the repo")
+    p.add_argument("--out", required=True, help="ratings file to write; keep it out of the repo")
+    p.add_argument("--first-winter", type=int, required=True, help="the year it began in, 2016 or later")
+    p.add_argument("--last-winter", type=int, required=True)
+    p.add_argument("--region", action="append", help="a region; repeat for more (default: all)")
+    p.set_defaults(run=cmd_avy_norway_ratings)
+    p = sub.add_parser("avy-norway-days", help="write each Norwegian region's archived weather as a daily table per band")
+    p.add_argument("--data", required=True, help="folder from avy-norway-archive")
+    p.add_argument("--out", required=True, help="folder to write <region>.csv into")
+    p.add_argument("--region", action="append", help="a region; repeat for more (default: all)")
+    p.add_argument("--shift-m", type=float, default=0.0, help="move every band up by this many metres, to see what it changes")
+    p.set_defaults(run=cmd_avy_norway_days)
     p = sub.add_parser("avy-treeline", help="work out where treeline is in each training zone and area")
+    p.add_argument("--set", choices=("ours", "norway"), default="ours", help="the US zones and SoCal areas, or Norway's regions")
     p.add_argument("--cache", default=os.path.join("data-local", "tiles"), help="where to keep downloaded tiles")
     p.set_defaults(run=cmd_avy_treeline)
     p = sub.add_parser("snowcover", help="archive what Sentinel-2 saw on each zone, for whole winters")

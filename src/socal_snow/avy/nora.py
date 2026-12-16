@@ -4,12 +4,14 @@ import calendar
 import os
 import time
 from dataclasses import dataclass, fields
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import numpy as np
 
 from ..files import replacing
+from ..forcing import snow_level_m
 from . import dap
+from .weather import at_bands, days
 
 HOUR_S = 3600
 AIR = (
@@ -104,3 +106,41 @@ def load(path, cells):
 
 def winter_months(winter):
     return [(winter, 11), (winter, 12), *((winter + 1, m) for m in (1, 2, 3, 4))]
+
+
+def load_all(folder, slug, cells):
+    """Every archived month of a region end to end."""
+    here = os.path.join(str(folder), slug)
+    names = sorted(n for n in os.listdir(here) if n.endswith(".npz")) if os.path.isdir(here) else []
+    if not names:
+        raise ValueError(f"{here} holds no archived months; run: socal-snow avy-norway-archive")
+    months = [load(os.path.join(here, n), cells) for n in names]
+    return Weather(**{k.name: np.concatenate([getattr(m, k.name) for m in months]) for k in fields(Weather)})
+
+
+def _lapsed(w, k, ground_m, cfg):
+    """What forcing.air gives for the hour ending at k. There is no air above the ground to take a
+    lapse rate or a freezing level from, so both come off the 2 m temperature."""
+    t2m = (w.t2m_c[k - 1] + w.t2m_c[k]) / 2
+    gamma = np.full(len(ground_m), cfg.norway.lapse_c_per_km / 1000.0)
+    level = snow_level_m(ground_m + t2m / gamma, (w.rh_pct[k - 1] + w.rh_pct[k]) / 2, t2m, ground_m, gamma, cfg)
+    to = np.radians(w.wind_from_deg[k - 1 : k + 1] + 180.0)
+    speed = w.wind_ms[k - 1 : k + 1]
+    return t2m, gamma, level, (speed * np.sin(to)).mean(axis=0), (speed * np.cos(to)).mean(axis=0)
+
+
+def region_days(w, ground_m, band_m, cfg, params):
+    """Daily weather per band, midnight to midnight at UTC+1, from a region's hours. An hour with
+    anything missing is left out, so its day is short. The sunlight is nan: the hindcast has only
+    what the ground kept of it."""
+    whole = np.isfinite(np.stack([getattr(w, k.name) for k in fields(Weather) if k.name != "time"])).all(axis=(0, 2))
+    no_sun = np.full(len(ground_m), np.nan)
+    hours = (
+        at_bands(
+            datetime.fromtimestamp(w.time[k], timezone.utc), _lapsed(w, k, ground_m, cfg), w.precip_mm[k],
+            (w.cloud[k - 1] + w.cloud[k]) / 2, no_sun, ground_m, band_m, cfg, params,
+        )
+        for k in range(1, len(w.time))
+        if w.time[k] - w.time[k - 1] == HOUR_S and whole[k - 1] and whole[k]
+    )  # fmt: skip
+    return days(hours, timedelta(hours=cfg.norway.utc_offset_h))

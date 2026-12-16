@@ -44,7 +44,7 @@ def _mean(a, b):
     return np.where(np.isnan(a), b, np.where(np.isnan(b), a, (a + b) / 2))
 
 
-def _snow_level(z0c, rh0c, t2m, ground_m, gamma, cfg):
+def snow_level_m(z0c, rh0c, t2m, ground_m, gamma, cfg):
     """Height where falling snow turns to rain: the wet-bulb zero level less a melting depth."""
     usable = np.isfinite(z0c) & (z0c > ground_m)
     # with no freezing level above the model's ground, take it from the temperature line through the 2 m value
@@ -63,7 +63,7 @@ def air(prev, cur, ground_m, cfg):
         _mean(prev.z500_m, cur.z500_m) - _mean(prev.z700_m, cur.z700_m)
     )
     gamma = np.clip(gamma, f.lapse_min_c_per_km / 1000.0, f.lapse_max_c_per_km / 1000.0)
-    snow_level = _snow_level(
+    snow_level = snow_level_m(
         _mean(prev.z0c_m, cur.z0c_m), _mean(prev.rh0c_pct, cur.rh0c_pct), t2m, ground_m, gamma, cfg
     )
     return t2m, gamma, snow_level, _mean(prev.u700_ms, cur.u700_ms), _mean(prev.v700_ms, cur.v700_ms)

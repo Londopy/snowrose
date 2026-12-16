@@ -49,22 +49,31 @@ class BandDay:
     sw_wm2: float
 
 
-def band_hour(prev, cur, ground_m, band_m, cfg, params):
-    """Weather for the hour between two consecutive rows, with the model's own rain and snow split."""
-    t2m, gamma, snow_level, u, v = air(prev, cur, ground_m, cfg)
-    precip = cur.precip_mm[:, None]
+def at_bands(valid, lapsed, precip_mm, cloud, sw_wm2, ground_m, band_m, cfg, params, filled=False):
+    """An hour's weather at each point spread over the bands, with the model's own rain and snow
+    split. lapsed is what forcing.air gives."""
+    t2m, gamma, snow_level, u, v = lapsed
+    precip = precip_mm[:, None]
     frac = snow_fraction(band_m[None, :], snow_level[:, None], cfg.forcing.snow_level_sd_m, precip, params)
     return BandHour(
-        valid=cur.valid,
-        filled=cur.lead_h == 0,
+        valid=valid,
+        filled=filled,
         t_c=t2m[:, None] + gamma[:, None] * (ground_m[:, None] - band_m[None, :]),
         snow_mm=precip * frac,
         rain_mm=precip * (1 - frac),
         wind_ms=np.hypot(u, v),
         wind_from_deg=np.degrees(np.arctan2(-u, -v)) % 360.0,
-        cloud=np.clip((prev.cloud_pct + cur.cloud_pct) / 200.0, 0, 1),
-        sw_wm2=np.maximum((prev.sw_wm2 + cur.sw_wm2) / 2, 0),
+        cloud=cloud,
+        sw_wm2=sw_wm2,
     )
+
+
+def band_hour(prev, cur, ground_m, band_m, cfg, params):
+    """Weather for the hour between two consecutive archived rows."""
+    cloud = np.clip((prev.cloud_pct + cur.cloud_pct) / 200.0, 0, 1)
+    sun = np.maximum((prev.sw_wm2 + cur.sw_wm2) / 2, 0)
+    lapsed = air(prev, cur, ground_m, cfg)
+    return at_bands(cur.valid, lapsed, cur.precip_mm, cloud, sun, ground_m, band_m, cfg, params, filled=cur.lead_h == 0)
 
 
 def _day(hours, day, band):
@@ -96,10 +105,15 @@ def zone_days(rows, ground_m, band_m, cfg, params, day_start_h=0):
     day_start_h local time and an hour counts toward the day it starts in; two rows more than
     an hour apart make no hour between them."""
     rows = sorted(rows, key=lambda r: r.valid)
-    offset = timedelta(hours=cfg.hindcast.utc_offset_h - day_start_h)
+    hours = (
+        band_hour(prev, cur, ground_m, band_m, cfg, params) for prev, cur in zip(rows, rows[1:]) if cur.valid - prev.valid == HOUR
+    )
+    return days(hours, timedelta(hours=cfg.hindcast.utc_offset_h - day_start_h))
+
+
+def days(hours, offset):
+    """Band hours gathered into days, an hour going to the day it starts in once offset is added."""
     by_day = {}
-    for prev, cur in zip(rows, rows[1:]):
-        if cur.valid - prev.valid != HOUR:
-            continue
-        by_day.setdefault((prev.valid + offset).date(), []).append(band_hour(prev, cur, ground_m, band_m, cfg, params))
-    return [_day(hours, day, band) for day, hours in sorted(by_day.items()) for band in range(len(band_m))]
+    for h in hours:
+        by_day.setdefault((h.valid - HOUR + offset).date(), []).append(h)
+    return [_day(of_day, day, band) for day, of_day in sorted(by_day.items()) for band in range(of_day[0].t_c.shape[1])]
