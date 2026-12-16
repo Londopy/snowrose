@@ -159,3 +159,18 @@ def test_avy_days_takes_only_names_from_the_chosen_set(tmp_path, capsys):
     assert "shasta" in capsys.readouterr().err
     assert cli.main([*argv, "--zone", "baldy"]) != 0
     assert "baldy" in capsys.readouterr().err
+
+
+def test_avy_days_can_move_every_band(tmp_path, monkeypatch):
+    slugs = [p.slug for p in trainzones.load_zones()["shasta"].points]
+    archive(tmp_path / "data", "shasta", slugs, 25, t2m_c=0.0)
+    (tmp_path / "treeline.json").write_text(json.dumps({"shasta": {"bands_m": {"below": 2000, "near": 2400, "above": None}}}), encoding="utf-8")
+    monkeypatch.setattr(cli, "AVY_TREELINE", str(tmp_path / "treeline.json"))
+    temps = {}
+    for shift in ("0", "-150"):
+        out = tmp_path / f"out{shift}"
+        assert cli.main(["avy-days", "--zone", "shasta", "--data", str(tmp_path / "data"), "--out", str(out), "--shift-m", shift]) == 0
+        got = cells((out / "shasta.csv").read_text(encoding="utf-8"))
+        assert [float(r["height_m"]) for r in got] == [2000 + float(shift), 2400 + float(shift)]
+        temps[shift] = float(got[0]["t_mean_c"])
+    assert temps["-150"] - temps["0"] == pytest.approx(0.0065 * 150, abs=0.02)

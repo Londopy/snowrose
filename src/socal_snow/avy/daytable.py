@@ -1,9 +1,11 @@
 """A zone's archived weather as a table: one line per local day and treeline band."""
 
+import csv
+import io
 import os
 import re
-from dataclasses import fields
-from datetime import datetime, timedelta, timezone
+from dataclasses import dataclass, fields
+from datetime import date, datetime, timedelta, timezone
 
 import numpy as np
 
@@ -13,6 +15,7 @@ from .weather import BandDay, zone_days
 
 DAY_FILE = re.compile(r"\d{4}-\d{2}-\d{2}\.json")
 VALUES = [f.name for f in fields(BandDay) if f.name not in ("day", "band")]
+FULL_DAY_H = 24
 
 
 def bands(entry):
@@ -43,3 +46,38 @@ def table(data_dir, zone, ground_m, entry, cfg, params):
         name, height = reached[d.band]
         lines.append(",".join([d.day.isoformat(), name, f"{height:.0f}", *(_cell(getattr(d, v)) for v in VALUES)]))
     return "\n".join(lines) + "\n"
+
+
+@dataclass(frozen=True)
+class Series:
+    """One band's table as arrays over an unbroken run of days. A day that is missing or short of
+    24 hours is nan in every column, summers included."""
+
+    start: date
+    values: dict
+
+    def days(self):
+        return [self.start + timedelta(days=k) for k in range(len(self.values["hours"]))]
+
+
+def winter_of(day, cfg):
+    """The year a day's winter started in."""
+    month, first = map(int, cfg.hindcast.winter_start.split("-"))
+    return day.year if (day.month, day.day) >= (month, first) else day.year - 1
+
+
+def series(text):
+    """A table's bands by name, in the order they first appear."""
+    by_band = {}
+    for line in csv.DictReader(io.StringIO(text)):
+        by_band.setdefault(line["band"], {})[date.fromisoformat(line["date"])] = line
+    out = {}
+    for band, lines in by_band.items():
+        start = min(lines)
+        values = {v: np.full((max(lines) - start).days + 1, np.nan) for v in VALUES}
+        for day, line in lines.items():
+            if int(line["hours"]) >= FULL_DAY_H:
+                for v in VALUES:
+                    values[v][(day - start).days] = float(line[v])
+        out[band] = Series(start, values)
+    return out

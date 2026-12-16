@@ -3,7 +3,7 @@
 import csv
 import io
 
-FULL_DAY_H = 24
+from .daytable import FULL_DAY_H
 
 
 def _weather(text):

@@ -110,3 +110,10 @@ band_step_m = 400.0          # the below and above bands are taken this far from
 [avy]
 # a rating issued in the morning covers the next 24 hours, so a day of weather starts then too
 day_start_h = 7
+new_snow_mm = 10.0           # a day or three with this much snow water left new snow to rain on, slide or blow about
+dry_days_max = 30            # days since it last snowed are counted no further than this
+# the forest, fixed before any rating was seen
+trees = 300
+min_leaf_rows = 15
+max_leaves = 128
+seed = 20161101

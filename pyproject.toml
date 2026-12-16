@@ -19,6 +19,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]
+# only to train the avy model; running it needs numpy alone
+train = ["scikit-learn>=1.4"]
 
 [project.scripts]
 socal-snow = "socal_snow.cli:main"
