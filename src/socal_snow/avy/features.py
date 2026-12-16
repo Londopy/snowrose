@@ -93,13 +93,14 @@ def _band_columns(band, s, cfg):
     }
 
 
-def build(text, cfg):
-    """((day, band) of each row, the rows) for every day with enough whole days behind it."""
+def build(text, cfg, names=NAMES):
+    """((day, band) of each row, the rows) for every day with enough whole days behind it. names
+    picks the columns, for a source whose weather lacks some."""
     keys, rows = [], []
     for band, s in series(text).items():
         columns = _band_columns(band, s, cfg)
-        x = np.column_stack([columns[name] for name in NAMES])
+        x = np.column_stack([columns[name] for name in names])
         usable = np.isfinite(_total(s.values["snow_mm"], DAYS_BEHIND + 1)) & np.isfinite(x).all(axis=1)
         keys += [(d, band) for d, ok in zip(s.days(), usable) if ok]
         rows.append(x[usable])
-    return keys, np.concatenate(rows) if rows else np.zeros((0, len(NAMES)))
+    return keys, np.concatenate(rows) if rows else np.zeros((0, len(names)))

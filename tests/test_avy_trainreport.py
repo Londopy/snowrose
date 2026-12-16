@@ -236,3 +236,33 @@ def test_a_model_that_wins_every_zone_on_one_winter_alone_is_no_better(monkeypat
     model, storm = r["by_zone"]["model"], r["by_zone"]["storm"]
     assert all(model[z]["kappa"] > storm[z]["kappa"] for z in model)
     assert r["verdict"] == "no better"
+
+
+def test_norways_report_credits_its_sources_and_says_what_its_levels_are():
+    text = trainreport.markdown({**REPORT, "source": "norway"})
+    assert "Varsler fra Sn\u00f8skredvarslingen i Norge og www.varsom.no" in text
+    assert "NORA3" in text and "CC BY 4.0" in text and "one level for a region" in text
+    assert "HRRR" not in text and "| region | rows" in text
+    assert "HRRR" in trainreport.markdown(REPORT) and "varsom" not in trainreport.markdown(REPORT)
+
+
+def test_the_command_learns_from_norway_without_the_sun(tmp_path, monkeypatch):
+    regions = dict(zip(("lyngen", "romsdal", "hardanger"), TABLES))
+    dark = {z: "\n".join(ln if not k else ln.rsplit(",", 1)[0] + ",nan" for k, ln in enumerate(t.splitlines())) + "\n" for z, t in TABLES.items()}
+    monkeypatch.setattr(cli.config, "load_config", lambda: QUICK)
+    argv = ["avy-train", "--source", "norway", "--labels", str(tmp_path / "l.csv"), "--out", str(tmp_path / "out"), "--models", str(tmp_path / "m")]
+    lines = ["center,zone,date,band,level,problems"]
+    back = {z: r for r, z in regions.items()}
+    lines += [f"{back[r['zone']]},1,{r['date']},{r['band']},{r['level']},{r['problems']}" for r in ratings(by_snow)]
+    (tmp_path / "l.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    for name in ("days", "low", "high"):
+        (tmp_path / name).mkdir()
+        for region, zone in regions.items():
+            (tmp_path / name / f"{region}.csv").write_text(dark[zone], encoding="utf-8")
+        argv += [f"--{name}", str(tmp_path / name)]
+    assert cli.main(argv) == 0
+    made = json.loads((tmp_path / "m" / "model.json").read_text(encoding="utf-8"))
+    assert made["source"] == "norway" and "sun" not in made["features"]
+    assert Forest.load(tmp_path / "m" / "level.npz").names == tuple(made["features"])
+    r = json.loads((tmp_path / "out" / "report.json").read_text(encoding="utf-8"))
+    assert r["rows"] == len(EX.level) and list(r["by_zone"]["model"]) == sorted(regions)

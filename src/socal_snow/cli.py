@@ -15,6 +15,7 @@ from socal_snowpack.params import load_params
 
 from . import config, ensemble, fieldobs, hrrr, overview, points, run, store, terrainmap, zones
 from .avy import daytable, features, incidents, join, labels, nora, norway, trainzones, treeline, varsom
+from .avy.forest import Forest
 from .feed import Feed
 from .hindcast import archive, coverreport, events, indexreport, report, snowcover, zonecells
 from .files import write_atomic
@@ -302,28 +303,33 @@ def cmd_avy_join(args, cfg):
 
 
 def cmd_avy_incidents(args, cfg):
-    flags = incidents.storm_flags(_tables(args.days, config.area_names(cfg)), cfg)
+    tables = _tables(args.days, config.area_names(cfg))
+    flags = incidents.model_flags(tables, Forest.load(args.model), cfg) if args.model else incidents.storm_flags(tables, cfg)
     outcomes, s = incidents.score(flags, events.load_events(cfg=cfg), cfg)
     for o in outcomes:
         print(f"{o.event.id}: {o.status}" + (f", {o.why}" if o.why else ""))
     if not s.events:
         raise ValueError(f"{args.days} has no weather for any avalanche on record")
-    print(f"storm rule: {s.hits} of {s.events}, {s.expected_any_date:.1f} expected on any winter date, skill {s.skill_any_date:+.2f}")
+    print(f"{'model' if args.model else 'storm rule'}: {s.hits} of {s.events}, {s.expected_any_date:.1f} expected on any winter date, skill {s.skill_any_date:+.2f}")
 
 
 def cmd_avy_train(args, cfg):
     # scikit-learn comes with the train extra, which nothing that runs hourly installs
     from .avy import train, trainreport
 
-    by_center = _zone_of_center()
+    if args.source == "norway":
+        # each region is its own center in avy-norway-ratings' file, and NORA3 has no sunlight to show
+        by_center, names = {r: r for r in _norway_cells(None)}, tuple(n for n in features.NAMES if n != "sun")
+    else:
+        by_center, names = _zone_of_center(), features.NAMES
     tables, low, high = (_tables(folder, by_center.values()) for folder in (args.days, args.low, args.high))
     rows, c = join.join(labels.read_labels(args.labels), tables, by_center)
     _say_joined(c)
-    ex = train.examples(rows, tables, cfg, moved={"lower": low, "higher": high})
-    r = trainreport.build(ex, c, cfg)
+    ex = train.examples(rows, tables, cfg, moved={"lower": low, "higher": high}, names=names)
+    r = trainreport.build(ex, c, cfg, args.source)
     models = dict.fromkeys(("level", *train.GROUPS))
-    models["level"] = train.fit(ex.x, ex.level, cfg)
-    models |= {g: train.fit(ex.x, named.astype(int), cfg) for g, named in ex.problems.items() if named.any()}
+    models["level"] = train.fit(ex.x, ex.level, cfg, names)
+    models |= {g: train.fit(ex.x, named.astype(int), cfg, names) for g, named in ex.problems.items() if named.any()}
     with open(args.labels, "rb") as f:
         made = trainreport.inputs_hash(f.read(), tables, low, high)
     write_atomic(os.path.join(args.out, "report.json"), json.dumps(r, indent=1) + "\n")
@@ -335,7 +341,7 @@ def cmd_avy_train(args, cfg):
         elif os.path.exists(path):
             os.remove(path)
     doc = {"notice": config.NOTICE, "models": [n for n, forest in models.items() if forest],
-           "learned_with": train.LIBRARY, "features": list(features.NAMES), "rows": len(ex.level),
+           "learned_with": train.LIBRARY, "source": args.source, "features": list(names), "rows": len(ex.level),
            "inputs": made, "rules": r["rules"], "verdict": r["verdict"]}  # fmt: skip
     write_atomic(os.path.join(args.models, "model.json"), json.dumps(doc, indent=1) + "\n")
     print(trainreport.opening(r))
@@ -548,8 +554,10 @@ def main(argv=None):
     p.set_defaults(run=cmd_avy_join)
     p = sub.add_parser("avy-incidents", help="set the storm rule's calls for the SoCal areas against the avalanches on record")
     p.add_argument("--days", required=True, help="folder of <area>.csv from avy-days --set socal")
+    p.add_argument("--model", help="a level.npz from avy-train to score in the storm rule's place")
     p.set_defaults(run=cmd_avy_incidents)
     p = sub.add_parser("avy-train", help="learn the forecasters' levels from weather and report how well (needs the train extra)")
+    p.add_argument("--source", choices=("us", "norway"), default="us", help="whose ratings and weather these are")
     p.add_argument("--labels", required=True, help="the ratings file; private, never commit it")
     p.add_argument("--days", required=True, help="folder of <zone>.csv from avy-days")
     p.add_argument("--low", required=True, help="the same from avy-days --shift-m -150")

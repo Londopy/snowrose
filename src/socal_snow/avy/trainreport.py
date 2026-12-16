@@ -16,6 +16,23 @@ NAMES = {
     "commonest": "commonest level",
     "yesterday": "yesterday's rating",
 }
+ZONES = {"us": "zone", "norway": "region"}
+# what each source's report says about its weather and its ratings
+SOURCES = {
+    "us": (
+        "The weather is HRRR's, an hour ahead, for the 24 hours from {day_start_h:02d}:00 that a rating covers.",
+    ),
+    "norway": (
+        "The ratings are from the [Norwegian avalanche warning service](https://www.varsom.no), under the "
+        "[NLOD licence](https://data.norge.no/nlod/): Varsler fra Sn\u00f8skredvarslingen i Norge og www.varsom.no.",
+        "The weather is MET Norway's NORA3 hindcast (CC BY 4.0), for the 24 hours from midnight that a rating covers. "
+        "Its wind is taken 500 m above the ground and its sunlight is not used, so this is not the same weather the model "
+        "would read in California.",
+        "They give one level for a region, not one per band. It is counted for the bands the main avalanche problem "
+        "reaches, or for the above band alone when none is named. So the lower bands are only here on days the danger "
+        "reached them, and the above band's own score is the one to trust.",
+    ),
+}
 AHEAD_IN = 2 / 3  # of the zones, and of the winters, for the model to be called better
 SOME_SKILL = 0.1  # the least kappa to call it better at all
 
@@ -83,7 +100,7 @@ def _problems(ex, shown):
     return out
 
 
-def build(ex, counts, cfg):
+def build(ex, counts, cfg, source="us"):
     """The report's numbers from rated examples and what join counted."""
     ranges = new_range_folds(ex)
     shown = predict(ex, ranges, cfg)
@@ -93,6 +110,7 @@ def build(ex, counts, cfg):
     a, h = cfg.avy, cfg.hindcast
     return {
         "notice": config.NOTICE,
+        "source": source,
         "verdict": verdict(*(new_range["methods"][m]["kappa"] for m in ("model", "storm")), _kappas(by_zone), _kappas(by_winter)),
         "rows": len(ex.level),
         "days": len(set(zip(ex.zone.tolist(), ex.day.tolist()))),
@@ -172,7 +190,8 @@ def markdown(r):
         + ", ".join(f"{n}: {c}" for n, c in r["levels"].items())
         + ".",
         f"- Left out: {left['no_rating']} with no rating given, {left['no_weather']} with no weather, {left['other_center']} from other centers, {left['short_day']} on a day short of 24 hours of weather and {left['too_early']} without three whole days of weather behind them.",
-        f"- The weather is HRRR's, an hour ahead, for the 24 hours from {rules['day_start_h']:02d}:00 that a rating covers. A forecast made that morning knows less, so a live level will do worse than this.",
+        *("- " + text.format(**rules) for text in SOURCES[r["source"]]),
+        "- That weather is close to what happened. A forecast made that morning knows less, so a live level will do worse than this.",
         f"- The model is a random forest: {rules['trees']} trees, at least {rules['min_leaf_rows']} ratings in a leaf, at most {rules['max_leaves']} leaves. It is told the band but not the zone, the height or the date, though the season's snow and the temperature give it a fair idea of the month. The level is the lowest with half the chance at or below it. These settings were fixed before any rating was seen.",
         f"- The storm rule: {rules['storm_mm']:.0f} mm of snow water in {rules['storm_window_days']} days flags that day and the next {rules['storm_flag_days']}. For each band it is given the pair of levels, quiet and flagged, that suits it best in the ratings the model learned from.",
         "- Kappa is agreement beyond chance, with a miss counted by the square of how many levels off it is: 1 is perfect, 0 is no better than the same levels in a random order.",
@@ -187,7 +206,7 @@ def markdown(r):
         "",
         "Yesterday's rating is there for scale. A range with no forecasters has none to use.",
         "",
-        *_pairs("zone", r["by_zone"]),
+        *_pairs(ZONES[r["source"]], r["by_zone"]),
         "",
         *_pairs("winter", r["by_winter"]),
         "",

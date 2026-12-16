@@ -1,6 +1,7 @@
 import dataclasses
 from datetime import date
 
+import numpy as np
 import pytest
 
 from socal_snow import cli, config
@@ -89,3 +90,31 @@ def test_without_snow_cover_in_the_tables_the_snowy_date_chance_is_the_any_date_
     quiet[25] = {"snow_mm": 40.0}
     _, s = scored(quiet, [BOWL])
     assert s.expected == pytest.approx(s.expected_any_date) and s.skill == pytest.approx(s.skill_any_date)
+
+
+class ByTwoDaySnow:
+    """Considerable when it snowed 30 mm in two days, as a trained model would be read."""
+
+    names = ("band", "snow_2d")
+    classes = np.array([1, 3])
+
+    def shares(self, x):
+        high = x[:, 1] >= 30
+        return np.column_stack([~high, high]).astype(float)
+
+
+def test_a_models_calls_are_the_days_any_band_is_considerable():
+    text = table("2017-01-01", snow(0, 0, 0, 0, 0, 40, 0, 0, 0), bands=("below", "above"))
+    got = incidents.model_flags({"baldy": text}, ByTwoDaySnow(), CFG)["baldy"]
+    assert [d.day for d, on in got.items() if on] == [6, 7]
+    # the first three days have too little behind them to be read
+    assert min(got) == date(2017, 1, 4)
+
+
+def test_the_command_scores_a_model_in_the_storm_rules_place(tmp_path, capsys, monkeypatch):
+    days = snow(*[0] * 60)
+    days[25] = {"snow_mm": 40.0}
+    (tmp_path / "baldy.csv").write_text(table("2017-01-01", days), encoding="utf-8")
+    monkeypatch.setattr(cli.Forest, "load", classmethod(lambda cls, path: ByTwoDaySnow()))
+    assert cli.main(["avy-incidents", "--days", str(tmp_path), "--model", "level.npz"]) == 0
+    assert "model: 1 of 1" in capsys.readouterr().out
