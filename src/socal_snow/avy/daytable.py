@@ -60,6 +60,12 @@ class Series:
         return [self.start + timedelta(days=k) for k in range(len(self.values["hours"]))]
 
 
+def winter_of(day, cfg):
+    """The year a day's winter started in."""
+    month, first = map(int, cfg.hindcast.winter_start.split("-"))
+    return day.year if (day.month, day.day) >= (month, first) else day.year - 1
+
+
 def series(text):
     """A table's bands by name, in the order they first appear."""
     by_band = {}

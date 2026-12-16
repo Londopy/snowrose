@@ -9,7 +9,7 @@ import numpy as np
 from sklearn.ensemble import RandomForestClassifier
 
 from . import features, stormrule
-from .daytable import series
+from .daytable import series, winter_of
 from .forest import Forest
 from .score import LEVELS, kappa, middle_level
 
@@ -38,12 +38,6 @@ class Examples:
     unseen: np.ndarray  # whether they named a problem that weather alone does not show
     moved: dict = field(default_factory=dict)  # x again with the bands at other heights
     too_early: int = 0  # ratings with too few whole days of weather behind them
-
-
-def winter_of(day, cfg):
-    """The year a day's winter started in."""
-    month, first = map(int, cfg.hindcast.winter_start.split("-"))
-    return day.year if (day.month, day.day) >= (month, first) else day.year - 1
 
 
 def _lookup(tables, cfg):
