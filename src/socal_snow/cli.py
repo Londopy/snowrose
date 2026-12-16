@@ -1,6 +1,7 @@
 """Command line: build the static tables and run the hourly model."""
 
 import argparse
+import dataclasses
 import json
 import os
 import sys
@@ -12,7 +13,7 @@ import numpy as np
 from socal_snowpack.params import load_params
 
 from . import config, ensemble, fieldobs, hrrr, overview, points, run, store, terrainmap, zones
-from .avy import daytable, features, incidents, join, labels, trainzones, treeline
+from .avy import daytable, features, incidents, join, labels, nora, norway, trainzones, treeline
 from .feed import Feed
 from .hindcast import archive, coverreport, events, indexreport, report, snowcover, zonecells
 from .files import write_atomic
@@ -23,6 +24,7 @@ DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 CELLS = os.path.join(DATA, "hrrr_cells.json")
 AVY_CELLS = os.path.join(os.path.dirname(DATA), "avy", "data", "hrrr_cells.json")
 AVY_TREELINE = os.path.join(os.path.dirname(DATA), "avy", "data", "treeline.json")
+AVY_NORWAY = os.path.join(os.path.dirname(DATA), "avy", "data", "norway.json")
 
 
 Tables = namedtuple("Tables", "zones cells ground_m grid_north")
@@ -331,6 +333,38 @@ def cmd_avy_train(args, cfg):
     print(trainreport.opening(r))
 
 
+def _norway_http(cfg):
+    return hrrr.Http(cfg.norway.timeout_s, cfg.norway.retries)
+
+
+def cmd_avy_norway_points(args, cfg):
+    doc = norway.find_points(_norway_http(cfg), cfg, dataclasses.asdict(cfg.norway_regions))
+    write_atomic(AVY_NORWAY, json.dumps(doc, indent=1) + "\n")
+    for slug, r in doc.items():
+        print(f"{slug}: {len(r['points'])} points, {', '.join(str(round(p['ground_m'])) for p in r['points'])} m")
+
+
+def _norway_cells(asked):
+    with open(AVY_NORWAY, encoding="utf-8") as f:
+        known = json.load(f)
+    unknown = [r for r in asked or [] if r not in known]
+    if unknown:
+        raise ValueError(f"no Norwegian region named {unknown[0]!r}; known regions: {sorted(known)}")
+    return {r: [(p["row"], p["column"]) for p in known[r]["points"]] for r in asked or known}
+
+
+def cmd_avy_norway_archive(args, cfg):
+    cells, http = _norway_cells(args.region), _norway_http(cfg)
+    for winter in range(args.first_winter, args.last_winter + 1):
+        for year, month in nora.winter_months(winter):
+            # one month for every region before the next: the server is slow only to open a file
+            for slug, where in cells.items():
+                path = nora.month_path(args.data, slug, year, month)
+                if not os.path.exists(path):
+                    nora.save(path, nora.fetch_month(http, year, month, where, cfg), where)
+                    print(f"{year}-{month:02d} {slug}", flush=True)
+
+
 def cmd_avy_treeline(args, cfg):
     groups = {z.slug: [(p.lat, p.lon) for p in z.points] for z in trainzones.load_zones().values()}
     for area in config.area_names(cfg):
@@ -477,6 +511,14 @@ def main(argv=None):
     p.add_argument("--models", default=os.path.join("data-local", "avy-models"),
                    help="folder for the trained models; private until the center whose ratings they learned agrees")
     p.set_defaults(run=cmd_avy_train)
+    p = sub.add_parser("avy-norway-points", help="pick the weather model cells that stand for each Norwegian region")
+    p.set_defaults(run=cmd_avy_norway_points)
+    p = sub.add_parser("avy-norway-archive", help="archive MET Norway's past weather at those cells, skipping months already there")
+    p.add_argument("--data", required=True, help="folder for <region>/<month>.npz")
+    p.add_argument("--first-winter", type=int, required=True, help="the year it began in, 2016 or later")
+    p.add_argument("--last-winter", type=int, required=True)
+    p.add_argument("--region", action="append", help="a region to archive; repeat for more (default: all)")
+    p.set_defaults(run=cmd_avy_norway_archive)
     p = sub.add_parser("avy-treeline", help="work out where treeline is in each training zone and area")
     p.add_argument("--cache", default=os.path.join("data-local", "tiles"), help="where to keep downloaded tiles")
     p.set_defaults(run=cmd_avy_treeline)
