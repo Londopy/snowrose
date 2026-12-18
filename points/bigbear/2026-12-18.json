@@ -1,0 +1,3 @@
+{"schema": 1, "notice": "Experimental model run. Not validated against field observations. Not an avalanche forecast.", "area": "bigbear", "peaks": ["sugarloaf"], "hours": {
+"2026-12-18T00:00Z": {"cycle": "2026-12-17T23:00Z", "lead_h": 1, "t2m_c": [7.93], "z0c_m": [3962.16], "rh0c_pct": [4.0], "t700_c": [5.78], "z700_m": [3142.23], "t500_c": [-15.1], "z500_m": [5789.18], "u700_ms": [-3.04], "v700_ms": [-5.2], "precip_mm": [0.0], "cloud_pct": [0.0], "sw_wm2": [96.2]}
+}}
