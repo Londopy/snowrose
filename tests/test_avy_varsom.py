@@ -29,6 +29,7 @@ def rated(*warnings, bands=BANDS):
     (2, 500, 0, ["below", "near"]),
     (4, 800, 400, ["near"]),
     (4, 400, 800, ["near"]),
+    (4, 400, 950, ["near", "above"]),
     (3, 800, 400, ["below", "above"]),
 ])
 def test_the_level_counts_where_the_main_problem_is(fill, top, bottom, reached):
@@ -64,6 +65,11 @@ def test_each_band_names_the_problems_that_reach_it():
 def test_with_no_problem_or_no_height_only_the_above_band_counts():
     assert rated(warning(1)) == [("above", 1, "")]
     assert rated(warning(2, problem(0, kind=30))) == [("above", 2, "persistent_slab")]
+
+
+def test_a_second_problem_with_no_heights_is_named_wherever_the_level_counts():
+    got = rated(warning(3, problem(1, 400), problem(0, kind=5, rank=2)))
+    assert got == [("near", 3, "wet_loose;wind_slab"), ("above", 3, "wet_loose;wind_slab")]
 
 
 def test_a_day_without_a_rating_says_so_once_and_an_outlook_is_not_one():

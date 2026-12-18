@@ -134,6 +134,10 @@ def test_the_archive_carries_on_past_a_month_it_could_not_get_and_says_which(tmp
         nora.load(nora.month_path(tmp_path, slug, 2018, 12), cells)
 
 
+def test_norways_servers_are_asked_again_after_a_404():
+    assert cli._norway_http(CFG).retry_missing
+
+
 def test_every_region_in_the_settings_has_its_points_on_file():
     with open(cli.AVY_NORWAY, encoding="utf-8") as f:
         doc = json.load(f)
