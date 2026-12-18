@@ -40,12 +40,13 @@ class Examples:
     unseen: np.ndarray  # whether they named a problem that weather alone does not show
     moved: dict = field(default_factory=dict)  # x again with the bands at other heights
     too_early: int = 0  # ratings with too few whole days of weather behind them
+    names: tuple = features.NAMES  # the columns of x
 
 
-def _lookup(tables, cfg):
+def _lookup(tables, cfg, names):
     out = {}
     for zone, text in tables.items():
-        keys, x = features.build(text, cfg)
+        keys, x = features.build(text, cfg, names)
         out.update({(zone, *key): line for key, line in zip(keys, x)})
     return out
 
@@ -59,11 +60,11 @@ def _flags(tables, cfg):
     }
 
 
-def examples(rated, tables, cfg, moved=None):
+def examples(rated, tables, cfg, moved=None, names=features.NAMES):
     """rated is what join.join gives: a zone, date, band, level and problems per row. moved
     holds the same tables with the bands at other heights, by name."""
-    weather, flags = _lookup(tables, cfg), _flags(tables, cfg)
-    others = {name: _lookup(t, cfg) for name, t in (moved or {}).items()}
+    weather, flags = _lookup(tables, cfg, names), _flags(tables, cfg)
+    others = {name: _lookup(t, cfg, names) for name, t in (moved or {}).items()}
     rows = {(r["zone"], date.fromisoformat(r["date"]), r["band"]): r for r in rated}
     keys = sorted(k for k in rows if k in weather)
     for name, t in others.items():
@@ -84,10 +85,11 @@ def examples(rated, tables, cfg, moved=None):
         unseen=np.array([bool(n - SEEN) for n in named]),
         moved={name: np.array([t[k] for k in keys]) for name, t in others.items()},
         too_early=len(rows) - len(keys),
+        names=tuple(names),
     )
 
 
-def fit(x, y, cfg):
+def fit(x, y, cfg, names=features.NAMES):
     a = cfg.avy
     grown = RandomForestClassifier(
         n_estimators=a.trees, min_samples_leaf=a.min_leaf_rows, max_leaf_nodes=a.max_leaves, random_state=a.seed, n_jobs=4
@@ -96,7 +98,7 @@ def fit(x, y, cfg):
     for t in (e.tree_ for e in grown.estimators_):
         held = t.value[:, 0, :]
         trees.append((t.children_left, t.children_right, t.feature, t.threshold, held / held.sum(axis=1, keepdims=True)))
-    return Forest.of(trees, grown.classes_, features.NAMES)
+    return Forest.of(trees, grown.classes_, names)
 
 
 def new_winter_folds(ex):
@@ -151,7 +153,7 @@ def predict(ex, folds, cfg):
     """The level each method shows for every row, from a fold that never saw it."""
     out = {name: np.zeros(len(ex.level), int) for name in ("model", "commonest", "storm", *ex.moved)}
     for learn, test in folds:
-        forest = fit(ex.x[learn], ex.level[learn], cfg)
+        forest = fit(ex.x[learn], ex.level[learn], cfg, ex.names)
         for name, x in {"model": ex.x, **ex.moved}.items():
             out[name][test] = middle_level(forest.shares(x[test]), forest.classes)
         out["commonest"][test] = _commonest(ex.level[learn])
@@ -165,6 +167,6 @@ def predict_problems(ex, folds, cfg):
     for learn, test in folds:
         for g, named in ex.problems.items():
             if named[learn].any():
-                forest = fit(ex.x[learn], named[learn].astype(int), cfg)
+                forest = fit(ex.x[learn], named[learn].astype(int), cfg, ex.names)
                 out[g][test] = forest.shares(ex.x[test])[:, forest.classes.tolist().index(1)] >= 0.5
     return out

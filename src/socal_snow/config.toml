@@ -117,3 +117,32 @@ trees = 300
 min_leaf_rows = 15
 max_leaves = 128
 seed = 20161101
+
+[norway]
+# MET Norway's NORA3 hindcast (CC BY 4.0), 3 km and hourly, and the avalanche service's ratings (NLOD)
+air_url = "https://thredds.met.no/thredds/dodsC/nora3_subset_atmos/atm_hourly_v2/arome3km_1hr_{month}.nc"
+wind_url = "https://thredds.met.no/thredds/dodsC/nora3_subset_atmos/wind_hourly_v2/arome3kmwind_1hr_{month}.nc"
+terrain_url = "https://thredds.met.no/thredds/dodsC/nora3_subset_atmos/atm_hourly_v2/nora3_topo.nc"
+ratings_url = "https://api01.nve.no/hydrology/forecast/avalanche/v6.3.2/api"
+grid_rows = 1489
+grid_columns = 889
+wind_level = 5
+wind_height_m = 500.0        # above the model's ground, for want of a 700 mb wind
+points = 6                   # cells that stand for a region, its highest ...
+apart_km = 12.0              # ... no closer together than this
+half_width_m = 10000.0       # ground looked at around each for treeline; the forest is far below these tops
+lapse_c_per_km = 6.5
+utc_offset_h = 1             # ratings are from midnight to midnight; daylight time is ignored
+timeout_s = 180
+retries = 5
+pause_s = 0.5                # between requests
+
+[norway_regions]
+lyngen = 3010
+tromso = 3011
+salten = 3016
+trollheimen = 3022
+romsdal = 3023
+sunnmore = 3024
+jotunheimen = 3028
+hardanger = 3034

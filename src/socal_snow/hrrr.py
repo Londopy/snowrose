@@ -68,10 +68,12 @@ def url(base, cycle, fhour, kind="wrfsfc"):
 class Http:
     """GET with a timeout, retrying what is worth retrying."""
 
-    def __init__(self, timeout_s, retries, sleep=time.sleep):
+    def __init__(self, timeout_s, retries, sleep=time.sleep, retry_missing=False):
         self.timeout_s = timeout_s
         self.retries = retries
         self.sleep = sleep
+        # for a server that now and then answers 404 for a file it has
+        self.retry_missing = retry_missing
 
     def get(self, url, start=None, end=None):
         req = urllib.request.Request(url)
@@ -83,10 +85,11 @@ class Http:
                 with urllib.request.urlopen(req, timeout=self.timeout_s) as r:
                     body = r.read()
             except urllib.error.HTTPError as e:
+                again = e.code >= 500 or (e.code == 404 and self.retry_missing)
                 # 416: the object is shorter than its index says, so it is not all there
-                if e.code in (404, 416):
+                if e.code in (404, 416) and not again:
                     raise NotPublished(url) from None
-                if e.code < 500:
+                if not again:
                     raise OSError(f"{url}: HTTP {e.code}") from None
                 problem = f"HTTP {e.code}"
             except (OSError, http.client.HTTPException) as e:

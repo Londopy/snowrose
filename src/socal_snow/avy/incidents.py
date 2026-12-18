@@ -7,8 +7,9 @@ from datetime import timedelta
 import numpy as np
 
 from ..hindcast.score import Outcome, Run, skill, untested
-from . import stormrule
+from . import features, stormrule
 from .daytable import series, winter_of
+from .score import CONSIDERABLE, middle_level
 
 
 def storm_flags(tables, cfg):
@@ -21,6 +22,17 @@ def storm_flags(tables, cfg):
             for day, on, known in zip(s.days(), stormrule.flags(s, cfg), has_weather):
                 if known:
                     days[day] = days.get(day, False) or bool(on)
+    return out
+
+
+def model_flags(tables, forest, cfg):
+    """{area: {day: whether the model gives any band Considerable or more}} over the days it can read."""
+    out = {}
+    for area, text in tables.items():
+        days = out.setdefault(area, {})
+        keys, x = features.build(text, cfg, forest.names)
+        for (day, _), level in zip(keys, middle_level(forest.shares(x), forest.classes) if keys else ()):
+            days[day] = days.get(day, False) or bool(level >= CONSIDERABLE)
     return out
 
 

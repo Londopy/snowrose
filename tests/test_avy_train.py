@@ -247,6 +247,6 @@ class Half:
 
 
 def test_a_problem_is_called_when_half_of_the_forest_says_so(monkeypatch):
-    monkeypatch.setattr(train, "fit", lambda x, y, cfg: Half())
+    monkeypatch.setattr(train, "fit", lambda x, y, cfg, names: Half())
     got = train.predict_problems(EXAMPLES, train.new_range_folds(EXAMPLES), QUICK)
     assert got["wind"].all() and got["storm"].all() and not got["wet"].any()

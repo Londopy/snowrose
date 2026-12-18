@@ -114,3 +114,11 @@ def test_a_day_missing_any_one_value_makes_no_row():
     days[5] = {"snow_mm": 1.0, "cloud": "nan"}
     got = rows(table("2018-11-01", days))
     assert (date(2018, 11, 6), "below") not in got and (date(2018, 11, 7), "below") in got
+
+
+def test_a_source_without_sunlight_can_leave_it_out():
+    days = [{"snow_mm": 1.0, "sw_wm2": "nan"}] * 6
+    names = tuple(n for n in features.NAMES if n != "sun")
+    keys, x = features.build(table("2018-11-01", days), CFG, names)
+    assert len(keys) == 3 and x.shape == (3, len(features.NAMES) - 1)
+    assert features.build(table("2018-11-01", days), CFG)[0] == []

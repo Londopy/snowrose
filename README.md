@@ -151,6 +151,10 @@ contains modified Copernicus Sentinel data 2016-2026, processed by ESA, read fro
 project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover
 consortium.
 
+Norwegian danger ratings: Varsler fra Snøskredvarslingen i Norge og [www.varsom.no](https://www.varsom.no)
+([NLOD](https://data.norge.no/nlod/)). The weather for them is the [Norwegian Meteorological
+Institute's](https://www.met.no) NORA3 hindcast (CC BY 4.0), changed into daily values.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
