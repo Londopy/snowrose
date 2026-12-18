@@ -111,6 +111,23 @@ def test_a_models_calls_are_the_days_any_band_is_considerable():
     assert min(got) == date(2017, 1, 4)
 
 
+class SnowFirst(ByTwoDaySnow):
+    """The same, with its columns out of alphabetical order."""
+
+    names = ("snow_2d", "band")
+
+    def shares(self, x):
+        return super().shares(x[:, ::-1])
+
+
+def test_a_models_columns_come_in_its_own_order_and_either_band_calls_the_day():
+    below, above = snow(*[0] * 20), snow(*[0] * 20)
+    below[5], above[11] = {"snow_mm": 40.0}, {"snow_mm": 40.0}
+    upper = table("2017-01-01", above, bands=("above",)).split("\n", 1)[1]
+    got = incidents.model_flags({"baldy": table("2017-01-01", below, bands=("below",)) + upper}, SnowFirst(), CFG)["baldy"]
+    assert sorted(d.day for d, on in got.items() if on) == [6, 7, 12, 13]
+
+
 def test_the_command_scores_a_model_in_the_storm_rules_place(tmp_path, capsys, monkeypatch):
     days = snow(*[0] * 60)
     days[25] = {"snow_mm": 40.0}

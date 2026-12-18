@@ -76,3 +76,8 @@ def test_a_missing_value_kept_in_32_bits_is_still_seen():
 def test_a_file_without_the_variable_is_refused():
     with pytest.raises(OSError, match="no wind"):
         dap.packing(Server({"f": {"t": ("Float32", [0], {})}}), "f", ["wind"])
+
+
+def test_a_variable_with_no_fill_value_keeps_its_zeros():
+    packing = dap.packing(Server({"f": {"p": ("Float32", [0], {})}}), "f", ["p"])["p"]
+    assert dap.unpack(np.array([0.0, 1.0]), *packing).tolist() == [0.0, 1.0]

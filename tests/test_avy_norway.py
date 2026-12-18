@@ -1,5 +1,7 @@
+import csv
 import dataclasses
 import json
+import math
 from datetime import datetime, timezone
 
 import numpy as np
@@ -110,6 +112,28 @@ def test_the_archive_command_skips_what_is_there_and_goes_month_by_month(tmp_pat
     assert cli.main(argv) == 0 and done == []
 
 
+def test_the_archive_carries_on_past_a_month_it_could_not_get_and_says_which(tmp_path, monkeypatch, capsys):
+    w, regions, down = fetched(world()), {"lyngen": [(5, 5), (20, 3)], "salten": [(1, 1), (2, 2)]}, [True]
+
+    def fetch(http, year, month, cells, cfg):
+        if down and (year, month, cells[0]) == (2018, 12, (1, 1)):
+            raise OSError("HTTP 404, after 5 tries")
+        return w
+
+    monkeypatch.setattr(cli, "_norway_cells", lambda asked: regions)
+    monkeypatch.setattr(cli.nora, "fetch_month", fetch)
+    argv = ["avy-norway-archive", "--data", str(tmp_path), "--first-winter", "2018", "--last-winter", "2018"]
+    assert cli.main(argv) == 1
+    said = capsys.readouterr().err
+    assert "2018-12 salten: HTTP 404, after 5 tries" in said and "1 not fetched: 2018-12 salten" in said
+    assert sorted(p.name for p in (tmp_path / "salten").iterdir()) == ["201811.npz", "201901.npz", "201902.npz", "201903.npz", "201904.npz"]
+    down.clear()
+    assert cli.main(argv) == 0
+    for slug, cells in regions.items():
+        assert len(list((tmp_path / slug).iterdir())) == 6
+        nora.load(nora.month_path(tmp_path, slug, 2018, 12), cells)
+
+
 def test_every_region_in_the_settings_has_its_points_on_file():
     with open(cli.AVY_NORWAY, encoding="utf-8") as f:
         doc = json.load(f)
@@ -208,3 +232,90 @@ def test_norways_days_command_writes_a_table_the_features_can_read(tmp_path, mon
     s = daytable.series((tmp_path / "out" / "jotunheimen.csv").read_text(encoding="utf-8"))
     assert list(s) == ["below", "near", "above"]
     assert np.isnan(s["above"].values["sw_wm2"]).all() and s["above"].values["cloud"][3] == 0.5
+
+
+FEB2 = datetime(2019, 2, 2, tzinfo=timezone.utc).timestamp()
+
+
+def test_rain_stamped_23_utc_falls_on_that_norwegian_day():
+    # the hour ending 23:00 UTC is 23:00 to midnight at UTC+1
+    w = steady(t2m_c=5.0, precip_mm=0.0)
+    w.precip_mm[23] = 6.0
+    got = by_day(w, 0)
+    assert got["2019-02-01"].rain_mm + got["2019-02-01"].snow_mm == pytest.approx(6.0)
+    assert got["2019-02-02"].rain_mm + got["2019-02-02"].snow_mm == pytest.approx(0.0)
+
+
+def test_an_hour_is_the_mean_of_the_two_instants_around_it():
+    w = steady()
+    late = w.time >= FEB2
+    w.t2m_c[late], w.cloud[late], w.wind_ms[late] = 2.0, 1.0, 20.0
+    got = by_day(w, 1)["2019-02-02"]
+    # the first hour of 2 February has one instant of each; at 1500 m the two points read t2m and t2m - 1.95
+    assert got.t_min_c == pytest.approx(0.0 - 1.95 / 2)
+    assert got.cloud == pytest.approx((0.75 + 23 * 1.0) / 24)
+    assert got.wind_mean_ms == pytest.approx((15 + 23 * 20) / 24)
+
+
+def test_the_hours_humidity_is_the_mean_of_its_two_instants():
+    stepped, even = steady(t2m_c=2.0, rh_pct=40.0, precip_mm=0.0), steady(t2m_c=2.0, rh_pct=70.0, precip_mm=0.0)
+    stepped.rh_pct[stepped.time >= FEB2] = 100.0
+    for w in (stepped, even):
+        w.precip_mm[24] = 3.0
+    snowed = by_day(even, 1)["2019-02-02"].snow_mm
+    assert by_day(stepped, 1)["2019-02-02"].snow_mm == pytest.approx(snowed, abs=1e-9)
+    damp = steady(t2m_c=2.0, precip_mm=0.0)
+    damp.precip_mm[24] = 3.0
+    assert by_day(damp, 1)["2019-02-02"].snow_mm != pytest.approx(snowed, abs=1e-3)
+
+
+def test_a_tiny_negative_hourly_sum_reads_as_none():
+    files = world()
+    air = files[CFG.norway.air_url.format(month="201902")]
+    kind, values, attrs = air["precipitation_amount_hourly"]
+    air["precipitation_amount_hourly"] = (kind, values * 0 - 0.001, attrs)
+    assert (fetched(files).precip_mm == 0).all()
+
+
+def test_months_are_read_in_order_and_other_files_left_alone(tmp_path):
+    cells = [(1, 1), (2, 2)]
+    for year, month, days in ((2019, 1, 31), (2018, 12, 31), (2018, 11, 30)):
+        nora.save(nora.month_path(tmp_path, "lyngen", year, month), steady(24 * days, f"{year}-{month:02d}-01T00:00"), cells)
+    (tmp_path / "lyngen" / "notes.txt").write_text("x", encoding="utf-8")
+    got = by_day(nora.load_all(tmp_path, "lyngen", cells), 1)
+    assert got["2018-12-01"].hours == 24 and got["2019-01-01"].hours == 24
+
+
+def test_points_are_kept_apart_by_ground_distance():
+    east = 1 / (111.2 * math.cos(math.radians(61.0)))  # degrees of longitude in a kilometre
+    lat, lon = np.full((1, 3), 61.0), 8.0 + east * np.array([[0.0, 8.0, 11.0]])
+    box = np.array([[60.0, 7.0], [62.0, 7.0], [62.0, 9.0], [60.0, 9.0]])
+    assert norway.high_cells(box, lat, lon, np.array([[3.0, 2.0, 1.0]]), SMALL) == [(0, 0), (0, 2)]
+
+
+def test_norways_days_command_reads_each_regions_own_months_and_ground_and_moves_the_bands(tmp_path):
+    regions, temps = ["jotunheimen", "lyngen"], {"jotunheimen": -2.0, "lyngen": -10.0}
+    cells = cli._norway_cells(regions)
+    with open(cli.AVY_NORWAY, encoding="utf-8") as f:
+        places = json.load(f)
+    with open(cli.AVY_NORWAY_TREELINE, encoding="utf-8") as f:
+        heights = json.load(f)
+    for slug in regions:
+        w = steady(24 * 28, t2m_c=temps[slug])
+        w = nora.Weather(time=w.time, **{k: np.repeat(getattr(w, k)[:, :1], len(cells[slug]), axis=1) for k in
+                                          ("t2m_c", "rh_pct", "precip_mm", "cloud", "wind_ms", "wind_from_deg")})
+        nora.save(nora.month_path(tmp_path / "in", slug, 2019, 2), w, cells[slug])
+    argv = ["avy-norway-days", "--data", str(tmp_path / "in"), "--out", str(tmp_path / "out"), "--shift-m", "100",
+            "--region", "jotunheimen", "--region", "lyngen"]
+    assert cli.main(argv) == 0
+    for slug in regions:
+        ground = np.array([p["ground_m"] for p in places[slug]["points"]])
+        with open(tmp_path / "out" / f"{slug}.csv", encoding="utf-8") as f:
+            rows = list(csv.DictReader(f))
+        for band, h in heights[slug]["bands_m"].items():
+            day = [r for r in rows if r["band"] == band and r["date"] == "2019-02-10"]
+            if h is None:
+                assert day == []
+                continue
+            assert len(day) == 1 and float(day[0]["height_m"]) == round(h + 100)
+            assert float(day[0]["t_mean_c"]) == pytest.approx((temps[slug] + 0.0065 * (ground - (h + 100))).mean(), abs=0.006)

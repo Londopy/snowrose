@@ -266,3 +266,5 @@ def test_the_command_learns_from_norway_without_the_sun(tmp_path, monkeypatch):
     assert Forest.load(tmp_path / "m" / "level.npz").names == tuple(made["features"])
     r = json.loads((tmp_path / "out" / "report.json").read_text(encoding="utf-8"))
     assert r["rows"] == len(EX.level) and list(r["by_zone"]["model"]) == sorted(regions)
+    assert r["source"] == "norway"
+    assert "Varsler fra Sn\u00f8skredvarslingen i Norge og www.varsom.no" in (tmp_path / "out" / "report.md").read_text(encoding="utf-8")
