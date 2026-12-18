@@ -121,6 +121,23 @@ def test_server_error_is_retried_then_succeeds(monkeypatch):
     assert real_http().get(URL, 10, 13) == b"abcd"
 
 
+def test_a_404_is_tried_again_where_the_file_is_known_to_be_there(monkeypatch):
+    missing = urllib.error.HTTPError(URL, 404, "Not Found", None, None)
+    answers = [missing, Response(b"abcd"), missing, missing, missing]
+
+    def urlopen(req, timeout):
+        a = answers.pop(0)
+        if isinstance(a, Exception):
+            raise a
+        return a
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    http = hrrr.Http(timeout_s=5, retries=3, sleep=lambda s: None, retry_missing=True)
+    assert http.get(URL) == b"abcd"
+    with pytest.raises(OSError, match="HTTP 404, after 3 tries"):
+        http.get(URL)
+
+
 def test_404_is_not_published(monkeypatch):
     def urlopen(req, timeout):
         raise urllib.error.HTTPError(URL, 404, "Not Found", None, None)

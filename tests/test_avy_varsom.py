@@ -1,4 +1,5 @@
 import json
+from datetime import date
 
 import pytest
 
@@ -34,6 +35,22 @@ def test_the_level_counts_where_the_main_problem_is(fill, top, bottom, reached):
     assert [band for band, _, _ in rated(warning(3, problem(fill, top, bottom)))] == reached
 
 
+@pytest.mark.parametrize("main, band", [
+    (problem(1, 1200), "above"),
+    (problem(2, 50), "below"),
+    (problem(4, 750, 600), "near"),
+    (problem(4, 850, 650), "above"),
+    (problem(4, 800, 600), "above"),
+    (problem(3, 950, 50), "above"),
+])
+def test_a_main_problem_between_or_beyond_the_bands_counts_for_the_nearest(main, band):
+    assert rated(warning(2, main, problem(1, 400, kind=30, rank=2))) == [(band, 2, "wind_slab" if band == "below" else "persistent_slab;wind_slab")]
+
+
+def test_beyond_the_only_bands_a_region_has():
+    assert rated(warning(2, problem(2, 200)), bands={"below": None, "near": 500, "above": 900}) == [("near", 2, "wind_slab")]
+
+
 def test_the_main_problem_is_the_first_ranked_not_the_first_listed():
     got = rated(warning(3, problem(2, 200, kind=45, rank=2), problem(1, 700, kind=7, rank=1)))
     assert got == [("above", 3, "storm_slab")]
@@ -62,6 +79,12 @@ def test_a_problem_they_left_unnamed_still_says_where():
     assert rated(warning(2, problem(1, 700, kind=0), problem(1, 400, kind=37, rank=2))) == [("above", 2, "deep_slab")]
 
 
+@pytest.mark.parametrize("kind, name", [(3, "dry_loose"), (5, "wet_loose"), (7, "storm_slab"), (10, "wind_slab"), (30, "persistent_slab"),
+                                        (37, "deep_slab"), (45, "wet_slab"), (50, "glide")])
+def test_each_of_their_problem_types_has_its_name(kind, name):
+    assert rated(warning(3, problem(1, 600, kind=kind))) == [("above", 3, name)]
+
+
 def test_a_problem_we_have_no_name_for_stops_it():
     with pytest.raises(ValueError, match="99"):
         rated(warning(3, problem(1, 0, kind=99)))
@@ -88,10 +111,32 @@ def test_fetch_keeps_only_what_the_labels_need():
     full = {**warning(2), "MainText": "long", "AvalancheProblems": [{**problem(1, 400), "AvalancheAdvice": "long"}]}
     del full["problems"]
     http = Says([full])
-    assert varsom.fetch(http, 3010, "2018-11-01", "2019-04-30", CFG) == [warning(2, problem(1, 400))]
-    assert http.asked[0].endswith("/AvalancheWarningByRegion/Detail/3010/2/2018-11-01/2019-04-30")
+    assert varsom.fetch(http, 3010, "2019-02-14", "2019-02-14", CFG) == [warning(2, problem(1, 400))]
+    assert http.asked[0].endswith("/AvalancheWarningByRegion/Detail/3010/2/2019-02-14/2019-02-14")
     with pytest.raises(ValueError, match="3010"):
-        varsom.fetch(http, 3011, "2018-11-01", "2019-04-30", CFG)
+        varsom.fetch(http, 3011, "2019-02-14", "2019-02-14", CFG)
+
+
+def answer(*days):
+    return Says([{k: v for k, v in warning(2, day=d).items() if k != "problems"} | {"AvalancheProblems": None} for d in days])
+
+
+@pytest.mark.parametrize("days", [(), ("2019-02-14",), ("2019-02-14", "2019-02-14", "2019-02-15"), ("2019-02-13", "2019-02-14")])
+def test_fetch_refuses_an_answer_without_one_rating_for_each_day(days):
+    with pytest.raises(ValueError, match="2 days"):
+        varsom.fetch(answer(*days), 3010, "2019-02-14", "2019-02-15", CFG)
+    assert len(varsom.fetch(answer("2019-02-15", "2019-02-14"), 3010, "2019-02-14", "2019-02-15", CFG)) == 2
+
+
+def test_a_winter_that_is_not_over_is_not_asked_for(tmp_path, monkeypatch):
+    (tmp_path / "t.json").write_text(json.dumps({"lyngen": {"bands_m": BANDS}}), encoding="utf-8")
+    monkeypatch.setattr(cli, "AVY_NORWAY_TREELINE", str(tmp_path / "t.json"))
+    monkeypatch.setattr(varsom, "fetch", lambda *a: pytest.fail("asked"))
+    winter = str(date.today().year - (date.today().month < 5))
+    argv = ["avy-norway-ratings", "--raw", str(tmp_path / "raw"), "--out", str(tmp_path / "l.csv"), "--first-winter", winter,
+            "--last-winter", winter, "--region", "lyngen"]
+    assert cli.main(argv) == 1
+    assert not (tmp_path / "raw").exists() and not (tmp_path / "l.csv").exists()
 
 
 def test_the_command_keeps_what_it_fetched_and_does_not_ask_twice(tmp_path, monkeypatch, capsys):

@@ -25,11 +25,12 @@ SOURCES = {
     "norway": (
         "The ratings are from the [Norwegian avalanche warning service](https://www.varsom.no), under the "
         "[NLOD licence](https://data.norge.no/nlod/): Varsler fra Sn\u00f8skredvarslingen i Norge og www.varsom.no.",
-        "The weather is MET Norway's NORA3 hindcast (CC BY 4.0), for the 24 hours from midnight that a rating covers. "
+        "The weather is MET Norway's NORA3 hindcast (CC BY 4.0), for the 24 hours from midnight in Norwegian winter time. "
+        "A rating runs from local midnight, so from late March the weather day starts an hour after it. "
         "Its wind is taken 500 m above the ground and its sunlight is not used, so this is not the same weather the model "
         "would read in California.",
         "They give one level for a region, not one per band. It is counted for the bands the main avalanche problem "
-        "reaches, or for the above band alone when none is named. So the lower bands are only here on days the danger "
+        "reaches, for the nearest band when it reaches none, or for the above band alone when no heights are given. So the lower bands are only here on days the danger "
         "reached them, and the above band's own score is the one to trust.",
     ),
 }
@@ -191,7 +192,7 @@ def markdown(r):
         + ".",
         f"- Left out: {left['no_rating']} with no rating given, {left['no_weather']} with no weather, {left['other_center']} from other centers, {left['short_day']} on a day short of 24 hours of weather and {left['too_early']} without three whole days of weather behind them.",
         *("- " + text.format(**rules) for text in SOURCES[r["source"]]),
-        "- That weather is close to what happened. A forecast made that morning knows less, so a live level will do worse than this.",
+        "- That weather is close to what happened. A forecast made ahead of the day knows less, so a live level will do worse than this.",
         f"- The model is a random forest: {rules['trees']} trees, at least {rules['min_leaf_rows']} ratings in a leaf, at most {rules['max_leaves']} leaves. It is told the band but not the zone, the height or the date, though the season's snow and the temperature give it a fair idea of the month. The level is the lowest with half the chance at or below it. These settings were fixed before any rating was seen.",
         f"- The storm rule: {rules['storm_mm']:.0f} mm of snow water in {rules['storm_window_days']} days flags that day and the next {rules['storm_flag_days']}. For each band it is given the pair of levels, quiet and flagged, that suits it best in the ratings the model learned from.",
         "- Kappa is agreement beyond chance, with a miss counted by the square of how many levels off it is: 1 is perfect, 0 is no better than the same levels in a random order.",

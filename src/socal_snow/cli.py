@@ -7,7 +7,7 @@ import os
 import sys
 import time
 from collections import namedtuple
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from functools import partial
 
 import numpy as np
@@ -348,7 +348,7 @@ def cmd_avy_train(args, cfg):
 
 
 def _norway_http(cfg):
-    return hrrr.Http(cfg.norway.timeout_s, cfg.norway.retries)
+    return hrrr.Http(cfg.norway.timeout_s, cfg.norway.retries, retry_missing=True)
 
 
 def cmd_avy_norway_points(args, cfg):
@@ -368,15 +368,25 @@ def _norway_cells(asked):
 
 
 def cmd_avy_norway_archive(args, cfg):
-    cells, http = _norway_cells(args.region), _norway_http(cfg)
+    cells, http, missed = _norway_cells(args.region), _norway_http(cfg), []
     for winter in range(args.first_winter, args.last_winter + 1):
         for year, month in nora.winter_months(winter):
             # one month for every region before the next: the server is slow only to open a file
             for slug, where in cells.items():
-                path = nora.month_path(args.data, slug, year, month)
-                if not os.path.exists(path):
-                    nora.save(path, nora.fetch_month(http, year, month, where, cfg), where)
-                    print(f"{year}-{month:02d} {slug}", flush=True)
+                path, what = nora.month_path(args.data, slug, year, month), f"{year}-{month:02d} {slug}"
+                if os.path.exists(path):
+                    continue
+                try:
+                    got = nora.fetch_month(http, year, month, where, cfg)
+                except OSError as e:
+                    missed.append(what)
+                    print(f"socal-snow: {what}: {e}", file=sys.stderr, flush=True)
+                    continue
+                nora.save(path, got, where)
+                print(what, flush=True)
+    if missed:
+        print(f"socal-snow: {len(missed)} not fetched: {', '.join(missed)}", file=sys.stderr)
+    return 1 if missed else 0
 
 
 def cmd_avy_norway_ratings(args, cfg):
@@ -387,6 +397,8 @@ def cmd_avy_norway_ratings(args, cfg):
         for winter in range(args.first_winter, args.last_winter + 1):
             path = os.path.join(args.raw, slug, f"{winter}.json")
             if not os.path.exists(path):
+                if date(winter + 1, 4, 30) >= date.today():
+                    raise ValueError(f"the winter of {winter} is not over, so its ratings are not all there to keep")
                 got = varsom.fetch(http, numbers[slug], f"{winter}-11-01", f"{winter + 1}-04-30", cfg)
                 write_atomic(path, json.dumps(got) + "\n")
                 time.sleep(cfg.norway.pause_s)
