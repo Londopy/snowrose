@@ -3,7 +3,7 @@
   "baldy": {
    "area": "baldy",
    "error": null,
-   "hours_added": 1,
+   "hours_added": 0,
    "lag_h": 0.3,
    "last_valid": "2026-12-19T08:00Z",
    "model": {
@@ -13,13 +13,13 @@
     "socal_snowpack": "204ff71372ec"
    },
    "outlook_h": 46,
-   "ran_at": "2026-12-19T08:17Z",
+   "ran_at": "2026-12-19T08:18Z",
    "stale": false
   },
   "bigbear": {
    "area": "bigbear",
    "error": null,
-   "hours_added": 1,
+   "hours_added": 0,
    "lag_h": 0.3,
    "last_valid": "2026-12-19T08:00Z",
    "model": {
@@ -29,13 +29,13 @@
     "socal_snowpack": "204ff71372ec"
    },
    "outlook_h": 46,
-   "ran_at": "2026-12-19T08:17Z",
+   "ran_at": "2026-12-19T08:18Z",
    "stale": false
   },
   "crest": {
    "area": "crest",
    "error": null,
-   "hours_added": 1,
+   "hours_added": 0,
    "lag_h": 0.3,
    "last_valid": "2026-12-19T08:00Z",
    "model": {
@@ -45,13 +45,13 @@
     "socal_snowpack": "204ff71372ec"
    },
    "outlook_h": 46,
-   "ran_at": "2026-12-19T08:17Z",
+   "ran_at": "2026-12-19T08:18Z",
    "stale": false
   },
   "cucamonga": {
    "area": "cucamonga",
    "error": null,
-   "hours_added": 1,
+   "hours_added": 0,
    "lag_h": 0.3,
    "last_valid": "2026-12-19T08:00Z",
    "model": {
@@ -61,13 +61,13 @@
     "socal_snowpack": "204ff71372ec"
    },
    "outlook_h": 46,
-   "ran_at": "2026-12-19T08:17Z",
+   "ran_at": "2026-12-19T08:18Z",
    "stale": false
   },
   "gorgonio": {
    "area": "gorgonio",
    "error": null,
-   "hours_added": 1,
+   "hours_added": 0,
    "lag_h": 0.3,
    "last_valid": "2026-12-19T08:00Z",
    "model": {
@@ -77,13 +77,13 @@
     "socal_snowpack": "204ff71372ec"
    },
    "outlook_h": 46,
-   "ran_at": "2026-12-19T08:17Z",
+   "ran_at": "2026-12-19T08:18Z",
    "stale": false
   },
   "jacinto": {
    "area": "jacinto",
    "error": null,
-   "hours_added": 1,
+   "hours_added": 0,
    "lag_h": 0.3,
    "last_valid": "2026-12-19T08:00Z",
    "model": {
@@ -93,13 +93,13 @@
     "socal_snowpack": "204ff71372ec"
    },
    "outlook_h": 46,
-   "ran_at": "2026-12-19T08:17Z",
+   "ran_at": "2026-12-19T08:18Z",
    "stale": false
   },
   "wrightwood": {
    "area": "wrightwood",
    "error": null,
-   "hours_added": 1,
+   "hours_added": 0,
    "lag_h": 0.3,
    "last_valid": "2026-12-19T08:00Z",
    "model": {
@@ -109,7 +109,7 @@
     "socal_snowpack": "204ff71372ec"
    },
    "outlook_h": 46,
-   "ran_at": "2026-12-19T08:17Z",
+   "ran_at": "2026-12-19T08:18Z",
    "stale": false
   }
  },
