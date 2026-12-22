@@ -20,6 +20,8 @@ const REFRESH_MS = 10 * MINUTE_MS;
 const LEVELS_URL = import.meta.env.VITE_AVY_DATA_URL || "./data/";
 
 const app = document.getElementById("app");
+// outside the part that is redrawn, or a reader would never be told it changed
+const status = h("div", { class: "vh", role: "status" });
 let docs = null;
 let overview = null;
 let tomorrow = false;
@@ -50,13 +52,19 @@ function levelBlock({ level, why }) {
 }
 
 function bandCell(cell) {
-  if (!cell) return h("td", { class: "av-off" }, copy.board.forested);
+  if (!cell) return h("td", { class: "av-off" }, copy.board.unreached);
   const { band, height, storm, model } = cell;
   return h("td", {},
     h("span", { class: "av-bandname" }, copy.BANDS[band]),
     levelBlock(storm),
     storm.level || model.level ? h("p", { class: "av-second" }, copy.board.model(model.level)) : null,
     h("p", { class: "av-height" }, copy.board.height(height)));
+}
+
+/** An area's heights, or its one height and a word on why there are no others. */
+function bandCells([below, near, above]) {
+  if (below && !near && !above) return [bandCell(below), h("td", { class: "av-off av-one", colspan: 2 }, copy.board.one)];
+  return [below, near, above].map(bandCell);
 }
 
 function iceCell(area, now) {
@@ -78,9 +86,9 @@ function behindTable(row) {
       line("snow_3d_mm", (c) => say.snow(c.behind.snow_3d_mm)),
       line("rain_mm", (c) => say.rain(c.behind.rain_mm)),
       line("t", (c) => say.temps(c.behind.t_min_c, c.behind.t_max_c)),
-      line("wind_mean_ms", (c) => say.wind(c.behind.wind_mean_ms)),
+      line("wind", (c) => say.wind(c.behind.wind_mean_ms, c.behind.wind_max_ms)),
       line("on_ground_mm", (c) => say.water(c.behind.on_ground_mm)),
-      line("range", (c) => (c.storm.low ? say.range(c.storm.low, c.storm.high) : copy.WHY[c.storm.why] ?? "")),
+      line("range", (c) => (c.storm.level ? say.range(c.storm.low, c.storm.high) : copy.WHY[c.storm.why])),
       line("problems", (c) => say.problems(c.problems))));
 }
 
@@ -88,7 +96,7 @@ function week(row) {
   if (!row.week.length) return null;
   return h("div", { class: "av-week" }, h("h4", {}, copy.behind.week), h("ol", {}, row.week.map((d) => {
     const top = view.dayTop(d);
-    return h("li", {}, h("span", {}, dayLabel(d.day)), top ? badge(top, true) : h("i", {}, copy.WHY.bare),
+    return h("li", {}, h("span", {}, dayLabel(d.day)), top ? badge(top, true) : h("i", {}, copy.WHY[Object.values(d.bands)[0].storm.why]),
       top ? h("span", { class: "vh" }, `${top} ${copy.SCALE[top]}`) : null);
   })));
 }
@@ -115,28 +123,27 @@ function areaRows(row, day, now) {
     },
   }, h("span", {}, row.name), chevron());
   return [
-    h("tr", { class: "av-area" }, h("th", { scope: "row" }, toggle), row.cells.map(bandCell), iceCell(row.area, now)),
+    h("tr", { class: "av-area" }, h("th", { scope: "row" }, toggle, h("small", { class: "av-label" }, copy.board.label)), bandCells(row.cells), iceCell(row.area, now)),
     more,
   ];
 }
 
 function boardTable(b, now) {
   return h("table", { class: "av-board" },
-    h("caption", {}, h("strong", {}, copy.board.caption), " ", h("span", {}, copy.LABEL)),
+    h("caption", {}, h("strong", {}, copy.board.caption)),
     h("thead", {}, h("tr", {}, h("th", { scope: "col" }, copy.board.area),
       view.BANDS.map((band) => h("th", { scope: "col" }, copy.BANDS[band])), h("th", { scope: "col" }, copy.board.ice))),
     h("tbody", {}, b.rows.flatMap((row) => areaRows(row, b.day, now))));
 }
 
-const daySwitch = () => h("div", { class: "bands" }, h("span", { class: "label", id: "day-label" }, copy.page.days),
+const daySwitch = (b) => h("div", { class: "bands" }, h("span", { class: "label", id: "day-label" }, copy.page.days),
   h("div", { class: "seg", role: "group", "aria-labelledby": "day-label" }, [false, true].map((later) => h("button", {
     type: "button", "data-day": later ? "tomorrow" : "today", "aria-pressed": String(tomorrow === later),
     onclick() {
       tomorrow = later;
       draw();
-      app.querySelector(`[data-day="${later ? "tomorrow" : "today"}"]`).focus();
     },
-  }, later ? copy.page.tomorrow : copy.page.today))));
+  }, later ? copy.page.tomorrow(view.after(b.today, 1)) : copy.page.today(b.today)))));
 
 const notice = () => h("div", { class: "notice", role: "note" }, h("div", { class: "wrap" }, h("div", { class: "words" },
   h("p", {}, h("strong", {}, copy.NOTICE), " ", copy.page.centerBefore, h("a", { href: copy.CENTER_URL }, copy.CENTER_LINK), copy.page.centerAfter),
@@ -151,7 +158,7 @@ function frame(b, ...content) {
       h("div", { class: "head" },
         h("div", { class: "title" }, h("h1", {}, copy.page.heading), h("p", { class: "sub" }, copy.page.sub),
           b?.newest ? h("p", { class: "newest" }, copy.page.newest(b.newest)) : null),
-        b ? daySwitch() : null))),
+        b ? daySwitch(b) : null))),
     notice(),
     h("main", { class: "wrap", id: "main" }, content),
   );
@@ -171,17 +178,27 @@ function about() {
       h("p", {}, h("a", { href: copy.credits.sisterUrl }, copy.credits.sister))));
 }
 
+/** Draw again without taking the keyboard from where it is, and say the headline when it has changed. */
 function draw() {
-  if (!docs) return frame(null, h("p", { class: "hint", role: "status" }, copy.page.loading));
+  const held = document.activeElement?.closest?.("[aria-controls], [data-day]");
+  const key = held && (held.dataset.day ? `[data-day="${held.dataset.day}"]` : `[aria-controls="${held.getAttribute("aria-controls")}"]`);
+  paint();
+  if (key) app.querySelector(key)?.focus({ preventScroll: true });
+  const says = app.querySelector("main h2, [role=alert]")?.textContent ?? "";
+  if (docs && status.textContent !== says) status.textContent = says;
+}
+
+function paint() {
+  if (!docs) return frame(null, h("p", { class: "hint" }, copy.page.loading));
   const now = new Date();
   const b = view.board(areas, docs, { now, tomorrow });
   if (!b.newest) return frame(null, h("p", { class: "call", role: "alert" }, copy.page.noFiles), about());
   const f = view.facts(b);
-  const says = b.old ? copy.page.old(b.age) : b.notYet ? copy.board.notYet : copy.board.top(b.top, b.topAreas, b.topAreas.length === areas.length, tomorrow);
+  const says = b.old ? copy.page.old(b.age) : b.notYet ? copy.board.notYet : copy.board.top(b.top, b.topAreas, b.topAreas.length === areas.length, tomorrow, b.silent);
   return frame(b,
     h("section", { class: "plate av-plate", "data-old": b.old },
-      h("p", { class: "av-day" }, copy.page.runs(dayLabel(b.day))),
-      h("div", { role: "status" }, h("h2", {}, says)),
+      h("p", { class: "av-day" }, copy.page.runs(b.span)),
+      h("h2", {}, says),
       b.old ? null : h("p", { class: "av-means" }, copy.board.topMeans(report.rules)),
       b.anyLow ? h("p", { class: "av-lowwarn", role: "note" }, badge(1, true), h("span", {}, copy.LOW_WARNING)) : null,
       f ? [h("h3", {}, copy.summary.heading), h("ul", { class: "av-short" }, copy.summary.lines(f).map((line) => h("li", {}, line)))] : null,
@@ -190,12 +207,23 @@ function draw() {
 }
 
 async function read() {
-  const files = await Promise.all(areas.map(({ area }) => getJson(LEVELS_URL, `level/${area}/latest.json`).catch(() => null)));
+  const ice = loadOverview().catch(() => overview);
+  const files = await Promise.all(areas.map(({ area }) =>
+    getJson(LEVELS_URL, `level/${area}/latest.json`).then((doc) => (view.whole(doc) ? doc : null)).catch(() => null)));
   docs = Object.fromEntries(areas.map(({ area }, k) => [area, files[k] ?? docs?.[area] ?? null]));
-  overview = await loadOverview().catch(() => overview);
+  draw();
+  overview = await ice;
   draw();
 }
 
+document.body.append(status);
 draw();
 read();
 setInterval(read, REFRESH_MS);
+// a tab that was asleep shows what it had until it is looked at again
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && docs) {
+    draw();
+    read();
+  }
+});

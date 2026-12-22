@@ -340,8 +340,9 @@ def cmd_avy_run(args, cfg):
                 ahead = live.forecast_rows(rows[-1].valid, last, partial(feed.row, area))
                 doc = live.document(area, rows, ahead, now, heights[area], ground, judges, forests, stamp, cfg, params)
                 live.write(args.out, doc)
-            except (ValueError, OSError, hrrr.GridChanged) as e:
-                print(f"socal-snow: {area}: {e}", file=sys.stderr)
+            # a points file with a broken hour raises a KeyError or TypeError, and the other areas still have theirs
+            except (ValueError, OSError, KeyError, TypeError, hrrr.GridChanged) as e:
+                print(f"socal-snow: {area}: {type(e).__name__}: {e}", file=sys.stderr)
                 failed = True
                 continue
             print(f"{area}: {len(doc['days'])} days, {len(ahead)} forecast hours", flush=True)

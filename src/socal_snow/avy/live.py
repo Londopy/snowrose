@@ -5,11 +5,12 @@ that have been come from the points archive and the rest from the forecast."""
 
 import json
 import os
-from datetime import datetime, timedelta, timezone
+import sys
+from datetime import date, datetime, timedelta, timezone
 
 import numpy as np
 
-from .. import config
+from .. import config, dangerindex
 from ..files import write_atomic
 from ..times import format_time
 from . import daytable, features, members, shown, snowstore
@@ -36,10 +37,15 @@ def ends(day, cfg):
 
 
 def forecast_rows(newest, last, fetch):
-    """The rows after the newest analysed hour as far as last, or as far as there are any."""
+    """The rows after the newest analysed hour as far as last, or as far as they can be had."""
     rows = []
     while newest + (len(rows) + 1) * HOUR <= last:
-        row = fetch(newest + (len(rows) + 1) * HOUR)
+        valid = newest + (len(rows) + 1) * HOUR
+        try:
+            row = fetch(valid)
+        except OSError as e:
+            print(f"socal-snow: the forecast stops before {format_time(valid)}: {e}", file=sys.stderr)
+            break
         if row is None:
             break
         rows.append(row)
@@ -76,9 +82,10 @@ def _said(call, old):
 def document(area, rows, ahead, now, heights, ground_m, judges, forests, stamp, cfg, params):
     """What is shown for an area. rows are the season's analysed hours and ahead the forecast ones
     after them; judges are the levels to work out, by name; forests name the problems."""
-    newest = rows[-1].valid
+    # in an outage the archive goes on with an older cycle's forecasts, and those hours are not news
+    newest = min(rows[-1].valid, max(r.cycle for r in rows) + HOUR)
     reached = daytable.bands(heights)
-    leads = [0] * (len(rows) - 1) + [k + 1 for k in range(len(ahead))]
+    leads = [max(0, round((r.valid - newest) / HOUR)) for r in (rows + ahead)[1:]]
     found = members.member_days(rows + ahead, ground_m, np.array([h for _, h in reached]), cfg, params, cfg.avy.day_start_h, leads)
     tables = [daytable.text(days, reached) for days in found]
     calls = {name: {(c.day, c.band): c for c in shown.area(tables, judge, cfg)} for name, judge in judges.items()}
@@ -103,6 +110,7 @@ def document(area, rows, ahead, now, heights, ground_m, judges, forests, stamp, 
     return {
         "schema": 1,
         "notice": config.NOTICE,
+        "label": dangerindex.LABEL,
         "area": area,
         "issued": format_time(now),
         "newest": format_time(newest),
@@ -116,12 +124,19 @@ def document(area, rows, ahead, now, heights, ground_m, judges, forests, stamp, 
     }
 
 
+def _keep(path, day, doc, text):
+    """Write a file for a day unless there is one, or the weather was too old to give the day a level."""
+    bands = next((d["bands"] for d in doc["days"] if d["day"] == day), {})
+    if not os.path.exists(path) and any(b["storm"]["why"] != "old" for b in bands.values()):
+        write_atomic(path, text)
+
+
 def write(out_dir, doc):
-    """The newest file, and the first one of each day kept as it was."""
+    """The newest file, the first one of each day under way, and the first to reach the end of the
+    day after, both kept as they were."""
     folder = os.path.join(str(out_dir), "level", doc["area"])
     text = json.dumps(doc, separators=(",", ":")) + "\n"
-    kept = os.path.join(folder, f"{doc['today']}.json")
-    if not os.path.exists(kept) and any(d["day"] == doc["today"] for d in doc["days"]):
-        write_atomic(kept, text)
+    tomorrow = (date.fromisoformat(doc["today"]) + DAY).isoformat()
+    _keep(os.path.join(folder, f"{doc['today']}.json"), doc["today"], doc, text)
+    _keep(os.path.join(folder, f"{tomorrow}-ahead.json"), tomorrow, doc, text)
     write_atomic(os.path.join(folder, "latest.json"), text)
-
