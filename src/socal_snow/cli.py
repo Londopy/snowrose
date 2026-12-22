@@ -287,11 +287,15 @@ def _snow_looks(data_dir, tables, cfg):
     return pairs, settings
 
 
+def _part(share):
+    return "none" if share is None else f"{share:.1%}"
+
+
 def cmd_avy_snowstore(args, cfg):
     pairs, settings = _snow_looks(args.archive, _tables(args.days, config.area_names(cfg)), cfg)
     checks = {k / 10: snowstore.check(pairs, k / 10, settings, cfg) for k in range(5, 31)}
     for melt, c in checks.items():
-        print(f"{melt:.1f} mm: " + ", ".join(f"{t} keeps {v['kept']:.1%} of {v['snow']}, finds {v['found']:.1%} of {v['bare']} bare" for t, v in c.items()))
+        print(f"{melt:.1f} mm: " + ", ".join(f"{t} keeps {_part(v['kept'])} of {v['snow']}, finds {_part(v['found'])} of {v['bare']} bare" for t, v in c.items()))
     print(f"fastest that keeps {cfg.avy.melt_keep:.0%}: {snowstore.fastest(checks, cfg.avy.melt_keep)}; set to {cfg.avy.melt_mm_per_c_day}")
 
 
@@ -301,10 +305,12 @@ def cmd_avy_socal_report(args, cfg):
     forest = Forest.load(os.path.join(args.model, "level.npz"))
     with open(os.path.join(args.model, "model.json"), encoding="utf-8") as f:
         made = json.load(f)
+    with open(args.index, encoding="utf-8") as f:
+        index = json.load(f)["skill"]["index"]
     pairs, settings = _snow_looks(args.archive, each[0], cfg)
     r = socalreport.build(
         {area: [tables[area] for tables in each] for area in each[0]}, forest, made, events.load_events(cfg=cfg),
-        snowstore.check(pairs, cfg.avy.melt_mm_per_c_day, settings, cfg), cfg,
+        snowstore.check(pairs, cfg.avy.melt_mm_per_c_day, settings, cfg), index, cfg,
     )  # fmt: skip
     write_atomic(os.path.join(args.out, "avy-socal.md"), socalreport.markdown(r))
     write_atomic(os.path.join(args.out, "avy-socal.json"), json.dumps(r, indent=1) + "\n")
@@ -648,6 +654,7 @@ def main(argv=None):
     p.add_argument("--members", required=True, help="folder from avy-members")
     p.add_argument("--archive", required=True, help="folder holding snowcover/")
     p.add_argument("--model", default=AVY_MODEL, help="folder from avy-train --models")
+    p.add_argument("--index", default=os.path.join("docs", "index.json"), help="index.json from index-report, for its score")
     p.add_argument("--out", required=True, help="folder to write avy-socal.md and avy-socal.json into")
     p.set_defaults(run=cmd_avy_socal_report)
     p = sub.add_parser("avy-norway-archive", help="archive MET Norway's past weather at those cells, skipping months already there")

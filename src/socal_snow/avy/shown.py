@@ -61,8 +61,10 @@ def _sum(v, n):
 def _floored(s, cfg):
     """The days a band may not read 1: the index's floors, as far as a day's totals carry them."""
     i, v = cfg.index, s.values
-    storm = _sum(v["snow_mm"], i.snow_floor_h // 24) >= i.snow_floor_mm
-    windy = (v["wind_max_ms"] >= i.wind_floor_ms) & (_sum(v["snow_mm"], WEEK) >= i.wind_floor_dry_mm)
+    window = i.snow_floor_h // 24
+    storm = _sum(v["snow_mm"], window) >= i.snow_floor_mm
+    blown = (v["wind_max_ms"] >= i.wind_floor_ms) & (_sum(v["snow_mm"], WEEK) >= i.wind_floor_dry_mm)
+    windy = _sum(blown, window) > 0
     rain = v["rain_mm"] >= i.rain_floor_mm
     first_thaw, waiting = np.zeros(len(storm), bool), False
     for k, thaw in enumerate(v["thaw_h"] > 0):

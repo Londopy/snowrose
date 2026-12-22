@@ -154,8 +154,8 @@ consortium.
 Norwegian danger ratings: Varsler fra Snøskredvarslingen i Norge og [www.varsom.no](https://www.varsom.no)
 ([NLOD](https://data.norge.no/nlod/)). The weather for them is the [Norwegian Meteorological
 Institute's](https://www.met.no) NORA3 hindcast (CC BY 4.0), changed into daily values. The model
-in `src/socal_snow/avy/data/norway-model/` was trained on both; the ratings themselves are not in
-this repo.
+in `src/socal_snow/avy/data/norway-model/` was trained on both, with each region's rating assigned to
+treeline bands; the ratings themselves are not in this repo.
 
 ## License
 

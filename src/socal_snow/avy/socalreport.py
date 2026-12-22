@@ -5,7 +5,7 @@ from dataclasses import asdict
 
 import numpy as np
 
-from .. import config
+from .. import config, dangerindex
 from ..hindcast.report import _count, _hits, _share, _signed
 from . import incidents, shown
 from .daytable import winter_of
@@ -59,9 +59,10 @@ def _verdict(model, storm):
     return "ahead of" if model["skill"] > storm["skill"] else "behind"
 
 
-def build(tables, forest, made, events, snow_check, cfg):
+def build(tables, forest, made, events, snow_check, index, cfg):
     """Everything the report says. tables holds each area's daily table for every member; made is
-    the model's own model.json; snow_check is what snowstore.check found."""
+    the model's own model.json; snow_check is what snowstore.check found and index the danger
+    index's score from its own report."""
     judges = {"storm": shown.storm(made["storm_levels"]), "model": shown.model(forest)}
     calls = {name: {a: shown.area(t, judge, cfg) for a, t in tables.items()} for name, judge in judges.items()}
     snow = {a: {} for a in tables}
@@ -87,7 +88,8 @@ def build(tables, forest, made, events, snow_check, cfg):
     i, a, h = cfg.index, cfg.avy, cfg.hindcast
     return {
         "notice": config.NOTICE,
-        "model": {k: made[k] for k in ("source", "learned_with", "inputs", "verdict")},
+        "label": dangerindex.LABEL,
+        "model": {**{k: made[k] for k in ("source", "learned_with", "inputs")}, "verdict_there": made["verdict"]},
         "rules": {"members": cfg.ensemble.members, "percentile": i.percentile, "no_index_spread": i.no_index_spread,
                   "storm_levels": {b: list(p) for b, p in made["storm_levels"].items()}, "storm_mm": h.baseline_storm_mm,
                   "storm_window_days": h.baseline_window_days, "storm_flag_days": h.baseline_flag_days,
@@ -96,7 +98,7 @@ def build(tables, forest, made, events, snow_check, cfg):
                   "wind_floor_ms": i.wind_floor_ms},
         "snow_check": snow_check,
         "verdict": _verdict(skills["model"], skills["storm"]),
-        "skill": skills,
+        "skill": skills | {"index": index},
         "outcomes": outcomes,
         "all": {name: _tally(found) for name, found in every.items()},
         "by_area": {name: {a: _tally(found) for a, found in by_area.items()} for name, by_area in calls.items()},
@@ -128,6 +130,10 @@ def _shown_text(by_band):
     return "; ".join(f"{BANDS[b]} {', '.join(one(d) for d in days)}" for b, days in by_band.items()) or "nothing"
 
 
+def _missed(share):
+    return _share(None if share is None else 1 - share)
+
+
 def markdown(r):
     rules, check = r["rules"], r["snow_check"]
     head = "| | band-days | 1 | 2 | 3 | 4 | 5 | bare ground | too far apart |"
@@ -137,6 +143,8 @@ def markdown(r):
         "# An avalanche level for Southern California, tried on ten winters",
         "",
         f"> **{r['notice']}**",
+        ">",
+        f"> **{r['label']}**",
         "",
         opening(r),
         "",
@@ -145,12 +153,14 @@ def markdown(r):
         "",
         "## How a level is made",
         "",
-        f"- The storm rule comes first, because nothing tried so far has done better here. {rules['storm_mm']:.0f} mm of snow water in {rules['storm_window_days']} days flags that day and the next {rules['storm_flag_days']}. A quiet day and a flagged one get the pair of levels that fits Norway's published above treeline ratings best: {pairs}. It never says 1.",
-        "- A first run fitted a pair to each band, and showed 4 below treeline when it showed 3 above. Norway's lower ratings only exist on days the danger reached that low, so they run high. The change to one pair came after seeing that run; it caught the same avalanches.",
+        f"- The storm rule comes first, because the model did worse than it here. {rules['storm_mm']:.0f} mm of snow water in {rules['storm_window_days']} days flags that day and the next {rules['storm_flag_days']}. A quiet day and a flagged one get the pair of levels that fits Norway's published above treeline ratings best: {pairs}. Those are the only levels it has: never 1, 4 or 5, however big the storm.",
+        "- A first run fitted a pair to each band, and showed 4 below treeline when it showed 3 above. Norway's lower ratings only exist on days the danger reached that low, so they run high. The change to one pair came after seeing that run. It could not change what counts as caught, since 3 and 4 both do.",
         "- The model beside it learned from Norway's published ratings and weather, not from here. See the credits in the README.",
         f"- Each is worked out {rules['members']} times with slightly different weather. The level shown is the one {rules['percentile']}% of the way up, so doubt raises it. When the levels a fifth of the way in from each end are {rules['no_index_spread']} or more apart there is none.",
-        f"- It may not read 1 with {rules['snow_floor_mm']:.0f} mm of new snow water in {rules['snow_floor_h']} hours, with rain, with wind of {rules['wind_floor_ms']:.0f} m/s and snow in the last week, or on the first day above freezing after such a snowfall.",
-        f"- Bare ground has no level. Snow on the ground is what fell less {rules['melt_mm_per_c_day']} mm for each degree of the day's mean above freezing; under {rules['bare_mm']:.0f} mm is bare. The melt was set on satellite pictures, as the fastest that keeps snow on at least {rules['melt_keep']:.0%} of the looks where shaded slopes had it, so it errs toward showing a level on bare ground.",
+        f"- It may not read 1 with {rules['snow_floor_mm']:.0f} mm of new snow water in {rules['snow_floor_h']} hours, with rain, in the 48 hours after wind of {rules['wind_floor_ms']:.0f} m/s on snow less than a week old, or on the first day above freezing after such a snowfall.",
+        f"- Bare ground has no level. Snow on the ground is what fell less {rules['melt_mm_per_c_day']} mm for each degree of the day's mean above freezing; under {rules['bare_mm']:.0f} mm is bare. The melt was set on satellite pictures, as the fastest that keeps snow on at least {rules['melt_keep']:.0%} of the looks where shaded slopes had it. Even so, by the scene classification it calls bare {_missed(check['classification']['kept'])} of the looks where shaded slopes had snow, and shows a level on {_missed(check['classification']['found'])} of the bare ones. No level does not mean no snow.",
+        "- A 1 would mean only that nothing here saw a reason for more. It does not mean safe: the model cannot see cornices, gully cross-loading, a weak layer it missed, or rockfall, and ice is a separate hazard.",
+        "- The weather is close to what happened, up to the morning after each day. A level made ahead of the day knows less.",
         "- Levels are for a whole area and treeline band. Areas that are forested to the top have only the lowest band.",
         "- The model's misses had been looked at before the rules on this page were written. Nothing was changed to turn them into hits.",
         "",
@@ -165,6 +175,12 @@ def markdown(r):
         s = r["skill"][name]
         if s["events"]:
             out.append(f"| {label} | {s['events']} | {s['hits']} | {_hits(s['expected'])} | {_signed(s['skill'])} | {_hits(s['expected_any_date'])} | {_signed(s['skill_any_date'])} |")
+    s = r["skill"]["index"]
+    out += [
+        f"| [danger index](index.md), by peak | {s['events']} | {s['hits']} | {_hits(s['expected'])} | {_signed(s['skill'])} | {_hits(s['expected_any_date'])} | {_signed(s['skill_any_date'])} |",
+        "",
+        "The danger index is the snowpack model's, scored on the peaks an avalanche was on and not on the whole area, so its chances are not quite the same.",
+    ]
     out += ["", "| avalanche | storm rule | model | the storm rule showed | the model showed |", "|---|---|---|---|---|"]
     tested = [o for o in r["outcomes"] if not o["why"]]
     for o in tested:
@@ -179,5 +195,7 @@ def markdown(r):
             "| way of telling snow | looks with snow | had snow here too | bare looks | bare here too |", "|---|---|---|---|---|"]  # fmt: skip
     for test, c in check.items():
         out.append(f"| {test} | {c['snow']} | {_share(c['kept'])} | {c['bare']} | {_share(c['found'])} |")
+    out += ["", "A look is one scene's view of an area's shaded slopes at one height. Snow means at least half of what it could see, bare means none; looks in between are in neither count. "
+            "Most bare looks come before a winter's first snow, when any melt would pass."]
     out += ["", "Contains modified Copernicus Sentinel data 2016-2026, processed by ESA.", ""]
     return "\n".join(out)

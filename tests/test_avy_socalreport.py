@@ -13,6 +13,7 @@ from tests.avytables import table
 CFG = config.load_config()
 MADE = {"source": "norway", "learned_with": "x", "inputs": "y", "verdict": "better", "storm_levels": {"below": [2, 3], "above": [2, 3]}}
 CHECK = {t: {"snow": 100, "kept": 0.96, "bare": 50, "found": 0.99} for t in ("classification", "index")}
+INDEX = {"events": 7, "hits": 7, "expected": 5.6, "expected_any_date": 4.3, "skill": 0.2, "skill_any_date": 0.38}
 COLD = {"snow_mm": 6.0}
 START = "2017-01-01"
 
@@ -42,13 +43,13 @@ def winter(**storms):
 
 
 def build(tables, found, cut=20):
-    return socalreport.build(tables, forest(cut), MADE, found, CHECK, CFG)
+    return socalreport.build(tables, forest(cut), MADE, found, CHECK, INDEX, CFG)
 
 
 def test_each_method_is_scored_on_what_it_would_have_shown():
     # two days hold the storm of the 20th, so the rule flags the 20th to 23rd; the model shows 3 on the 20th alone
     r = build({"baldy": members(winter(d20={"snow_mm": 40.0}))}, [event("2017-01-20"), event("2017-01-23")])
-    assert {k: v["hits"] for k, v in r["skill"].items()} == {"storm_alone": 2, "storm": 2, "model_alone": 1, "model": 1}
+    assert {k: v["hits"] for k, v in r["skill"].items() if k != "index"} == {"storm_alone": 2, "storm": 2, "model_alone": 1, "model": 1}
     assert [o["status"]["model"] for o in r["outcomes"]] == ["hit", "miss"]
     assert r["verdict"] == "behind" and "is behind the storm rule: 1 caught" in socalreport.opening(r)
     assert "too few to rank them by" in socalreport.opening(r)
@@ -56,7 +57,7 @@ def test_each_method_is_scored_on_what_it_would_have_shown():
 
 def test_what_the_other_members_say_reaches_the_shown_level_only():
     r = build({"baldy": members(winter(d20={"snow_mm": 10.0}), winter(d20={"snow_mm": 40.0}))}, [event("2017-01-20")])
-    assert {k: v["hits"] for k, v in r["skill"].items()} == {"storm_alone": 0, "storm": 1, "model_alone": 0, "model": 1}
+    assert {k: v["hits"] for k, v in r["skill"].items() if k != "index"} == {"storm_alone": 0, "storm": 1, "model_alone": 0, "model": 1}
 
 
 def test_a_method_ahead_and_one_level_are_said_so():
@@ -107,6 +108,8 @@ def test_the_text_says_what_it_is_and_what_it_found():
     assert "| 2017-01-23-baldy | hit | miss | below treeline 3, 3, 2; above treeline 3, 3, 2 | below treeline 2, 2, 2; above treeline 2, 2, 2 |" in text
     assert "2016-01-01-baldy was not tested" in text
     assert "below treeline 2 and 3" in text and "| baldy | 114 |" in text and "| 2016-17 | 114 |" in text
+    assert "| [danger index](index.md), by peak | 7 | 7 | 5.6 | +0.20 | 4.3 | +0.38 |" in text
+    assert "MODEL INDEX - simulated, not a forecast" in text and "does not mean safe" in text
     assert "nan" not in text and "None" not in text
 
 
@@ -117,9 +120,11 @@ def test_the_command_reads_the_members_and_writes_the_report(tmp_path, monkeypat
         (tmp_path / "in" / f"{m:02d}" / "baldy.csv").write_text(text, encoding="utf-8")
     forest(20).save(tmp_path / "level.npz")
     (tmp_path / "model.json").write_text(json.dumps(MADE), encoding="utf-8")
-    argv = ["avy-socal-report", "--members", str(tmp_path / "in"), "--archive", str(tmp_path), "--model", str(tmp_path), "--out", str(tmp_path / "out")]
+    (tmp_path / "index.json").write_text(json.dumps({"skill": {"index": INDEX}}), encoding="utf-8")
+    argv = ["avy-socal-report", "--members", str(tmp_path / "in"), "--archive", str(tmp_path), "--model", str(tmp_path), "--out", str(tmp_path / "out"),
+            "--index", str(tmp_path / "index.json")]
     assert cli.main(argv) == 0
     r = json.loads((tmp_path / "out" / "avy-socal.json").read_text(encoding="utf-8"))
-    assert {k: v["hits"] for k, v in r["skill"].items()} == {"storm_alone": 0, "storm": 1, "model_alone": 0, "model": 1}
+    assert {k: v["hits"] for k, v in r["skill"].items() if k != "index"} == {"storm_alone": 0, "storm": 1, "model_alone": 0, "model": 1}
     assert r["snow_check"]["index"]["kept"] == 1.0
     assert "1 avalanche" in capsys.readouterr().out and (tmp_path / "out" / "avy-socal.md").exists()
