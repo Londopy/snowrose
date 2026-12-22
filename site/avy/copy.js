@@ -54,7 +54,7 @@ export const board = {
     return `The storm rule is at ${level} ${when} in ${all ? "every area" : list(areas)}.`;
   },
   topMeans: (r) =>
-    `It only knows storms: 2 means less than ${Math.round(inchesOfSnow(r.storm_mm))} inches of new snow in ${r.storm_window_days} days, 3 means that much or more, that day and the next ${r.storm_flag_days}. A 2 is not a check of the snow.`,
+    `It only knows storms: 2 means less than ${Math.round(inchesOfSnow(r.storm_mm))} inches of new snow in ${r.storm_window_days} days, 3 means that much or more, that day and the next ${r.storm_flag_days}. It never goes above 3, however big the storm, and a 2 is not a check of the snow.`,
   notYet: "The forecast does not reach the end of tomorrow yet. It usually does by late morning.",
 };
 
