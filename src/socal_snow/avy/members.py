@@ -48,6 +48,8 @@ def member_days(rows, ground_m, band_m, cfg, params, day_start_h=0, lead_h=None)
     """What weather.zone_days gives, for each member. lead_h is how far ahead of its cycle the
     hour ending at each row after the first is; none for hours that have been."""
     order = sorted(range(len(rows)), key=lambda k: rows[k].valid)
+    if lead_h is not None and len(lead_h) != len(rows) - 1:
+        raise ValueError(f"{len(lead_h)} leads for the {len(rows) - 1} hours between {len(rows)} rows")
     leads = [0] * len(rows) if lead_h is None else [0, *lead_h]
     hours = [
         _hour(rows[a], rows[b], ground_m, band_m, cfg, params, leads[b])
