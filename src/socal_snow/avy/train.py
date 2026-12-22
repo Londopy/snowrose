@@ -138,6 +138,11 @@ def storm_levels(flagged, level):
     return pairs[best] if scores[best] > 1e-9 else (common, common)
 
 
+def storm_pairs(ex):
+    """The storm rule's levels for a quiet day and a flagged one in each band, from every rating."""
+    return {str(b): storm_levels(ex.storm[ex.band == b], ex.level[ex.band == b]) for b in np.unique(ex.band)}
+
+
 def _storm_shown(ex, learn, test):
     """The storm rule's level for the rows to try, with a pair of levels for each band."""
     shown = np.zeros(test.sum(), int)

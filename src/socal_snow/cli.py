@@ -14,7 +14,7 @@ import numpy as np
 from socal_snowpack.params import load_params
 
 from . import config, ensemble, fieldobs, hrrr, overview, points, run, store, terrainmap, zones
-from .avy import daytable, features, incidents, join, labels, nora, norway, trainzones, treeline, varsom
+from .avy import daytable, features, incidents, join, labels, members, nora, norway, snowstore, socalreport, trainzones, treeline, varsom
 from .avy.forest import Forest
 from .feed import Feed
 from .hindcast import archive, coverreport, events, indexreport, report, snowcover, zonecells
@@ -27,6 +27,7 @@ CELLS = os.path.join(DATA, "hrrr_cells.json")
 AVY_CELLS = os.path.join(os.path.dirname(DATA), "avy", "data", "hrrr_cells.json")
 AVY_TREELINE = os.path.join(os.path.dirname(DATA), "avy", "data", "treeline.json")
 AVY_NORWAY = os.path.join(os.path.dirname(DATA), "avy", "data", "norway.json")
+AVY_MODEL = os.path.join(os.path.dirname(DATA), "avy", "data", "norway-model")
 AVY_NORWAY_TREELINE = os.path.join(os.path.dirname(DATA), "avy", "data", "norway_treeline.json")
 
 
@@ -258,6 +259,58 @@ def _moved(entry, by_m):
     return {"bands_m": {b: None if h is None else h + by_m for b, h in entry["bands_m"].items()}}
 
 
+def cmd_avy_members(args, cfg):
+    with open(AVY_TREELINE, encoding="utf-8") as f:
+        heights = json.load(f)
+    params = load_params()
+    for area, names in _socal_areas(args.area, cfg).items():
+        _, ground, _ = points.load_cells(CELLS, area, names)
+        reached = daytable.bands(heights[area])
+        rows = points.load_rows(args.data, area, *daytable.span(args.data, area))
+        found = members.member_days(rows, ground, np.array([h for _, h in reached]), cfg, params, cfg.avy.day_start_h)
+        for m, days in enumerate(found):
+            write_atomic(os.path.join(args.out, f"{m:02d}", f"{area}.csv"), daytable.text(days, reached))
+        print(f"{area}: {len(found)} members, {len(found[0]) // len(reached)} days", flush=True)
+
+
+def _snow_looks(data_dir, tables, cfg):
+    """Each area and band's daily series beside what the satellite saw of it, over every winter."""
+    settings = snowcover.load_settings()
+    with open(AVY_TREELINE, encoding="utf-8") as f:
+        heights = json.load(f)
+    pairs = []
+    for area, text in tables.items():
+        cells = load_tables(area, cfg).zones.cells
+        seen = [o for year in cfg.hindcast.winters for o in snowcover.load_winter(data_dir, area, year)]
+        for band, s in daytable.series(text).items():
+            pairs.append((s, snowstore.looks(seen, cells, heights[area]["bands_m"][band], settings, cfg)))
+    return pairs, settings
+
+
+def cmd_avy_snowstore(args, cfg):
+    pairs, settings = _snow_looks(args.archive, _tables(args.days, config.area_names(cfg)), cfg)
+    checks = {k / 10: snowstore.check(pairs, k / 10, settings, cfg) for k in range(5, 31)}
+    for melt, c in checks.items():
+        print(f"{melt:.1f} mm: " + ", ".join(f"{t} keeps {v['kept']:.1%} of {v['snow']}, finds {v['found']:.1%} of {v['bare']} bare" for t, v in c.items()))
+    print(f"fastest that keeps {cfg.avy.melt_keep:.0%}: {snowstore.fastest(checks, cfg.avy.melt_keep)}; set to {cfg.avy.melt_mm_per_c_day}")
+
+
+def cmd_avy_socal_report(args, cfg):
+    folders = [os.path.join(args.members, f"{m:02d}") for m in range(cfg.ensemble.members)]
+    each = [_tables(folder, config.area_names(cfg)) for folder in folders]
+    forest = Forest.load(os.path.join(args.model, "level.npz"))
+    with open(os.path.join(args.model, "model.json"), encoding="utf-8") as f:
+        made = json.load(f)
+    pairs, settings = _snow_looks(args.archive, each[0], cfg)
+    r = socalreport.build(
+        {area: [tables[area] for tables in each] for area in each[0]}, forest, made, events.load_events(cfg=cfg),
+        snowstore.check(pairs, cfg.avy.melt_mm_per_c_day, settings, cfg), cfg,
+    )  # fmt: skip
+    write_atomic(os.path.join(args.out, "avy-socal.md"), socalreport.markdown(r))
+    write_atomic(os.path.join(args.out, "avy-socal.json"), json.dumps(r, indent=1) + "\n")
+    print(socalreport.opening(r))
+
+
 def _write_days(folder, zone, text):
     write_atomic(os.path.join(folder, f"{zone}.csv"), text)
     hours = {line.split(",")[0]: int(line.split(",")[3]) for line in text.splitlines()[1:]}
@@ -342,7 +395,7 @@ def cmd_avy_train(args, cfg):
             os.remove(path)
     doc = {"notice": config.NOTICE, "models": [n for n, forest in models.items() if forest],
            "learned_with": train.LIBRARY, "source": args.source, "features": list(names), "rows": len(ex.level),
-           "inputs": made, "rules": r["rules"], "verdict": r["verdict"]}  # fmt: skip
+           "storm_levels": train.storm_pairs(ex), "inputs": made, "rules": r["rules"], "verdict": r["verdict"]}  # fmt: skip
     write_atomic(os.path.join(args.models, "model.json"), json.dumps(doc, indent=1) + "\n")
     print(trainreport.opening(r))
 
@@ -580,6 +633,21 @@ def main(argv=None):
     p.set_defaults(run=cmd_avy_train)
     p = sub.add_parser("avy-norway-points", help="pick the weather model cells that stand for each Norwegian region")
     p.set_defaults(run=cmd_avy_norway_points)
+    p = sub.add_parser("avy-members", help="write each SoCal area's daily weather for every member of the ensemble")
+    p.add_argument("--data", required=True, help="folder holding points/")
+    p.add_argument("--out", required=True, help="folder to write <member>/<area>.csv into")
+    p.add_argument("--area", action="append", help="an area; repeat for more (default: all)")
+    p.set_defaults(run=cmd_avy_members)
+    p = sub.add_parser("avy-snowstore", help="set the snow on the ground beside the satellite's, for a range of melts")
+    p.add_argument("--days", required=True, help="folder of <area>.csv from avy-days --set socal")
+    p.add_argument("--archive", required=True, help="folder holding snowcover/")
+    p.set_defaults(run=cmd_avy_snowstore)
+    p = sub.add_parser("avy-socal-report", help="show a level on every archived SoCal day and score it on the avalanches there")
+    p.add_argument("--members", required=True, help="folder from avy-members")
+    p.add_argument("--archive", required=True, help="folder holding snowcover/")
+    p.add_argument("--model", default=AVY_MODEL, help="folder from avy-train --models")
+    p.add_argument("--out", required=True, help="folder to write avy-socal.md and avy-socal.json into")
+    p.set_defaults(run=cmd_avy_socal_report)
     p = sub.add_parser("avy-norway-archive", help="archive MET Norway's past weather at those cells, skipping months already there")
     p.add_argument("--data", required=True, help="folder for <region>/<month>.npz")
     p.add_argument("--first-winter", type=int, required=True, help="the year it began in, 2016 or later")

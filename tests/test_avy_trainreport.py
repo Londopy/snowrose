@@ -209,6 +209,9 @@ def test_model_json_carries_the_verdict_the_hash_of_the_inputs_and_a_level_model
     assert made["inputs"] == trainreport.inputs_hash(labels.read_bytes(), TABLES, TABLES, TABLES)
     assert made["rows"] == len(EX.level) and made["learned_with"].startswith("scikit-learn ")
     assert Forest.load(models / "level.npz").classes.tolist() == sorted(set(EX.level.tolist()))
+    for band, (quiet, on) in made["storm_levels"].items():
+        assert (quiet, on) == train.storm_levels(EX.storm[EX.band == band], EX.level[EX.band == band])
+    assert set(made["storm_levels"]) == set(EX.band.tolist())
     assert "the model is no better than the storm rule" in capsys.readouterr().out
 
 

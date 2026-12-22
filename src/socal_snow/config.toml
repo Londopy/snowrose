@@ -117,6 +117,10 @@ trees = 300
 min_leaf_rows = 15
 max_leaves = 128
 seed = 20161101
+# snow on the ground, for telling bare ground; avy-snowstore sets the melt on the satellite record
+melt_mm_per_c_day = 1.2
+melt_keep = 0.95             # the scenes' snow the store has to keep on shaded slopes
+bare_mm = 10.0               # less snow water than this is bare, as in the snow cover check
 
 [norway]
 # MET Norway's NORA3 hindcast (CC BY 4.0), 3 km and hourly, and the avalanche service's ratings (NLOD)
