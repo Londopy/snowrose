@@ -132,7 +132,7 @@ def markdown(r):
     rules, check = r["rules"], r["snow_check"]
     head = "| | band-days | 1 | 2 | 3 | 4 | 5 | bare ground | too far apart |"
     line = "|---|---|---|---|---|---|---|---|---|"
-    pairs = "; ".join(f"{BANDS[b]} {q} and {on}" for b, (q, on) in rules["storm_levels"].items())
+    pairs = "; ".join(f"{BANDS[b]} {q} and {on}" for b in BANDS if b in rules["storm_levels"] for q, on in [rules["storm_levels"][b]])
     out = [
         "# An avalanche level for Southern California, tried on ten winters",
         "",
@@ -145,7 +145,8 @@ def markdown(r):
         "",
         "## How a level is made",
         "",
-        f"- The storm rule comes first, because nothing tried so far has done better here. {rules['storm_mm']:.0f} mm of snow water in {rules['storm_window_days']} days flags that day and the next {rules['storm_flag_days']}. A quiet day and a flagged one get the pair of levels that fits Norway's published ratings best: {pairs}.",
+        f"- The storm rule comes first, because nothing tried so far has done better here. {rules['storm_mm']:.0f} mm of snow water in {rules['storm_window_days']} days flags that day and the next {rules['storm_flag_days']}. A quiet day and a flagged one get the pair of levels that fits Norway's published above treeline ratings best: {pairs}. It never says 1.",
+        "- A first run fitted a pair to each band, and showed 4 below treeline when it showed 3 above. Norway's lower ratings only exist on days the danger reached that low, so they run high. The change to one pair came after seeing that run; it caught the same avalanches.",
         "- The model beside it learned from Norway's published ratings and weather, not from here. See the credits in the README.",
         f"- Each is worked out {rules['members']} times with slightly different weather. The level shown is the one {rules['percentile']}% of the way up, so doubt raises it. When the levels a fifth of the way in from each end are {rules['no_index_spread']} or more apart there is none.",
         f"- It may not read 1 with {rules['snow_floor_mm']:.0f} mm of new snow water in {rules['snow_floor_h']} hours, with rain, with wind of {rules['wind_floor_ms']:.0f} m/s and snow in the last week, or on the first day above freezing after such a snowfall.",
@@ -168,7 +169,7 @@ def markdown(r):
     tested = [o for o in r["outcomes"] if not o["why"]]
     for o in tested:
         out.append(f"| {o['id']} | {o['status']['storm']} | {o['status']['model']} | {_shown_text(o['shown']['storm'])} | {_shown_text(o['shown']['model'])} |")
-    out += ["", "Levels run from the day before to the day after.", ""]
+    out += ["", "Levels run over the days each avalanche was looked for on, a day either side of its date and more where the date is loose.", ""]
     out += [f"- {o['id']} was not tested: {o['why']}." for o in r["outcomes"] if o["why"]]
     for name, label in (("storm", "The storm rule"), ("model", "The model")):
         out += ["", f"## {label}, day by day", "", head, line, _levels_row("all", r["all"][name])]

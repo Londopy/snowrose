@@ -138,9 +138,16 @@ def storm_levels(flagged, level):
     return pairs[best] if scores[best] > 1e-9 else (common, common)
 
 
-def storm_pairs(ex):
-    """The storm rule's levels for a quiet day and a flagged one in each band, from every rating."""
-    return {str(b): storm_levels(ex.storm[ex.band == b], ex.level[ex.band == b]) for b in np.unique(ex.band)}
+def storm_pairs(ex, trusted=None):
+    """The storm rule's levels for a quiet day and a flagged one in each band, from every rating.
+    With a trusted band its pair stands for all of them."""
+    if trusted and trusted not in ex.band:
+        raise ValueError(f"no ratings for the {trusted} treeline band to take the storm rule's levels from")
+    pairs = {}
+    for band in np.unique(ex.band):
+        use = ex.band == (trusted or band)
+        pairs[str(band)] = storm_levels(ex.storm[use], ex.level[use])
+    return pairs
 
 
 def _storm_shown(ex, learn, test):

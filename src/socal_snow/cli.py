@@ -393,9 +393,11 @@ def cmd_avy_train(args, cfg):
             forest.save(path)
         elif os.path.exists(path):
             os.remove(path)
+    # Norway's level reaches the lower bands only on days the danger did, so those ratings run high
+    pairs = train.storm_pairs(ex, "above" if args.source == "norway" else None)
     doc = {"notice": config.NOTICE, "models": [n for n, forest in models.items() if forest],
            "learned_with": train.LIBRARY, "source": args.source, "features": list(names), "rows": len(ex.level),
-           "storm_levels": train.storm_pairs(ex), "inputs": made, "rules": r["rules"], "verdict": r["verdict"]}  # fmt: skip
+           "storm_levels": pairs, "inputs": made, "rules": r["rules"], "verdict": r["verdict"]}  # fmt: skip
     write_atomic(os.path.join(args.models, "model.json"), json.dumps(doc, indent=1) + "\n")
     print(trainreport.opening(r))
 
