@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import * as copy from "../avy/copy.js";
-import { after, board, dayNow, dayTop, iceOf } from "../avy/view.js";
+import { after, board, dayNow, dayTop, facts, iceOf } from "../avy/view.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const source = read("../avy/copy.js");
@@ -100,4 +100,37 @@ test("what the page says of itself agrees with the report", () => {
   assert.equal(all.storm.levels["1"], 0);
   assert.ok(skill.model.hits < skill.storm.hits);
   assert.match(copy.board.topMeans(rules), /less than 12 inches of new snow in 2 days/);
+});
+
+test("the summary says each number once, from the area that has it", () => {
+  const f = facts(show({ baldy, crest }));
+  // 224 mm of water on the Crest that day against 196 on Baldy
+  assert.deepEqual(f.snow, { name: "Angeles Crest", mm: 223.8 });
+  const lines = copy.summary.lines(f);
+  assert.match(lines[0], /^Most new snow in three days: 88\.1 in \(224 mm of water\), in Angeles Crest\.$/);
+  assert.match(lines.join(" "), /The model gives the same levels as the storm rule\./);
+  assert.doesNotMatch(lines.join(" "), /Rain|bare|undefined|NaN/);
+});
+
+test("the summary names rain, warmth, bare ground and where the methods differ", () => {
+  const warm = quiet(crest, (b) => {
+    Object.assign(b.behind, { rain_mm: 4, t_min_c: 1, snow_3d_mm: 0 });
+    b.model.level = 2;
+  });
+  const bare = quiet(baldy, (b) => {
+    b.behind.snow_3d_mm = 0;
+    b.storm = b.model = { level: 0, low: 2, high: 2, why: "bare" };
+  });
+  assert.deepEqual(copy.summary.lines(facts(show({ baldy: bare, crest: warm }))).filter((l) => !l.startsWith("Strongest")), [
+    "Almost no new snow in three days anywhere.",
+    "Rain at some heights in Angeles Crest.",
+    "Above freezing all day, night included, at some heights in Angeles Crest.",
+    "The model gives a different level from the storm rule in Angeles Crest.",
+    "3 of the 4 area heights count as bare ground.",
+  ]);
+});
+
+test("there is no summary of old weather or of nothing", () => {
+  assert.equal(facts(show({ baldy, crest }, { now: new Date("2023-02-26T02:01Z") })), null);
+  assert.equal(facts(show({ baldy: null, crest: null })), null);
 });

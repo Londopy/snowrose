@@ -63,3 +63,23 @@ export function iceOf(overview, area, now) {
   if (!found || (now - Date.parse(found.valid)) / HOUR > 6) return null;
   return { count: found.ice[0], of: found.ice[1] };
 }
+
+/** The numbers the summary is written from: where most snow fell, the wind there, the warmth, and where the two methods differ. */
+export function facts(b) {
+  const cells = b.rows.flatMap((r) => r.cells.filter((c) => c?.behind).map((c) => ({ ...c, name: r.name })));
+  if (!cells.length || b.old) return null;
+  const most = (key) => cells.reduce((top, c) => (c.behind[key] > top.behind[key] ? c : top));
+  const rated = cells.filter((c) => c.storm.level && c.model.level);
+  const snow = most("snow_3d_mm");
+  const wind = most("wind_mean_ms");
+  return {
+    snow: { name: snow.name, mm: snow.behind.snow_3d_mm },
+    wind: { name: wind.name, ms: wind.behind.wind_mean_ms },
+    rain: [...new Set(cells.filter((c) => c.behind.rain_mm >= 1).map((c) => c.name))],
+    warm: [...new Set(cells.filter((c) => c.storm.level && c.behind.t_min_c > 0).map((c) => c.name))],
+    differ: [...new Set(rated.filter((c) => c.storm.level !== c.model.level).map((c) => c.name))],
+    rated: rated.length,
+    bare: cells.filter((c) => c.storm.why === "bare").length,
+    of: cells.length,
+  };
+}

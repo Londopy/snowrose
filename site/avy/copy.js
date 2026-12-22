@@ -58,6 +58,21 @@ export const board = {
   notYet: "The forecast does not reach the end of tomorrow yet. It usually does by late morning.",
 };
 
+// the summary: one sentence a number, left out when there is nothing to say
+export const summary = {
+  heading: "In short",
+  lines: (f) => [
+    f.snow.mm < 1
+      ? "Almost no new snow in three days anywhere."
+      : `Most new snow in three days: ${fmt.snow(inchesOfSnow(f.snow.mm), f.snow.mm)}, in ${f.snow.name}.`,
+    `Strongest ridge wind over the day: ${fmt.speed(mph(f.wind.ms))}, over ${f.wind.name}.`,
+    f.rain.length ? `Rain at some heights in ${list(f.rain)}.` : null,
+    f.warm.length ? `Above freezing all day, night included, at some heights in ${list(f.warm)}.` : null,
+    !f.rated ? null : f.differ.length ? `The model gives a different level from the storm rule in ${list(f.differ)}.` : "The model gives the same levels as the storm rule.",
+    f.bare ? `${f.bare} of the ${f.of} area heights ${f.bare === 1 ? "counts" : "count"} as bare ground.` : null,
+  ].filter(Boolean),
+};
+
 export const behind = {
   heading: (area, day) => `${area}, ${day}`,
   rows: {

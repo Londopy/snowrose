@@ -176,6 +176,7 @@ function draw() {
   const now = new Date();
   const b = view.board(areas, docs, { now, tomorrow });
   if (!b.newest) return frame(null, h("p", { class: "call", role: "alert" }, copy.page.noFiles), about());
+  const f = view.facts(b);
   const says = b.old ? copy.page.old(b.age) : b.notYet ? copy.board.notYet : copy.board.top(b.top, b.topAreas, b.topAreas.length === areas.length, tomorrow);
   return frame(b,
     h("section", { class: "plate av-plate", "data-old": b.old },
@@ -183,6 +184,7 @@ function draw() {
       h("div", { role: "status" }, h("h2", {}, says)),
       b.old ? null : h("p", { class: "av-means" }, copy.board.topMeans(report.rules)),
       b.anyLow ? h("p", { class: "av-lowwarn", role: "note" }, badge(1, true), h("span", {}, copy.LOW_WARNING)) : null,
+      f ? [h("h3", {}, copy.summary.heading), h("ul", { class: "av-short" }, copy.summary.lines(f).map((line) => h("li", {}, line)))] : null,
       boardTable(b, now)),
     about());
 }
