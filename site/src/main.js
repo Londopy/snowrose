@@ -14,8 +14,10 @@ import { roseMark } from "./icons.js";
 import { applyPatterns, patterns } from "./patterns.js";
 import * as peakPage from "./peak.js";
 import { parse } from "./route.js";
+import { keep, kept } from "./store.js";
 import { clock, dateLabel } from "./time.js";
 import { archiveView, liveView } from "./view.js";
+import { arriveThrough, leaveThrough } from "./squall.js";
 
 const MINUTE_MS = 60e3;
 const FRESH_MS = 1600;
@@ -49,6 +51,7 @@ function frame(sections, area, top, ...content) {
   app.setAttribute("data-fresh", "");
   clearTimeout(settled);
   settled = setTimeout(() => app.removeAttribute("data-fresh"), FRESH_MS);
+  const read = noticeRead();
   app.replaceChildren(
     h("a", { class: "skip", href: "#main" }, copy.page.skip),
     patterns(),
@@ -59,12 +62,34 @@ function frame(sections, area, top, ...content) {
         area ? h("a", { class: "all", href: "./" }, copy.page.allAreas) : null,
         sections ? h("nav", { "aria-label": copy.page.sections }, links) : null),
       top)),
-    h("div", { class: "notice", role: "note" }, h("div", { class: "wrap" },
+    ...(read ? [...content, notice()] : [notice(), ...content]),
+  );
+}
+
+const NOTICE_MS = 7 * 24 * 60 * 60 * 1000;
+// "Got it" holds for a week, so a reader who comes back later meets the notice again
+const noticeRead = () => Date.now() - kept("notice", 0) < NOTICE_MS;
+
+// the notice is on every view; a reader who has said "Got it" finds it at the foot of the page instead of the top
+function notice() {
+  const read = noticeRead();
+  const box = h("div", { class: read ? "notice read" : "notice", role: "note" }, h("div", { class: "wrap" },
+    h("div", { class: "words" },
       h("p", {}, h("strong", {}, copy.NOTICE), " ", copy.page.centerBefore,
         h("a", { href: copy.CENTER_URL }, copy.CENTER_LINK), copy.page.centerAfter),
-      " ", h("p", {}, copy.CANNOT_SEE))),
-    ...content,
-  );
+      " ", h("p", {}, copy.CANNOT_SEE)),
+    read ? null : h("button", {
+      type: "button", class: "plain",
+      onclick() {
+        keep("notice", Date.now());
+        app.append(notice());
+        box.remove();
+        const main = app.querySelector("main");
+        main.tabIndex = -1;
+        main.focus({ preventScroll: true });
+      },
+    }, copy.page.gotIt)));
+  return box;
 }
 
 function plate(attrs, ...kids) {
@@ -185,4 +210,12 @@ window.addEventListener("popstate", () => {
   if (location.search !== shown) route();
 });
 
+// going into an area from the overview passes through a moment of snow
+app.addEventListener("click", (event) => {
+  const link = event.target.closest?.('a[href^="?peak="]');
+  const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.defaultPrevented;
+  if (link && plain && asked.view === "home") leaveThrough(link);
+});
+
 route();
+if (asked.view !== "home") arriveThrough();
