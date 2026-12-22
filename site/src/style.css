@@ -267,6 +267,42 @@ h3 {
   font-weight: 700;
 }
 
+.notice .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.notice .words {
+  flex: 1 1 18rem;
+}
+
+.notice button {
+  flex: none;
+  min-height: 2rem;
+  margin: 0;
+  padding: 0 0.875rem;
+  border-color: currentcolor;
+  background: transparent;
+  color: inherit;
+  font-size: 0.875rem;
+}
+
+/* once read it is fine print at the foot of the page */
+.notice.read {
+  --ring: var(--ink);
+  margin-top: 2rem;
+  border-top: 1px solid var(--line-2);
+  background: none;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+
+.notice.read strong {
+  font-weight: 600;
+}
+
 /* peak tabs and the head */
 .peaks {
   position: relative;
@@ -468,6 +504,8 @@ h1 {
 }
 
 /* cards */
+main:focus { outline: none; }
+
 main.wrap {
   display: flex;
   flex-direction: column;
@@ -550,6 +588,43 @@ h3 {
   gap: 1rem;
 }
 
+.depth {
+  margin-bottom: 1rem;
+  padding: 1.375rem;
+  background: var(--ice-tint);
+  border: 1px solid var(--ice-line);
+  border-radius: var(--ks-radius-lg);
+}
+
+.depth h3,
+.depth p {
+  margin: 0;
+}
+
+.depth dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0.75rem 0;
+}
+
+.depth dt {
+  color: var(--quiet);
+}
+
+.depth dd {
+  margin: 0;
+  font-family: var(--ks-font-display);
+  font-size: 1.5rem;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.depth .what {
+  color: var(--quiet);
+  font-size: 0.9375rem;
+}
+
 .card {
   display: flex;
   flex-direction: column;
@@ -563,6 +638,10 @@ h3 {
 
 .card p {
   margin: 0;
+}
+
+.card .what {
+  color: var(--quiet);
 }
 
 .kicker {
@@ -595,6 +674,37 @@ h3 {
   gap: 0.625rem;
   align-items: baseline;
   line-height: 1.45;
+}
+
+/* the planning section: one firm line, then four short blocks */
+.call {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.planblock {
+  margin-top: 1.5rem;
+  max-width: 44rem;
+}
+
+.planblock h3 {
+  margin: 0 0 0.625rem;
+}
+
+.planblock .what {
+  margin: 0.75rem 0 0;
+  color: var(--quiet);
+}
+
+.planblock li:not(:has(.dot))::before {
+  content: "";
+  flex: none;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: var(--line-2);
+  translate: 0 -0.2em;
 }
 
 .dot {
@@ -2296,6 +2406,33 @@ h3 {
     animation: fall 26s linear infinite;
   }
 
+  /* the way into an area: snow gathers over the overview, and blows clear of the peak's page */
+  .squall {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overflow: hidden;
+    background: linear-gradient(#0f1c26, #1d3447);
+    pointer-events: none;
+  }
+
+  .squall i {
+    position: absolute;
+    top: -10px;
+    border-radius: 50%;
+    background: var(--ks-on-dark);
+    opacity: 0.65;
+    animation: squall-fall linear infinite;
+  }
+
+  .squall.gather {
+    animation: squall-gather 0.3s ease-in both;
+  }
+
+  .squall.clear {
+    animation: squall-clear 0.9s cubic-bezier(0.5, 0, 0.6, 1) both;
+  }
+
   [data-fresh] .top :is(.newest, h1, .sub) {
     animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
   }
@@ -2414,7 +2551,37 @@ h3 {
   }
 }
 
+@keyframes squall-fall {
+  from {
+    transform: translate3d(0, -20px, 0);
+  }
+
+  to {
+    transform: translate3d(8vw, 105vh, 0);
+  }
+}
+
+@keyframes squall-gather {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes squall-clear {
+  30% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .squall {
+    display: none;
+  }
+
   *,
   *::before,
   *::after {

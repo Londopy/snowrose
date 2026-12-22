@@ -27,7 +27,7 @@ function palette() {
   const style = getComputedStyle(document.documentElement);
   const color = (name) => rgb(style.getPropertyValue(name));
   const fills = Object.fromEntries(Object.entries(FILLS)
-    .filter(([id]) => /^p-[slg]/.test(id))
+    .filter(([id]) => /^p-[slgw]/.test(id))
     .map(([id, fill]) => [id, faced(id, fill, patternsOn())])
     .map(([id, fill]) => [id, { ...fill, back: color(fill.back), ink: fill.ink && color(fill.ink) }]));
   return { fills, slope: [null, ...[1, 2, 3, 4].map((n) => fills[`p-g${n}`].back)] };
@@ -184,7 +184,8 @@ export function showMap(box, options) {
 
   function key() {
     const entries = mode === "slope" ? copy.map.slopeBins.map((label, i) => [`p-g${i + 1}`, label]) : options.key(mode);
-    keys.replaceChildren(legend(entries), h("p", { class: "hint" }, mode === "slope" ? copy.map.gentle : copy.map.outside));
+    keys.replaceChildren(legend(entries), h("p", { class: "hint" }, mode === "slope" ? copy.map.gentle : copy.map.outside),
+      mode === "depth" ? h("p", { class: "hint" }, copy.short.depth.note) : null);
   }
 
   function shade(next) {
