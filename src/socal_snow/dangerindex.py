@@ -72,14 +72,18 @@ def _nth(percent, members):
     return -(-percent * members // 100) - 1
 
 
+def ends(levels, cfg):
+    """The levels of the members a fifth of the way in from the bottom and from the top."""
+    ranked, up = np.sort(levels, axis=0), cfg.index.percentile
+    return ranked[_nth(100 - up, len(levels))], ranked[_nth(up, len(levels))]
+
+
 def index(levels, floored, stale, cfg):
     """The index in each zone, 0 where there is none: with stale weather, or with the members
     too far apart to name a level."""
     i = cfg.index
     if stale:
         return np.zeros(levels.shape[1:], int)
-    ranked = np.sort(levels, axis=0)
-    high = ranked[_nth(i.percentile, len(levels))]
-    low = ranked[_nth(100 - i.percentile, len(levels))]
+    low, high = ends(levels, cfg)
     shown = np.where(floored & (high == 1), 2, high)
     return np.where(high - low >= i.no_index_spread, 0, shown)

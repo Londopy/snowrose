@@ -1,0 +1,1404 @@
+{
+ "notice": "Experimental model run. Not validated against field observations. Not an avalanche forecast.",
+ "label": "MODEL INDEX - simulated, not a forecast",
+ "model": {
+  "source": "norway",
+  "learned_with": "scikit-learn 1.10.0",
+  "inputs": "40f868a8eebaf1a8ff61558ee1ac0e933271bc008258388e465fa64e7f14e068",
+  "verdict_there": "better"
+ },
+ "rules": {
+  "members": 20,
+  "percentile": 80,
+  "no_index_spread": 2,
+  "storm_levels": {
+   "above": [
+    2,
+    3
+   ],
+   "below": [
+    2,
+    3
+   ],
+   "near": [
+    2,
+    3
+   ]
+  },
+  "storm_mm": 30.0,
+  "storm_window_days": 2,
+  "storm_flag_days": 2,
+  "match_days": 1,
+  "min_events": 10,
+  "melt_mm_per_c_day": 1.2,
+  "melt_keep": 0.95,
+  "bare_mm": 10.0,
+  "snow_floor_mm": 15.0,
+  "snow_floor_h": 48,
+  "wind_floor_ms": 15.0
+ },
+ "snow_check": {
+  "classification": {
+   "snow": 3513,
+   "kept": 0.9561628237973242,
+   "bare": 363,
+   "found": 0.9889807162534435
+  },
+  "index": {
+   "snow": 3273,
+   "kept": 0.9767797128017109,
+   "bare": 317,
+   "found": 0.9936908517350158
+  }
+ },
+ "verdict": "behind",
+ "skill": {
+  "storm_alone": {
+   "events": 7,
+   "hits": 6,
+   "expected": 1.7019774822002671,
+   "expected_any_date": 1.3809371399308668,
+   "skill": 0.6140032168285333,
+   "skill_any_date": 0.6598661228670191
+  },
+  "storm": {
+   "events": 7,
+   "hits": 6,
+   "expected": 1.828288010533782,
+   "expected_any_date": 1.4815537916613324,
+   "skill": 0.5959588556380311,
+   "skill_any_date": 0.6454923154769526
+  },
+  "model_alone": {
+   "events": 7,
+   "hits": 4,
+   "expected": 1.8094877494259998,
+   "expected_any_date": 1.477336982033884,
+   "skill": 0.3129303215105715,
+   "skill_any_date": 0.3603804311380166
+  },
+  "model": {
+   "events": 7,
+   "hits": 4,
+   "expected": 2.022208148191879,
+   "expected_any_date": 1.64920998164981,
+   "skill": 0.2825416931154458,
+   "skill_any_date": 0.33582714547859854
+  },
+  "index": {
+   "events": 7,
+   "hits": 7,
+   "expected": 5.630977948454382,
+   "expected_any_date": 4.333094950010373,
+   "skill": 0.1955745787922311,
+   "skill_any_date": 0.38098643571280394
+  }
+ },
+ "outcomes": [
+  {
+   "id": "2005-02-baldy-bowl-slab",
+   "date": "2005-02-26",
+   "area": "baldy",
+   "summary": "A large slab avalanche in Baldy Bowl in February 2005, known from a photo dated 26 February; the day it released is not recorded.",
+   "why": "before November 2016, when usable HRRR weather starts",
+   "status": {
+    "storm_alone": "untested",
+    "storm": "untested",
+    "model_alone": "untested",
+    "model": "untested"
+   },
+   "shown": {}
+  },
+  {
+   "id": "2008-01-25-mountain-high",
+   "date": "2008-01-25",
+   "area": "wrightwood",
+   "summary": "Fatal avalanches in Sawmill Canyon and Government Canyon outside the Mountain High ski area, after a cold storm on a hard melt-freeze crust.",
+   "why": "before November 2016, when usable HRRR weather starts",
+   "status": {
+    "storm_alone": "untested",
+    "storm": "untested",
+    "model_alone": "untested",
+    "model": "untested"
+   },
+   "shown": {}
+  },
+  {
+   "id": "2017-01-26-baldy-bowl",
+   "date": "2017-01-26",
+   "area": "baldy",
+   "summary": "Hikers near the top of Baldy Bowl were carried down by an avalanche around midday and came to rest at about 9,000 ft; two or three were injured. No source says what set it off. The bowl's aspect is from the map, not the sources.",
+   "why": null,
+   "status": {
+    "storm_alone": "hit",
+    "storm": "hit",
+    "model_alone": "miss",
+    "model": "miss"
+   },
+   "shown": {
+    "storm": {
+     "below": [
+      {
+       "day": "2017-01-25",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2017-01-26",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2017-01-27",
+       "level": 2,
+       "why": null
+      }
+     ],
+     "near": [
+      {
+       "day": "2017-01-25",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2017-01-26",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2017-01-27",
+       "level": 2,
+       "why": null
+      }
+     ],
+     "above": [
+      {
+       "day": "2017-01-25",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2017-01-26",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2017-01-27",
+       "level": 2,
+       "why": null
+      }
+     ]
+    },
+    "model": {
+     "below": [
+      {
+       "day": "2017-01-25",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2017-01-26",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2017-01-27",
+       "level": 2,
+       "why": null
+      }
+     ],
+     "near": [
+      {
+       "day": "2017-01-25",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2017-01-26",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2017-01-27",
+       "level": 2,
+       "why": null
+      }
+     ],
+     "above": [
+      {
+       "day": "2017-01-25",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2017-01-26",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2017-01-27",
+       "level": 2,
+       "why": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "2020-04-24-san-jacinto-north-face",
+   "date": "2020-04-24",
+   "area": "jacinto",
+   "summary": "Two people on the Snow Creek route on San Jacinto's north face were struck by large loose wet avalanches in the afternoon and airlifted unhurt. They were at about 7,000 ft, below the terrain the model covers; the slides came down the face above them.",
+   "why": null,
+   "status": {
+    "storm_alone": "miss",
+    "storm": "miss",
+    "model_alone": "miss",
+    "model": "miss"
+   },
+   "shown": {
+    "storm": {
+     "below": [
+      {
+       "day": "2020-04-23",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2020-04-24",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2020-04-25",
+       "level": 2,
+       "why": null
+      }
+     ]
+    },
+    "model": {
+     "below": [
+      {
+       "day": "2020-04-23",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2020-04-24",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2020-04-25",
+       "level": 2,
+       "why": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "2021-03-13-baldy-bowl",
+   "date": "2021-03-13",
+   "area": "baldy",
+   "summary": "A hiker off-trail in Baldy Bowl at about 8,500 ft was caught in an avalanche on Saturday morning; six hikers were rescued. One report describes a human-triggered wind slab that stepped down to a dry loose slide. The bowl's aspect is from the map, not the sources.",
+   "why": null,
+   "status": {
+    "storm_alone": "hit",
+    "storm": "hit",
+    "model_alone": "miss",
+    "model": "miss"
+   },
+   "shown": {
+    "storm": {
+     "below": [
+      {
+       "day": "2021-03-12",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2021-03-13",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2021-03-14",
+       "level": 2,
+       "why": null
+      }
+     ],
+     "near": [
+      {
+       "day": "2021-03-12",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2021-03-13",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2021-03-14",
+       "level": 2,
+       "why": null
+      }
+     ],
+     "above": [
+      {
+       "day": "2021-03-12",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2021-03-13",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2021-03-14",
+       "level": 2,
+       "why": null
+      }
+     ]
+    },
+    "model": {
+     "below": [
+      {
+       "day": "2021-03-12",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2021-03-13",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2021-03-14",
+       "level": 2,
+       "why": null
+      }
+     ],
+     "near": [
+      {
+       "day": "2021-03-12",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2021-03-13",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2021-03-14",
+       "level": 2,
+       "why": null
+      }
+     ],
+     "above": [
+      {
+       "day": "2021-03-12",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2021-03-13",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2021-03-14",
+       "level": 2,
+       "why": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "2023-02-26-san-jacinto-north-face",
+   "date": "2023-02-26",
+   "area": "jacinto",
+   "summary": "A natural avalanche down San Jacinto's north face, photographed from Interstate 10 on a Sunday morning during a weekend of blizzard warnings. Nobody is believed to have been on the slope.",
+   "why": null,
+   "status": {
+    "storm_alone": "hit",
+    "storm": "hit",
+    "model_alone": "hit",
+    "model": "hit"
+   },
+   "shown": {
+    "storm": {
+     "below": [
+      {
+       "day": "2023-02-25",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-02-26",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-02-27",
+       "level": 3,
+       "why": null
+      }
+     ]
+    },
+    "model": {
+     "below": [
+      {
+       "day": "2023-02-25",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-02-26",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-02-27",
+       "level": 2,
+       "why": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "2023-03-01-baldy-road-movie-slope",
+   "date": "2023-03-01",
+   "area": "baldy",
+   "summary": "Avalanches in the Movie Slope area below the ski area parking lot blocked Mt. Baldy Road after a storm that left several feet of new snow. The road is below the lowest elevation the model covers, so this is checked against the whole area.",
+   "why": null,
+   "status": {
+    "storm_alone": "hit",
+    "storm": "hit",
+    "model_alone": "hit",
+    "model": "hit"
+   },
+   "shown": {
+    "storm": {
+     "below": [
+      {
+       "day": "2023-02-28",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-01",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-02",
+       "level": 3,
+       "why": null
+      }
+     ],
+     "near": [
+      {
+       "day": "2023-02-28",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-01",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-02",
+       "level": 3,
+       "why": null
+      }
+     ],
+     "above": [
+      {
+       "day": "2023-02-28",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-01",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-02",
+       "level": 3,
+       "why": null
+      }
+     ]
+    },
+    "model": {
+     "below": [
+      {
+       "day": "2023-02-28",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-01",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-02",
+       "level": 2,
+       "why": null
+      }
+     ],
+     "near": [
+      {
+       "day": "2023-02-28",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-01",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-02",
+       "level": 2,
+       "why": null
+      }
+     ],
+     "above": [
+      {
+       "day": "2023-02-28",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-01",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-02",
+       "level": 2,
+       "why": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "2023-03-02-baldy-road-bowling-alley",
+   "date": "2023-03-02",
+   "area": "baldy",
+   "summary": "At about 5:30 a.m. the next day another avalanche covered the Bowling Alley section of Mt. Baldy Road. Also below the lowest elevation the model covers, and checked against the whole area.",
+   "why": null,
+   "status": {
+    "storm_alone": "hit",
+    "storm": "hit",
+    "model_alone": "hit",
+    "model": "hit"
+   },
+   "shown": {
+    "storm": {
+     "below": [
+      {
+       "day": "2023-03-01",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-02",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-03",
+       "level": 3,
+       "why": null
+      }
+     ],
+     "near": [
+      {
+       "day": "2023-03-01",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-02",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-03",
+       "level": 3,
+       "why": null
+      }
+     ],
+     "above": [
+      {
+       "day": "2023-03-01",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-02",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-03",
+       "level": 3,
+       "why": null
+      }
+     ]
+    },
+    "model": {
+     "below": [
+      {
+       "day": "2023-03-01",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-02",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2023-03-03",
+       "level": 2,
+       "why": null
+      }
+     ],
+     "near": [
+      {
+       "day": "2023-03-01",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-02",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2023-03-03",
+       "level": 2,
+       "why": null
+      }
+     ],
+     "above": [
+      {
+       "day": "2023-03-01",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2023-03-02",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2023-03-03",
+       "level": 2,
+       "why": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "2024-02-06-baldy-area-avalanche-reports",
+   "date": "2024-02-06",
+   "area": "baldy",
+   "summary": "During a record-setting storm the sheriff's office received about a dozen reports of avalanches in the Mt. Baldy area between Monday 5 and Thursday 8 February. None is dated or placed singly.",
+   "why": null,
+   "status": {
+    "storm_alone": "hit",
+    "storm": "hit",
+    "model_alone": "hit",
+    "model": "hit"
+   },
+   "shown": {
+    "storm": {
+     "below": [
+      {
+       "day": "2024-02-03",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-04",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-05",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-06",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-07",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-08",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-09",
+       "level": 3,
+       "why": null
+      }
+     ],
+     "near": [
+      {
+       "day": "2024-02-03",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-04",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-05",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-06",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-07",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-08",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-09",
+       "level": 3,
+       "why": null
+      }
+     ],
+     "above": [
+      {
+       "day": "2024-02-03",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-04",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-05",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-06",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-07",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-08",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-09",
+       "level": 3,
+       "why": null
+      }
+     ]
+    },
+    "model": {
+     "below": [
+      {
+       "day": "2024-02-03",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2024-02-04",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-05",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-06",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-07",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-08",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-09",
+       "level": 2,
+       "why": null
+      }
+     ],
+     "near": [
+      {
+       "day": "2024-02-03",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2024-02-04",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-05",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-06",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-07",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-08",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-09",
+       "level": 2,
+       "why": null
+      }
+     ],
+     "above": [
+      {
+       "day": "2024-02-03",
+       "level": 2,
+       "why": null
+      },
+      {
+       "day": "2024-02-04",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-05",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-06",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-07",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-08",
+       "level": 3,
+       "why": null
+      },
+      {
+       "day": "2024-02-09",
+       "level": 2,
+       "why": null
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "all": {
+  "storm": {
+   "band_days": 23036,
+   "levels": {
+    "1": 0,
+    "2": 13048,
+    "3": 3032,
+    "4": 0,
+    "5": 0
+   },
+   "bare": 6956,
+   "spread": 0
+  },
+  "model": {
+   "band_days": 23036,
+   "levels": {
+    "1": 1055,
+    "2": 12627,
+    "3": 2398,
+    "4": 0,
+    "5": 0
+   },
+   "bare": 6956,
+   "spread": 0
+  }
+ },
+ "by_area": {
+  "storm": {
+   "baldy": {
+    "band_days": 5316,
+    "levels": {
+     "1": 0,
+     "2": 3234,
+     "3": 748,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 1334,
+    "spread": 0
+   },
+   "cucamonga": {
+    "band_days": 5316,
+    "levels": {
+     "1": 0,
+     "2": 2720,
+     "3": 710,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 1886,
+    "spread": 0
+   },
+   "wrightwood": {
+    "band_days": 1772,
+    "levels": {
+     "1": 0,
+     "2": 926,
+     "3": 216,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 630,
+    "spread": 0
+   },
+   "crest": {
+    "band_days": 1772,
+    "levels": {
+     "1": 0,
+     "2": 925,
+     "3": 245,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 602,
+    "spread": 0
+   },
+   "gorgonio": {
+    "band_days": 5316,
+    "levels": {
+     "1": 0,
+     "2": 3418,
+     "3": 754,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 1144,
+    "spread": 0
+   },
+   "bigbear": {
+    "band_days": 1772,
+    "levels": {
+     "1": 0,
+     "2": 824,
+     "3": 128,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 820,
+    "spread": 0
+   },
+   "jacinto": {
+    "band_days": 1772,
+    "levels": {
+     "1": 0,
+     "2": 1001,
+     "3": 231,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 540,
+    "spread": 0
+   }
+  },
+  "model": {
+   "baldy": {
+    "band_days": 5316,
+    "levels": {
+     "1": 274,
+     "2": 3109,
+     "3": 599,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 1334,
+    "spread": 0
+   },
+   "cucamonga": {
+    "band_days": 5316,
+    "levels": {
+     "1": 157,
+     "2": 2718,
+     "3": 555,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 1886,
+    "spread": 0
+   },
+   "wrightwood": {
+    "band_days": 1772,
+    "levels": {
+     "1": 56,
+     "2": 921,
+     "3": 165,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 630,
+    "spread": 0
+   },
+   "crest": {
+    "band_days": 1772,
+    "levels": {
+     "1": 42,
+     "2": 945,
+     "3": 183,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 602,
+    "spread": 0
+   },
+   "gorgonio": {
+    "band_days": 5316,
+    "levels": {
+     "1": 387,
+     "2": 3186,
+     "3": 599,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 1144,
+    "spread": 0
+   },
+   "bigbear": {
+    "band_days": 1772,
+    "levels": {
+     "1": 48,
+     "2": 778,
+     "3": 126,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 820,
+    "spread": 0
+   },
+   "jacinto": {
+    "band_days": 1772,
+    "levels": {
+     "1": 91,
+     "2": 970,
+     "3": 171,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 540,
+    "spread": 0
+   }
+  }
+ },
+ "by_winter": {
+  "storm": {
+   "2016": {
+    "band_days": 2301,
+    "levels": {
+     "1": 0,
+     "2": 1488,
+     "3": 325,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 488,
+    "spread": 0
+   },
+   "2017": {
+    "band_days": 2301,
+    "levels": {
+     "1": 0,
+     "2": 620,
+     "3": 65,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 1616,
+    "spread": 0
+   },
+   "2018": {
+    "band_days": 2301,
+    "levels": {
+     "1": 0,
+     "2": 1508,
+     "3": 397,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 396,
+    "spread": 0
+   },
+   "2019": {
+    "band_days": 2314,
+    "levels": {
+     "1": 0,
+     "2": 1584,
+     "3": 448,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 282,
+    "spread": 0
+   },
+   "2020": {
+    "band_days": 2301,
+    "levels": {
+     "1": 0,
+     "2": 1239,
+     "3": 230,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 832,
+    "spread": 0
+   },
+   "2021": {
+    "band_days": 2301,
+    "levels": {
+     "1": 0,
+     "2": 1486,
+     "3": 231,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 584,
+    "spread": 0
+   },
+   "2022": {
+    "band_days": 2301,
+    "levels": {
+     "1": 0,
+     "2": 1626,
+     "3": 613,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 62,
+    "spread": 0
+   },
+   "2023": {
+    "band_days": 2314,
+    "levels": {
+     "1": 0,
+     "2": 1300,
+     "3": 289,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 725,
+    "spread": 0
+   },
+   "2024": {
+    "band_days": 2301,
+    "levels": {
+     "1": 0,
+     "2": 908,
+     "3": 169,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 1224,
+    "spread": 0
+   },
+   "2025": {
+    "band_days": 2301,
+    "levels": {
+     "1": 0,
+     "2": 1289,
+     "3": 265,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 747,
+    "spread": 0
+   }
+  },
+  "model": {
+   "2016": {
+    "band_days": 2301,
+    "levels": {
+     "1": 34,
+     "2": 1518,
+     "3": 261,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 488,
+    "spread": 0
+   },
+   "2017": {
+    "band_days": 2301,
+    "levels": {
+     "1": 42,
+     "2": 583,
+     "3": 60,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 1616,
+    "spread": 0
+   },
+   "2018": {
+    "band_days": 2301,
+    "levels": {
+     "1": 91,
+     "2": 1489,
+     "3": 325,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 396,
+    "spread": 0
+   },
+   "2019": {
+    "band_days": 2314,
+    "levels": {
+     "1": 138,
+     "2": 1620,
+     "3": 274,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 282,
+    "spread": 0
+   },
+   "2020": {
+    "band_days": 2301,
+    "levels": {
+     "1": 153,
+     "2": 1144,
+     "3": 172,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 832,
+    "spread": 0
+   },
+   "2021": {
+    "band_days": 2301,
+    "levels": {
+     "1": 246,
+     "2": 1218,
+     "3": 253,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 584,
+    "spread": 0
+   },
+   "2022": {
+    "band_days": 2301,
+    "levels": {
+     "1": 219,
+     "2": 1598,
+     "3": 422,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 62,
+    "spread": 0
+   },
+   "2023": {
+    "band_days": 2314,
+    "levels": {
+     "1": 10,
+     "2": 1316,
+     "3": 263,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 725,
+    "spread": 0
+   },
+   "2024": {
+    "band_days": 2301,
+    "levels": {
+     "1": 53,
+     "2": 880,
+     "3": 144,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 1224,
+    "spread": 0
+   },
+   "2025": {
+    "band_days": 2301,
+    "levels": {
+     "1": 69,
+     "2": 1261,
+     "3": 224,
+     "4": 0,
+     "5": 0
+    },
+    "bare": 747,
+    "spread": 0
+   }
+  }
+ }
+}

@@ -49,12 +49,13 @@ class BandDay:
     sw_wm2: float
 
 
-def at_bands(valid, lapsed, precip_mm, cloud, sw_wm2, ground_m, band_m, cfg, params, filled=False):
+def at_bands(valid, lapsed, precip_mm, cloud, sw_wm2, ground_m, band_m, cfg, params, filled=False, snow_level_sd_m=None):
     """An hour's weather at each point spread over the bands, with the model's own rain and snow
-    split. lapsed is what forcing.air gives."""
+    split. lapsed is what forcing.air gives; snow_level_sd_m replaces the setting's."""
     t2m, gamma, snow_level, u, v = lapsed
     precip = precip_mm[:, None]
-    frac = snow_fraction(band_m[None, :], snow_level[:, None], cfg.forcing.snow_level_sd_m, precip, params)
+    sd_m = cfg.forcing.snow_level_sd_m if snow_level_sd_m is None else snow_level_sd_m
+    frac = snow_fraction(band_m[None, :], snow_level[:, None], sd_m, precip, params)
     return BandHour(
         valid=valid,
         filled=filled,

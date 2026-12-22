@@ -36,7 +36,7 @@ def model_flags(tables, forest, cfg):
     return out
 
 
-def _runs(flags, cfg):
+def _runs(flags, cfg, snow):
     runs = []
     for area, by_day in flags.items():
         winters = {}
@@ -44,7 +44,8 @@ def _runs(flags, cfg):
             winters.setdefault(winter_of(day, cfg), []).append(day)
         for days in winters.values():
             called = np.array([[by_day[d]] for d in days])
-            runs.append(Run(area, [area], days, called, np.ones_like(called)))
+            there = np.array([[snow is None or snow[area][d]] for d in days])
+            runs.append(Run(area, [area], days, called, there))
     return runs
 
 
@@ -57,9 +58,9 @@ def _match(event, flags, cfg):
     return Outcome(event, "area", "hit" if hit else "miss", None, np.array([True]), hit, None, [])
 
 
-def score(flags, events, cfg):
-    """Each avalanche's outcome, and the hits set against what the same looks would score on any
-    winter date. These tables do not say when there was snow on the ground, so the chance on
-    snowy dates alone is the same number here."""
+def score(flags, events, cfg, snow=None):
+    """Each avalanche's outcome, and the hits set against what the same looks would score on
+    other dates: any in winter, and those with snow on the ground. snow says which those are by
+    area and day; without it the two are the same number."""
     outcomes = [_match(e, flags, cfg) for e in events if e.kind == "avalanche"]
-    return outcomes, skill(outcomes, _runs(flags, cfg), cfg)
+    return outcomes, skill(outcomes, _runs(flags, cfg, snow), cfg)

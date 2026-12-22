@@ -250,3 +250,14 @@ def test_a_problem_is_called_when_half_of_the_forest_says_so(monkeypatch):
     monkeypatch.setattr(train, "fit", lambda x, y, cfg, names: Half())
     got = train.predict_problems(EXAMPLES, train.new_range_folds(EXAMPLES), QUICK)
     assert got["wind"].all() and got["storm"].all() and not got["wet"].any()
+
+
+def test_a_trusted_bands_storm_levels_stand_for_every_band():
+    ex = dataclasses.replace(EXAMPLES, band=np.resize(["below", "above"], len(EXAMPLES.level)))
+    storm = np.resize([True, True, False, False], len(EXAMPLES.level))
+    level = np.where(ex.band == "above", np.where(storm, 3, 2), np.where(storm, 4, 1))
+    ex = dataclasses.replace(ex, storm=storm, level=level)
+    assert train.storm_pairs(ex) == {"above": (2, 3), "below": (1, 4)}
+    assert train.storm_pairs(ex, "above") == {"above": (2, 3), "below": (2, 3)}
+    with pytest.raises(ValueError, match="near"):
+        train.storm_pairs(ex, "near")

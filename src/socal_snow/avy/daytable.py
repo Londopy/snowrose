@@ -23,7 +23,7 @@ def bands(entry):
     return [(b, float(entry["bands_m"][b])) for b in BANDS if entry["bands_m"][b] is not None]
 
 
-def _span(data_dir, zone):
+def span(data_dir, zone):
     folder = os.path.join(str(data_dir), "points", zone)
     names = sorted(n[:-5] for n in os.listdir(folder) if DAY_FILE.fullmatch(n)) if os.path.isdir(folder) else []
     if not names:
@@ -40,7 +40,7 @@ def _cell(value):
 def table(data_dir, zone, ground_m, entry, cfg, params):
     """CSV text of every archived day of a zone at each of its bands."""
     reached = bands(entry)
-    rows = points.load_rows(data_dir, zone, *_span(data_dir, zone))
+    rows = points.load_rows(data_dir, zone, *span(data_dir, zone))
     return text(zone_days(rows, ground_m, np.array([h for _, h in reached]), cfg, params, cfg.avy.day_start_h), reached)
 
 

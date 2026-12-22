@@ -209,6 +209,9 @@ def test_model_json_carries_the_verdict_the_hash_of_the_inputs_and_a_level_model
     assert made["inputs"] == trainreport.inputs_hash(labels.read_bytes(), TABLES, TABLES, TABLES)
     assert made["rows"] == len(EX.level) and made["learned_with"].startswith("scikit-learn ")
     assert Forest.load(models / "level.npz").classes.tolist() == sorted(set(EX.level.tolist()))
+    for band, (quiet, on) in made["storm_levels"].items():
+        assert (quiet, on) == train.storm_levels(EX.storm[EX.band == band], EX.level[EX.band == band])
+    assert set(made["storm_levels"]) == set(EX.band.tolist())
     assert "the model is no better than the storm rule" in capsys.readouterr().out
 
 
@@ -247,13 +250,14 @@ def test_norways_report_credits_its_sources_and_says_what_its_levels_are():
 
 
 def test_the_command_learns_from_norway_without_the_sun(tmp_path, monkeypatch):
-    regions = dict(zip(("lyngen", "romsdal", "hardanger"), TABLES))
-    dark = {z: "\n".join(ln if not k else ln.rsplit(",", 1)[0] + ",nan" for k, ln in enumerate(t.splitlines())) + "\n" for z, t in TABLES.items()}
+    regions, trusted = dict(zip(("lyngen", "romsdal", "hardanger"), TABLES)), []
+    monkeypatch.setattr(train, "storm_pairs", lambda ex, band=None: trusted.append(band) or {str(b): [2, 4] for b in np.unique(ex.band)})
+    dark = {z: "\n".join(ln if not k else ln.rsplit(",", 1)[0] + ",nan" for k, ln in enumerate(t.replace(",below,", ",above,").splitlines())) + "\n" for z, t in TABLES.items()}
     monkeypatch.setattr(cli.config, "load_config", lambda: QUICK)
     argv = ["avy-train", "--source", "norway", "--labels", str(tmp_path / "l.csv"), "--out", str(tmp_path / "out"), "--models", str(tmp_path / "m")]
     lines = ["center,zone,date,band,level,problems"]
     back = {z: r for r, z in regions.items()}
-    lines += [f"{back[r['zone']]},1,{r['date']},{r['band']},{r['level']},{r['problems']}" for r in ratings(by_snow)]
+    lines += [f"{back[r['zone']]},1,{r['date']},above,{r['level']},{r['problems']}" for r in ratings(by_snow)]
     (tmp_path / "l.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
     for name in ("days", "low", "high"):
         (tmp_path / name).mkdir()
@@ -263,6 +267,7 @@ def test_the_command_learns_from_norway_without_the_sun(tmp_path, monkeypatch):
     assert cli.main(argv) == 0
     made = json.loads((tmp_path / "m" / "model.json").read_text(encoding="utf-8"))
     assert made["source"] == "norway" and "sun" not in made["features"]
+    assert made["storm_levels"] == {"above": [2, 4]} and trusted == ["above"]
     assert Forest.load(tmp_path / "m" / "level.npz").names == tuple(made["features"])
     r = json.loads((tmp_path / "out" / "report.json").read_text(encoding="utf-8"))
     assert r["rows"] == len(EX.level) and list(r["by_zone"]["model"]) == sorted(regions)
