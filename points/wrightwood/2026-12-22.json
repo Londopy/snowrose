@@ -1,3 +1,4 @@
 {"schema": 1, "notice": "Experimental model run. Not validated against field observations. Not an avalanche forecast.", "area": "wrightwood", "peaks": ["wright"], "hours": {
-"2026-12-22T00:00Z": {"cycle": "2026-12-21T23:00Z", "lead_h": 1, "t2m_c": [-3.11], "z0c_m": [1793.84], "rh0c_pct": [94.0], "t700_c": [-8.3], "z700_m": [2974.89], "t500_c": [-24.64], "z500_m": [5514.23], "u700_ms": [10.29], "v700_ms": [0.49], "precip_mm": [0.01], "cloud_pct": [94.0], "sw_wm2": [46.8]}
+"2026-12-22T00:00Z": {"cycle": "2026-12-21T23:00Z", "lead_h": 1, "t2m_c": [-3.11], "z0c_m": [1793.84], "rh0c_pct": [94.0], "t700_c": [-8.3], "z700_m": [2974.89], "t500_c": [-24.64], "z500_m": [5514.23], "u700_ms": [10.29], "v700_ms": [0.49], "precip_mm": [0.01], "cloud_pct": [94.0], "sw_wm2": [46.8]},
+"2026-12-22T01:00Z": {"cycle": "2026-12-22T00:00Z", "lead_h": 1, "t2m_c": [-3.3], "z0c_m": [1760.24], "rh0c_pct": [93.0], "t700_c": [-8.78], "z700_m": [2963.4], "t500_c": [-25.84], "z500_m": [5495.12], "u700_ms": [9.25], "v700_ms": [-1.7], "precip_mm": [0.0], "cloud_pct": [78.0], "sw_wm2": [0.0]}
 }}
