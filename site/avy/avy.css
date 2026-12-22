@@ -1,0 +1,408 @@
+/* the avalanche level page, on top of Snowrose's stylesheet */
+.top.avy .wrap {
+  padding-bottom: 1.75rem;
+}
+
+.av-plate h2 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.5rem, 3.2vw, 2.125rem);
+}
+
+.av-day {
+  margin: 0 0 0.25rem;
+  font-weight: 700;
+  color: var(--quiet);
+}
+
+.av-means {
+  margin: 0 0 1.5rem;
+  max-width: 68ch;
+}
+
+.av-lowwarn {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin: 0 0 1.5rem;
+  padding: 0.875rem 1rem;
+  max-width: 72ch;
+  background: var(--tint);
+  border: 1px solid var(--line-2);
+  border-radius: var(--ks-radius-sm);
+}
+
+.av-board {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.av-board caption {
+  padding-bottom: 0.75rem;
+  text-align: left;
+}
+
+.av-board caption strong {
+  color: var(--ink);
+}
+
+.av-board caption span {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.125rem 0.625rem;
+  border: 2px dashed var(--ink);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.av-board th {
+  text-align: left;
+  color: var(--ink);
+}
+
+.av-board > thead th {
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  font-size: 0.9375rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+.av-board > thead th:first-child {
+  width: 22%;
+}
+
+.av-board > tbody > tr > * {
+  padding: 1rem 0.75rem 1rem 0;
+  vertical-align: top;
+}
+
+.av-area > * {
+  border-top: 1px solid var(--line);
+}
+
+.av-area:first-child > * {
+  border-top: 0;
+}
+
+.av-area > th {
+  font-family: var(--ks-font-display);
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.av-area button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: var(--ks-tap);
+  max-width: 100%;
+  margin: -0.5rem 0 0;
+  padding: 0.375rem 0.625rem 0.375rem 0;
+  border: 0;
+  background: none;
+  border-radius: 0.625rem;
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.av-area button svg {
+  flex: none;
+  color: var(--link);
+}
+
+.av-area button:hover span {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.av-area button[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+
+.av-board p {
+  margin: 0;
+}
+
+/* the number stands on a plain chip over its pattern, inside a broken outline: a drawing of a level, not a sign */
+.av-level {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--ink);
+}
+
+.av-badge {
+  flex: none;
+  color: var(--ink);
+}
+
+.av-badge text {
+  font: 800 26px var(--ks-font-display);
+  fill: var(--ink);
+}
+
+.av-chip-back {
+  fill: var(--card);
+}
+
+.av-level strong,
+.av-level small,
+.av-icecount strong,
+.av-icecount small {
+  display: block;
+  line-height: 1.25;
+}
+
+.av-level strong {
+  font-size: 1.0625rem;
+}
+
+.av-level small,
+.av-icecount small,
+.av-second,
+.av-height {
+  font-size: 0.9375rem;
+  color: var(--quiet);
+}
+
+.av-second {
+  margin-top: 0.5rem !important;
+}
+
+.av-nolevel {
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+  font-weight: 700;
+  color: var(--quiet);
+}
+
+.av-board .av-off {
+  padding-top: 1.875rem;
+  color: var(--quiet);
+}
+
+.av-icecount {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 3.5rem;
+}
+
+.av-icecount strong {
+  font-family: var(--ks-font-display);
+  font-size: 1.5rem;
+  color: var(--ink);
+}
+
+.av-bandname {
+  display: none;
+}
+
+.av-more > td {
+  padding: 0 0 1.75rem !important;
+}
+
+.av-more h3 {
+  margin: 0;
+}
+
+.av-more h4 {
+  margin: 1.5rem 0 0.5rem;
+  color: var(--ink);
+}
+
+.av-scroll {
+  margin-top: 0.75rem;
+  overflow-x: auto;
+}
+
+.av-why {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--tint);
+  border-radius: var(--ks-radius-sm);
+}
+
+.av-why th,
+.av-why td {
+  padding: 0.5rem 1rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.av-why tbody th {
+  font-weight: 400;
+  color: var(--quiet);
+}
+
+.av-why tbody tr {
+  border-top: 1px solid var(--line-2);
+}
+
+.av-week ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.av-week li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  font-size: 0.9375rem;
+}
+
+.av-week i {
+  font-style: normal;
+  color: var(--quiet);
+}
+
+.av-about {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 2rem 3rem;
+  margin-top: 1rem;
+}
+
+.av-about p,
+.av-about ul {
+  margin: 0 0 0.75rem;
+  max-width: 68ch;
+}
+
+.av-about ul {
+  padding-left: 1.125rem;
+}
+
+.av-about li {
+  margin-bottom: 0.5rem;
+}
+
+/* on a phone every area is a block, highest ground on top as it is on the mountain */
+@media (max-width: 46rem) {
+  .av-plate {
+    padding: 1.25rem 1rem;
+  }
+
+  .av-board,
+  .av-board > tbody,
+  .av-board caption,
+  .av-more > td {
+    display: block;
+  }
+
+  .av-more:not([hidden]) {
+    display: block;
+  }
+
+  .av-board > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .av-board caption span {
+    margin: 0.375rem 0 0;
+  }
+
+  .av-area {
+    display: flex;
+    flex-direction: column;
+    padding: 1rem 0 0.75rem;
+    border-top: 2px solid var(--ink);
+  }
+
+  .av-area:first-child {
+    border-top: 2px solid var(--ink);
+  }
+
+  .av-area > * {
+    border: 0;
+    padding: 0.5rem 0 !important;
+  }
+
+  .av-area > th {
+    order: 0;
+    font-size: 1.375rem;
+  }
+
+  .av-area button {
+    width: 100%;
+  }
+
+  .av-area > td {
+    display: grid;
+    grid-template-columns: minmax(4.5rem, 8.5rem) minmax(10.5rem, 1fr);
+    align-items: center;
+    column-gap: 0.75rem;
+  }
+
+  .av-area > td:nth-of-type(3) {
+    order: 1;
+  }
+
+  .av-area > td:nth-of-type(2) {
+    order: 2;
+  }
+
+  .av-area > td:nth-of-type(1) {
+    order: 3;
+  }
+
+  .av-area > .av-ice {
+    order: 4;
+  }
+
+  /* a height that is not there says so once, by not being there */
+  .av-area > .av-off:not([colspan]) {
+    display: none;
+  }
+
+  .av-bandname {
+    display: block;
+    grid-column: 1;
+    grid-row: 1;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .av-height {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .av-second {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 0 !important;
+  }
+
+  .av-level,
+  .av-nolevel,
+  .av-icecount {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .av-nolevel,
+  .av-icecount {
+    min-height: 2.75rem;
+  }
+
+  .av-why th,
+  .av-why td {
+    padding: 0.5rem;
+    font-size: 0.9375rem;
+  }
+}

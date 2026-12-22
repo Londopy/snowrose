@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "dev:avy": "vite --config vite.avy.config.js",
+    "build:avy": "vite build --config vite.avy.config.js",
     "preview": "vite preview",
     "test": "node --test \"test/*.test.js\"",
     "e2e": "playwright test"
