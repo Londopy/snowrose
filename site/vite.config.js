@@ -3,17 +3,18 @@ import { resolve, sep } from "node:path";
 
 import { defineConfig } from "vite";
 
-const local = process.env.SOCAL_SNOW_DATA && resolve(process.env.SOCAL_SNOW_DATA);
-if (local) process.env.VITE_DATA_URL = "/data/";
+const data = process.env.SOCAL_SNOW_DATA;
+if (data) process.env.VITE_DATA_URL = "/data/";
 
-// With SOCAL_SNOW_DATA set to a folder, the dev server shows that local run in place of the data branch.
-function localData() {
+// Serves a local folder at a path, so the dev server can show a local run in place of the data branch.
+export function localData(path, folder) {
+  const local = folder && resolve(folder);
   return {
-    name: "local-data",
+    name: `local${path}`,
     apply: "serve",
     configureServer(server) {
       if (!local) return;
-      server.middlewares.use("/data", (req, res) => {
+      server.middlewares.use(path, (req, res) => {
         const file = resolve(local, `.${decodeURIComponent(req.url.split("?")[0])}`);
         if (!file.startsWith(local + sep) || !existsSync(file) || !statSync(file).isFile()) {
           res.statusCode = 404;
@@ -28,4 +29,4 @@ function localData() {
 }
 
 // pre-bundling the map library breaks the address of its worker
-export default defineConfig({ base: "./", plugins: [localData()], optimizeDeps: { exclude: ["maplibre-gl"] } });
+export default defineConfig({ base: "./", plugins: [localData("/data", data)], optimizeDeps: { exclude: ["maplibre-gl"] } });

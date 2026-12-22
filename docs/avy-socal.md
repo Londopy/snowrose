@@ -18,7 +18,7 @@ Nobody publishes avalanche danger ratings for these mountains, so there is nothi
 - Bare ground has no level. Snow on the ground is what fell less 1.2 mm for each degree of the day's mean above freezing; under 10 mm is bare. The melt was set on satellite pictures, as the fastest that keeps snow on at least 95% of the looks where shaded slopes had it. Even so, by the scene classification it calls bare 4% of the looks where shaded slopes had snow, and shows a level on 1% of the bare ones. No level does not mean no snow.
 - A 1 would mean only that nothing here saw a reason for more. It does not mean safe: the model cannot see cornices, gully cross-loading, a weak layer it missed, or rockfall, and ice is a separate hazard.
 - The weather is close to what happened, up to the morning after each day. A level made ahead of the day knows less.
-- Levels are for a whole area and treeline band. Areas that are forested to the top have only the lowest band.
+- Levels are for a whole area and treeline band. Areas where the trees never clearly thin out have only the lowest band.
 - The model's misses had been looked at before the rules on this page were written. Nothing was changed to turn them into hits.
 
 ## Against the avalanches on record

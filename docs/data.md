@@ -328,3 +328,31 @@ bucket, `"offset"` when the floors fell between the two or too little ground sho
 
 These are observations, not model output, but neither test is ground truth: snow under trees
 reads as vegetation, and bright cloud and snow are sometimes confused.
+
+## level
+
+Written by `socal-snow avy-run` into a folder of its own, not to the `data` branch.
+
+```
+level/<area>/latest.json       the newest level for the last seven days, today and tomorrow
+level/<area>/<YYYY-MM-DD>.json the first one written on that day, kept as it was
+level/<area>/<YYYY-MM-DD>-ahead.json   the first one to reach the end of that day, written the day before
+```
+
+A day here runs from `day_start_h` (07:00) local standard time to the same hour the next day, and
+is named for the date it starts on. Tomorrow is there only when the forecast holds all of it.
+
+| Key | Meaning |
+| --- | --- |
+| `issued`, `newest` | when it was worked out, and the newest hour HRRR itself had news of |
+| `today` | the day under way when it was issued |
+| `heights_m` | the height each treeline band stands for |
+| `model` | what the model learned from, a hash of what it was trained on, and of this package |
+| `days[].forecast_h` | how many of the day's 24 hours are forecast |
+
+Each day has an entry per band with `storm` (the storm rule) and `model`, each a `level` from 1 to
+5, or 0 with `why`: `bare` for under 10 mm of snow water on the ground, a `spread` too wide to name one, or `old` weather. `low` and
+`high` are the levels a fifth of the way in from each end of the members. `problems` are the kinds
+the model names (`storm`, `wind`, `wet`), and `behind` the totals it read, for that day unless the
+name says two or three, in mm of water, degrees C and m/s. How levels are made and how they did on
+ten winters is in [avy-socal.md](avy-socal.md).

@@ -19,7 +19,8 @@ function defaultBase() {
   return import.meta.env?.VITE_DATA_URL || DATA_URL;
 }
 
-async function get(base, file) {
+/** One published JSON file, or a DataError that says why not. */
+export async function getJson(base, file) {
   let response;
   try {
     response = await fetch(base + file, { signal: AbortSignal.timeout(TIMEOUT_MS) });
@@ -47,23 +48,23 @@ function pastDays(base, area, before, seasonStart) {
   // no day file exists from before the season, so none is asked for
   const first = seasonStart ? dayOf(seasonStart) : "";
   const days = daysBefore(before, PAST_DAYS);
-  return Promise.all(days.map((day) => (day < first ? null : optional(get(base, `days/${area}/${day}.json`)))));
+  return Promise.all(days.map((day) => (day < first ? null : optional(getJson(base, `days/${area}/${day}.json`)))));
 }
 
 const stampPath = (time) => `${time.slice(0, 10)}/${time.slice(11, 13)}.json`;
 
 /** A few numbers for every area at its newest hour. */
-export const loadOverview = (base = defaultBase()) => get(base, "overview.json");
+export const loadOverview = (base = defaultBase()) => getJson(base, "overview.json");
 
 /** The newest hour, the newest outlook, the run status, the ensemble's agreement where it is published,
  *  and the 14 days before the outlook's first. */
 export async function load(area, base = defaultBase()) {
   const [status, hour, outlook, agree, agreeDays] = await Promise.all([
-    optional(get(base, "status.json")),
-    get(base, `out/${area}/latest.json`),
-    get(base, `outlook/${area}/latest.json`),
-    optional(get(base, `ensemble/${area}/latest.json`)),
-    optional(get(base, `ensemble/${area}/outlook.json`)),
+    optional(getJson(base, "status.json")),
+    getJson(base, `out/${area}/latest.json`),
+    getJson(base, `outlook/${area}/latest.json`),
+    optional(getJson(base, `ensemble/${area}/latest.json`)),
+    optional(getJson(base, `ensemble/${area}/outlook.json`)),
   ]);
   const days = await pastDays(base, area, outlook.days[0].day, outlook.season_start);
   return { status, hour, outlook, agree, agreeDays, days };
@@ -74,18 +75,18 @@ export async function load(area, base = defaultBase()) {
  *  latest is today's outlook, for the peak names and lines an old hour file does not carry. */
 export async function loadAt(area, at, base = defaultBase()) {
   const [hour, latest, index, newest] = await Promise.all([
-    get(base, `out/${area}/${stampPath(at)}`),
-    get(base, `outlook/${area}/latest.json`),
-    optional(get(base, `outlook/${area}/index.json`)),
-    optional(get(base, `ensemble/${area}/latest.json`)),
+    getJson(base, `out/${area}/${stampPath(at)}`),
+    getJson(base, `outlook/${area}/latest.json`),
+    optional(getJson(base, `outlook/${area}/index.json`)),
+    optional(getJson(base, `ensemble/${area}/latest.json`)),
   ]);
   const kept = index?.issued.filter((issued) => issued <= at).at(-1);
   const day = dayOf(Date.parse(at) - HOUR);
   const [outlook, agree, today, days] = await Promise.all([
-    kept ? optional(get(base, `outlook/${area}/${stampPath(kept)}`)) : null,
+    kept ? optional(getJson(base, `outlook/${area}/${stampPath(kept)}`)) : null,
     // there is no ensemble file from before the first one
-    newest?.since <= at ? optional(get(base, `ensemble/${area}/${stampPath(at)}`)) : null,
-    optional(get(base, `days/${area}/${day}.json`)),
+    newest?.since <= at ? optional(getJson(base, `ensemble/${area}/${stampPath(at)}`)) : null,
+    optional(getJson(base, `days/${area}/${day}.json`)),
     pastDays(base, area, day, latest.season_start),
   ]);
   return { hour, outlook, latest, agree, today, days };

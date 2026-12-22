@@ -14,7 +14,7 @@ import numpy as np
 from socal_snowpack.params import load_params
 
 from . import config, ensemble, fieldobs, hrrr, overview, points, run, store, terrainmap, zones
-from .avy import daytable, features, incidents, join, labels, members, nora, norway, snowstore, socalreport, trainzones, treeline, varsom
+from .avy import daytable, features, incidents, join, labels, live, members, nora, norway, shown, snowstore, socalreport, trainzones, treeline, varsom
 from .avy.forest import Forest
 from .feed import Feed
 from .hindcast import archive, coverreport, events, indexreport, report, snowcover, zonecells
@@ -315,6 +315,38 @@ def cmd_avy_socal_report(args, cfg):
     write_atomic(os.path.join(args.out, "avy-socal.md"), socalreport.markdown(r))
     write_atomic(os.path.join(args.out, "avy-socal.json"), json.dumps(r, indent=1) + "\n")
     print(socalreport.opening(r))
+
+
+def cmd_avy_run(args, cfg):
+    with open(AVY_TREELINE, encoding="utf-8") as f:
+        heights = json.load(f)
+    with open(os.path.join(args.model, "model.json"), encoding="utf-8") as f:
+        made = json.load(f)
+    forests = {name: Forest.load(os.path.join(args.model, f"{name}.npz")) for name in made["models"]}
+    judges = {"storm": shown.storm(made["storm_levels"]), "model": shown.model(forests.pop("level"))}
+    stamp = {"learned_from": made["source"], "inputs": made["inputs"][:12], "ingest": config.model_stamp()["ingest"]}
+    params, now = load_params(), datetime.now(timezone.utc)
+    found = {a: points.load_cells(CELLS, a, names) for a, names in _socal_areas(args.area, cfg).items()}
+    cells, north = {a: c for a, (c, _, _) in found.items()}, {a: n for a, (_, _, n) in found.items()}
+    http, newest_cycle = hrrr.Http(cfg.hrrr.timeout_s, cfg.hrrr.retries), now.replace(minute=0, second=0, microsecond=0)
+    last = live.ends(live.day_of(now, cfg) + timedelta(days=1), cfg)
+    failed = False
+    with Feed(lambda valid: points.fetch_rows(valid, cells, north, http, cfg, newest_cycle), cfg.hrrr.hours_ahead, last) as feed:
+        for area, (_, ground, _) in found.items():
+            try:
+                rows = points.load_rows(args.data, area, config.season_start(cfg), now)
+                if not rows:
+                    raise ValueError(f"{args.data} has no hours for this season")
+                ahead = live.forecast_rows(rows[-1].valid, last, partial(feed.row, area))
+                doc = live.document(area, rows, ahead, now, heights[area], ground, judges, forests, stamp, cfg, params)
+                live.write(args.out, doc)
+            # a points file with a broken hour raises a KeyError or TypeError, and the other areas still have theirs
+            except (ValueError, OSError, KeyError, TypeError, hrrr.GridChanged) as e:
+                print(f"socal-snow: {area}: {type(e).__name__}: {e}", file=sys.stderr)
+                failed = True
+                continue
+            print(f"{area}: {len(doc['days'])} days, {len(ahead)} forecast hours", flush=True)
+    return int(failed)
 
 
 def _write_days(folder, zone, text):
@@ -646,6 +678,12 @@ def main(argv=None):
     p.add_argument("--out", required=True, help="folder to write <member>/<area>.csv into")
     p.add_argument("--area", action="append", help="an area; repeat for more (default: all)")
     p.set_defaults(run=cmd_avy_members)
+    p = sub.add_parser("avy-run", help="write the avalanche level for today and tomorrow in each SoCal area")
+    p.add_argument("--data", required=True, help="folder holding points/, as the hourly run leaves it")
+    p.add_argument("--out", required=True, help="folder to write level/ into")
+    p.add_argument("--area", action="append", help="an area; repeat for more (default: all)")
+    p.add_argument("--model", default=AVY_MODEL, help="folder from avy-train --models")
+    p.set_defaults(run=cmd_avy_run)
     p = sub.add_parser("avy-snowstore", help="set the snow on the ground beside the satellite's, for a range of melts")
     p.add_argument("--days", required=True, help="folder of <area>.csv from avy-days --set socal")
     p.add_argument("--archive", required=True, help="folder holding snowcover/")
